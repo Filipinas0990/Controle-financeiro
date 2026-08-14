@@ -11,16 +11,14 @@
   </head>
   <body>
 
+    <aside class="rail rail--escondido" id="rail" aria-label="Navegação principal"></aside>
+
     <div class="tela" id="tela-auth">
       <div class="auth-card">
         <div class="auth-logo">
           <span class="auth-logo__icone">◈</span>
           <h1 class="auth-logo__titulo">Controle Financeiro</h1>
           <p class="auth-logo__sub">Inteligente</p>
-        </div>
-        <div class="auth-abas">
-          <button class="auth-aba auth-aba--ativa" id="aba-login" onclick="trocarAba('login')">Entrar</button>
-          <button class="auth-aba" id="aba-cadastro" onclick="trocarAba('cadastro')">Criar conta</button>
         </div>
         <form class="auth-form" id="form-login" novalidate>
           <div class="formulario__grupo">
@@ -33,22 +31,6 @@
           </div>
           <p class="auth-erro" id="erro-login"></p>
           <button class="botao-primario" type="submit" id="btn-login">Entrar</button>
-        </form>
-        <form class="auth-form auth-form--escondido" id="form-cadastro" novalidate>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="cadastro-nome">Nome</label>
-            <input class="formulario__input" type="text" id="cadastro-nome" placeholder="Seu nome" required />
-          </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="cadastro-email">E-mail</label>
-            <input class="formulario__input" type="email" id="cadastro-email" placeholder="seu@email.com" required />
-          </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="cadastro-senha">Senha</label>
-            <input class="formulario__input" type="password" id="cadastro-senha" placeholder="mínimo 6 caracteres" required />
-          </div>
-          <p class="auth-erro" id="erro-cadastro"></p>
-          <button class="botao-primario" type="submit" id="btn-cadastro">Criar conta</button>
         </form>
       </div>
     </div>
@@ -63,7 +45,6 @@
           </div>
           <div class="cabecalho__usuario">
             <span class="usuario-nome" id="usuario-nome"></span>
-            <button class="botao-sair" onclick="sair()">Sair</button>
           </div>
         </div>
       </header>
@@ -95,7 +76,7 @@
           </div>
         </section>
       </main>
-      <footer class="rodape"><p>by Laura — tentando não falir desde 2024 💅</p></footer>
+      <footer class="rodape"><p>Feito por Filipe Oliveira! - João 16:33 </p></footer>
     </div>
 
     <div class="tela tela--escondida" id="tela-lancamentos">
@@ -108,7 +89,6 @@
           </div>
           <div class="cabecalho__usuario">
             <span class="usuario-nome" id="usuario-nome-2"></span>
-            <button class="botao-sair" onclick="sair()">Sair</button>
           </div>
         </div>
       </header>
@@ -169,6 +149,33 @@
             <li class="lista-transacoes__vazia">Nenhuma transação ainda. ✦</li>
           </ul>
         </section>
+      </main>
+      <footer class="rodape"><p>Feito por Filipe Oliveira</p></footer>
+    </div>
+
+    <div class="tela tela--escondida" id="tela-dashboard">
+      <header class="cabecalho">
+        <div class="cabecalho__conteudo cabecalho__conteudo--largo">
+          <button class="botao-voltar" onclick="voltarDoDashboard()">← Meses</button>
+          <div class="cabecalho__logo">
+            <span class="cabecalho__icone">◨</span>
+            <span class="cabecalho__titulo">Dashboard</span>
+          </div>
+          <div class="cabecalho__usuario">
+            <button class="botao-historico" onclick="abrirUltimasTransacoes()">⊙ Últimas transações</button>
+            <button class="botao-historico" onclick="exportarDashboardCsv()">⇩ Exportar CSV</button>
+            <button class="botao-historico" onclick="atualizarDashboard()">↻ Atualizar</button>
+          </div>
+        </div>
+      </header>
+      <main class="principal principal--largo">
+        <section class="dash-periodo" role="group" aria-label="Período dos dados">
+          <span class="dash-periodo__rotulo">Período</span>
+          <button class="dash-periodo__btn" data-periodo="6"  onclick="definirPeriodoDashboard(6)">Últimos 6 meses</button>
+          <button class="dash-periodo__btn dash-periodo__btn--ativo" data-periodo="12" onclick="definirPeriodoDashboard(12)">Últimos 12 meses</button>
+          <button class="dash-periodo__btn" data-periodo="0"  onclick="definirPeriodoDashboard(0)">Tudo</button>
+        </section>
+        <div class="dash-conteudo" id="dash-conteudo"></div>
       </main>
       <footer class="rodape"><p>by Laura — tentando não falir desde 2024 💅</p></footer>
     </div>
@@ -317,5 +324,6 @@
 
 
     <script type="module" src="script.js"></script>
+    <script type="module" src="dashboard.js"></script>
   </body>
 </html>

@@ -8,6 +8,7 @@ Aplicação web para controle de finanças pessoais com autenticação e armazen
 - Adição de receitas e despesas
 - Remoção de transações
 - Cálculo automático de saldo
+- Dashboard com gráficos, regra 50-30-20 do período, comparação com o período anterior e exportação CSV
 - Persistência com Firebase
 
 ## 🛠️ Tecnologias
@@ -38,5 +39,5 @@ Aplicação web para controle de finanças pessoais com autenticação e armazen
 - 🔄 Refatoração completa para React, utilizando hooks como useState e useEffect
 - 📅 Filtro e agrupamento de transações por mês
 - ✏️ Funcionalidade de edição de transações
-- 📊 Implementação de dashboard com gráficos financeiros
+- 🏷️ Categorias nas transações (hoje o agrupamento é pela descrição)
 - 🔐 Melhoria nas regras de segurança do Firebase
