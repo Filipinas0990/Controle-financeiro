@@ -13,19 +13,24 @@
 -- meses
 -- Antes: usuarios/{uid}/meses/{id}
 -- A subcoleção "config" (que só guardava metaRenda) virou a coluna meta_renda.
+-- contexto separa as finanças pessoais das da empresa.
 create table if not exists public.meses (
   id            uuid primary key default gen_random_uuid(),
   user_id       uuid not null default auth.uid() references auth.users(id) on delete cascade,
   nome          text not null check (length(trim(nome)) > 0),
   meta_renda    numeric(12,2) check (meta_renda is null or meta_renda > 0),
+  contexto      text not null default 'pessoal' check (contexto in ('pessoal', 'empresa')),
   criado_em     timestamptz not null default now(),
   ultima_edicao timestamptz not null default now()
 );
 
 -- transacoes
 -- Antes: .../meses/{id}/transacoes/{id}
--- valor         = valor original do lançamento
+-- valor          = valor original do lançamento
 -- valor_restante = o que sobra depois dos abatimentos (é o valor usado nos cálculos)
+-- categoria      = id da categoria (ex.: 'moradia'); null = sem categoria
+-- data           = dia do lançamento; null só em linhas antigas (o app deduz pelo mês)
+-- status         = 'pago' entra no saldo; 'pendente' é conta a pagar / valor a receber
 create table if not exists public.transacoes (
   id             uuid primary key default gen_random_uuid(),
   mes_id         uuid not null references public.meses(id) on delete cascade,
@@ -34,6 +39,9 @@ create table if not exists public.transacoes (
   valor          numeric(12,2) not null check (valor > 0),
   valor_restante numeric(12,2) not null check (valor_restante >= 0),
   tipo           text not null check (tipo in ('entrada', 'saida')),
+  categoria      text,
+  data           date default current_date,
+  status         text not null default 'pago' check (status in ('pago', 'pendente')),
   criado_em      timestamptz not null default now()
 );
 
@@ -62,6 +70,27 @@ create table if not exists public.logs (
 );
 
 -- ----------------------------------------------------------------------------
+--  1b. MIGRAÇÃO — para bancos criados antes da versão com categorias
+--      Só acrescenta colunas; nenhum dado é apagado ou alterado.
+--      Em banco novo estas linhas não fazem nada (as colunas já existem).
+-- ----------------------------------------------------------------------------
+
+alter table public.meses
+  add column if not exists contexto text not null default 'pessoal'
+  check (contexto in ('pessoal', 'empresa'));
+
+alter table public.transacoes add column if not exists categoria text;
+
+alter table public.transacoes
+  add column if not exists status text not null default 'pago'
+  check (status in ('pago', 'pendente'));
+
+-- Sem default na criação: as linhas antigas ficam com data nula e o app usa o
+-- mês a que elas pertencem. Só as novas recebem a data do dia.
+alter table public.transacoes add column if not exists data date;
+alter table public.transacoes alter column data set default current_date;
+
+-- ----------------------------------------------------------------------------
 --  2. ÍNDICES  (espelham as consultas que o app faz hoje)
 -- ----------------------------------------------------------------------------
 
@@ -70,6 +99,8 @@ create index if not exists idx_transacoes_mes    on public.transacoes (mes_id, c
 create index if not exists idx_transacoes_user   on public.transacoes (user_id);
 create index if not exists idx_abatimentos_trans on public.abatimentos (transacao_id, criado_em desc);
 create index if not exists idx_logs_mes          on public.logs (mes_id, criado_em desc);
+create index if not exists idx_meses_contexto    on public.meses (user_id, contexto);
+create index if not exists idx_transacoes_data   on public.transacoes (user_id, data);
 
 -- ----------------------------------------------------------------------------
 --  3. RLS — cada usuário só enxerga as próprias linhas
@@ -144,7 +175,8 @@ select
   coalesce(sum(t.valor_restante) filter (where t.tipo = 'saida'),   0) as saidas,
   coalesce(sum(t.valor_restante) filter (where t.tipo = 'entrada'), 0)
     - coalesce(sum(t.valor_restante) filter (where t.tipo = 'saida'), 0) as saldo,
-  count(t.id) as qtd_transacoes
+  count(t.id) as qtd_transacoes,
+  m.contexto   -- colunas novas só podem entrar no fim (create or replace view)
 from public.meses m
 left join public.transacoes t on t.mes_id = m.id
 group by m.id;
