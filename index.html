@@ -3,327 +3,336 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Controle Financeiro Inteligente</title>
+    <title>Controle Financeiro</title>
+    <meta name="description" content="Receitas, despesas, contas a pagar e projeções — pessoal e empresa, em um só lugar." />
+    <meta name="theme-color" content="#1d4d3a" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
 
-    <aside class="rail rail--escondido" id="rail" aria-label="Navegação principal"></aside>
+    <!-- Enquanto a sessão é verificada -->
+    <div class="inicial" id="tela-inicial" aria-live="polite">
+      <span class="logo__icone" data-icone="projecoes"></span>
+      <span class="sr">Carregando…</span>
+    </div>
 
-    <div class="tela" id="tela-auth">
-      <div class="auth-card">
-        <div class="auth-logo">
-          <span class="auth-logo__icone">◈</span>
-          <h1 class="auth-logo__titulo">Controle Financeiro</h1>
-          <p class="auth-logo__sub">Inteligente</p>
+    <!-- =========================================================== -->
+    <!--  Login                                                       -->
+    <!-- =========================================================== -->
+    <div class="auth" id="tela-auth" hidden>
+      <section class="auth__marca">
+        <div class="logo logo--claro">
+          <span class="logo__icone" data-icone="projecoes"></span>
+          <span class="logo__texto">Controle<br />Financeiro<b>.</b></span>
         </div>
-        <form class="auth-form" id="form-login" novalidate>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="login-email">E-mail</label>
-            <input class="formulario__input" type="email" id="login-email" placeholder="seu@email.com" required />
+        <div class="auth__mensagem">
+          <p class="eyebrow eyebrow--claro">Mais clareza. Mais controle.</p>
+          <h1>Seu dinheiro, em perspectiva.</h1>
+          <ul class="auth__lista">
+            <li><span data-icone="check"></span>Receitas, despesas e contas a pagar em um só lugar</li>
+            <li><span data-icone="check"></span>Vida pessoal e empresa, cada uma no seu espaço</li>
+            <li><span data-icone="check"></span>Projeções para decidir antes do fim do mês</li>
+          </ul>
+        </div>
+        <p class="auth__credito">Feito por Filipe Oliveira · João 16:33</p>
+      </section>
+
+      <section class="auth__painel">
+        <form class="auth__form" id="form-login" novalidate>
+          <div class="logo auth__logo-movel">
+            <span class="logo__icone" data-icone="projecoes"></span>
+            <span class="logo__texto">Controle<br />Financeiro<b>.</b></span>
           </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="login-senha">Senha</label>
-            <input class="formulario__input" type="password" id="login-senha" placeholder="••••••••" required />
+          <h2>Bem-vindo de volta</h2>
+          <p class="auth__sub">Entre para ver suas finanças.</p>
+          <label class="campo">
+            <span class="campo__rotulo">E-mail</span>
+            <input class="campo__input" type="email" id="login-email" autocomplete="email" placeholder="seu@email.com" required />
+          </label>
+          <label class="campo">
+            <span class="campo__rotulo">Senha</span>
+            <input class="campo__input" type="password" id="login-senha" autocomplete="current-password" placeholder="••••••••" required />
+          </label>
+          <p class="erro" id="erro-login" role="alert"></p>
+          <button class="btn btn--primario btn--bloco btn--grande" type="submit" id="btn-login">Entrar</button>
+          <div class="divisor"><span>ou</span></div>
+          <button class="btn btn--secundario btn--bloco btn--grande" type="button" data-acao="entrar-demo">
+            <span data-icone="brilho"></span>Explorar com dados de exemplo
+          </button>
+          <p class="auth__nota">Na demonstração nada é salvo: os dados somem ao sair.</p>
+        </form>
+      </section>
+    </div>
+
+    <!-- =========================================================== -->
+    <!--  App                                                         -->
+    <!-- =========================================================== -->
+    <div class="app" id="app" hidden>
+      <aside class="lateral" id="lateral" aria-label="Menu principal">
+        <a class="logo" href="#/visao-geral" aria-label="Controle Financeiro — visão geral">
+          <span class="logo__icone" data-icone="projecoes"></span>
+          <span class="logo__texto">Controle<br />Financeiro<b>.</b></span>
+        </a>
+
+        <p class="lateral__secao">Seu espaço financeiro</p>
+        <div class="segmento" role="group" aria-label="Espaço financeiro">
+          <button class="segmento__op" data-acao="contexto" data-valor="pessoal"><span data-icone="usuario"></span>Pessoal</button>
+          <button class="segmento__op" data-acao="contexto" data-valor="empresa"><span data-icone="predio"></span>Empresa</button>
+        </div>
+
+        <p class="lateral__secao">Principal</p>
+        <nav class="menu" aria-label="Páginas">
+          <a class="menu__item" href="#/visao-geral" data-view="visao-geral"><span data-icone="visao-geral"></span>Visão geral</a>
+          <a class="menu__item" href="#/transacoes" data-view="transacoes"><span data-icone="transacoes"></span>Transações</a>
+          <a class="menu__item" href="#/projecoes" data-view="projecoes"><span data-icone="projecoes"></span>Projeções<span class="selo">Novo</span></a>
+          <a class="menu__item" href="#/relatorios" data-view="relatorios"><span data-icone="relatorios"></span>Relatórios</a>
+        </nav>
+
+        <div class="promo">
+          <span class="promo__icone" data-icone="brilho"></span>
+          <strong>Um futuro mais tranquilo</strong>
+          <p>Pequenos passos hoje.<br />Mais possibilidades amanhã.</p>
+          <a class="promo__link" href="#/projecoes">Explore suas projeções<span data-icone="seta-saida"></span></a>
+        </div>
+
+        <div class="lateral__rodape">
+          <button class="menu__item" data-acao="abrir-ajuda"><span data-icone="ajuda"></span>Ajuda e orientações</button>
+          <button class="perfil" data-acao="menu-usuario" aria-haspopup="menu" aria-expanded="false">
+            <span class="avatar" id="perfil-avatar">?</span>
+            <span class="perfil__textos"><strong id="perfil-nome">Meu espaço</strong><small id="perfil-sub"></small></span>
+            <span data-icone="chev-baixo"></span>
+          </button>
+        </div>
+      </aside>
+      <div class="veu" data-acao="fechar-menu"></div>
+
+      <div class="area">
+        <header class="topo">
+          <button class="icone-btn topo__menu" data-acao="abrir-menu" aria-label="Abrir menu"><span data-icone="menu"></span></button>
+          <nav class="migalhas" aria-label="Você está em">
+            <span id="migalha-ctx">Finanças pessoais</span><span data-icone="chev-dir"></span><strong id="migalha-view">Visão geral</strong>
+          </nav>
+          <div class="topo__acoes">
+            <span class="topo__seguro"><span data-icone="escudo"></span>Seu espaço, seguro</span>
+            <button class="icone-btn icone-btn--sino" id="btn-sino" data-acao="abrir-avisos" aria-haspopup="true" aria-expanded="false" aria-label="Avisos">
+              <span data-icone="sino"></span><i class="sino__ponto" id="sino-ponto" hidden></i>
+            </button>
+            <button class="avatar avatar--topo" id="topo-avatar" data-acao="menu-usuario" aria-haspopup="menu" aria-expanded="false" aria-label="Sua conta">?</button>
           </div>
-          <p class="auth-erro" id="erro-login"></p>
-          <button class="botao-primario" type="submit" id="btn-login">Entrar</button>
+          <div class="popover popover--avisos" id="pop-avisos" hidden></div>
+          <div class="popover popover--usuario" id="pop-usuario" role="menu" hidden></div>
+        </header>
+
+        <div class="faixa-migracao" id="faixa-migracao" role="alert" hidden>
+          <span data-icone="alerta"></span>
+          <p><strong>Atualize o banco de dados.</strong> Rode o arquivo <code>supabase/schema.sql</code> no SQL Editor do Supabase para liberar categorias, contas pendentes e o espaço da empresa. Ele só acrescenta colunas e não apaga nada.</p>
+        </div>
+
+        <main class="conteudo" id="conteudo" tabindex="-1"></main>
+        <footer class="rodape">Feito por Filipe Oliveira · João 16:33</footer>
+      </div>
+    </div>
+
+    <!-- =========================================================== -->
+    <!--  Modais                                                      -->
+    <!-- =========================================================== -->
+
+    <!-- Nova / editar transação -->
+    <div class="modal" id="modal-transacao" role="dialog" aria-modal="true" aria-labelledby="mt-titulo" hidden>
+      <div class="modal__caixa">
+        <header class="modal__topo">
+          <h3 id="mt-titulo">Nova transação</h3>
+          <button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar"><span data-icone="fechar"></span></button>
+        </header>
+        <form id="form-transacao" novalidate>
+          <div class="modal__corpo">
+            <div class="alternador" role="radiogroup" aria-label="Tipo">
+              <label class="alternador__op alternador__op--saida">
+                <input type="radio" name="ft-tipo" value="saida" checked />
+                <span><span data-icone="seta-saida"></span>Despesa</span>
+              </label>
+              <label class="alternador__op alternador__op--entrada">
+                <input type="radio" name="ft-tipo" value="entrada" />
+                <span><span data-icone="seta-entrada"></span>Receita</span>
+              </label>
+            </div>
+
+            <label class="campo">
+              <span class="campo__rotulo">Descrição</span>
+              <input class="campo__input" id="ft-descricao" maxlength="120" autocomplete="off" placeholder="Ex.: Supermercado, Salário, Aluguel…" required />
+            </label>
+
+            <div class="campos-2">
+              <label class="campo">
+                <span class="campo__rotulo">Valor</span>
+                <span class="campo__moeda">
+                  <span aria-hidden="true">R$</span>
+                  <input class="campo__input" id="ft-valor" inputmode="decimal" autocomplete="off" placeholder="0,00" required />
+                </span>
+              </label>
+              <label class="campo">
+                <span class="campo__rotulo">Data</span>
+                <input class="campo__input" id="ft-data" type="date" required />
+              </label>
+            </div>
+
+            <label class="campo">
+              <span class="campo__rotulo">Categoria <small>· sugerida pela descrição</small></span>
+              <span class="seletor seletor--campo">
+                <select class="campo__input" id="ft-categoria"></select><span data-icone="chev-baixo"></span>
+              </span>
+            </label>
+
+            <div class="campo">
+              <span class="campo__rotulo" id="ft-status-rotulo">Situação</span>
+              <div class="alternador alternador--suave" role="radiogroup" aria-labelledby="ft-status-rotulo">
+                <label class="alternador__op">
+                  <input type="radio" name="ft-status" value="pago" checked />
+                  <span><span data-icone="check"></span><span id="ft-rotulo-pago">Pago</span></span>
+                </label>
+                <label class="alternador__op">
+                  <input type="radio" name="ft-status" value="pendente" />
+                  <span><span data-icone="relogio"></span><span id="ft-rotulo-pendente">A pagar</span></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="repetir" id="ft-repetir-bloco">
+              <label class="check">
+                <input type="checkbox" id="ft-repetir" />
+                <span><span data-icone="repetir"></span>Repetir nos próximos meses</span>
+              </label>
+              <label class="repetir__qtd" id="ft-repetir-qtd-wrap" hidden>
+                por <input class="campo__input campo__input--mini" id="ft-repetir-qtd" type="number" min="2" max="24" value="12" /> meses
+                <small>As cópias em meses futuros entram como pendentes.</small>
+              </label>
+            </div>
+
+            <p class="modal__contexto" id="ft-contexto"></p>
+            <p class="erro" id="ft-erro" role="alert"></p>
+          </div>
+          <footer class="modal__rodape">
+            <button type="button" class="btn btn--secundario" data-acao="fechar-modal">Cancelar</button>
+            <button type="submit" class="btn btn--primario" id="ft-salvar">Adicionar transação</button>
+          </footer>
         </form>
       </div>
     </div>
 
-    <div class="tela tela--escondida" id="tela-meses">
-      <header class="cabecalho">
-        <div class="cabecalho__conteudo">
-          <div class="cabecalho__logo">
-            <span class="cabecalho__icone">◈</span>
-            <h1 class="cabecalho__titulo">Controle Financeiro</h1>
-            <p class="cabecalho__subtitulo">Inteligente</p>
-          </div>
-          <div class="cabecalho__usuario">
-            <span class="usuario-nome" id="usuario-nome"></span>
-          </div>
+    <!-- Abatimento -->
+    <div class="modal" id="modal-abatimento" role="dialog" aria-modal="true" aria-labelledby="ma-titulo" hidden>
+      <div class="modal__caixa">
+        <header class="modal__topo">
+          <h3 id="ma-titulo">Registrar abatimento</h3>
+          <button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar"><span data-icone="fechar"></span></button>
+        </header>
+        <div class="modal__corpo">
+          <p class="modal__info" id="ma-info"></p>
+          <label class="campo">
+            <span class="campo__rotulo">Valor a abater</span>
+            <span class="campo__moeda"><span aria-hidden="true">R$</span><input class="campo__input" id="ma-valor" inputmode="decimal" autocomplete="off" placeholder="0,00" /></span>
+          </label>
+          <label class="campo">
+            <span class="campo__rotulo">Observação <small>· opcional</small></span>
+            <input class="campo__input" id="ma-obs" placeholder="Ex.: Pagamento parcial" maxlength="120" />
+          </label>
+          <p class="erro" id="ma-erro" role="alert"></p>
+          <div id="ma-historico"></div>
         </div>
-      </header>
-      <main class="principal">
-        <section class="secao-formulario">
-          <h2 class="secao__titulo">Novo Mês</h2>
-          <form class="formulario formulario--inline" id="form-novo-mes" novalidate>
-            <div class="formulario__grupo formulario__grupo--grow">
-              <label class="formulario__label" for="nome-mes">Nome do mês</label>
-              <input class="formulario__input" type="text" id="nome-mes" placeholder="Ex: Janeiro 2025, Março..." autocomplete="off" required />
-            </div>
-            <button class="botao-primario botao-primario--sm" type="submit">+ Criar mês</button>
-          </form>
-        </section>
-        <section class="secao-filtros">
-          <button class="filtro-btn filtro-btn--ativo" data-filtro="todos" onclick="aplicarFiltro('todos')">Todos</button>
-          <button class="filtro-btn filtro-btn--positivo" data-filtro="positivo" onclick="aplicarFiltro('positivo')">● Positivos</button>
-          <button class="filtro-btn filtro-btn--critico" data-filtro="critico" onclick="aplicarFiltro('critico')">● Negativos</button>
-          <button class="filtro-btn filtro-btn--entrada" data-filtro="comEntrada" onclick="aplicarFiltro('comEntrada')">↑ Com entradas</button>
-          <button class="filtro-btn filtro-btn--saida" data-filtro="maisSaida" onclick="aplicarFiltro('maisSaida')">↓ Mais saídas</button>
-        </section>
-        <section class="secao-lista">
-          <h2 class="secao__titulo">Seus Meses</h2>
-          <div class="grid-meses" id="grid-meses">
-            <p class="lista-transacoes__vazia">Nenhum mês criado ainda. Crie um acima. ✦</p>
-          </div>
-          <div class="ver-mais-wrap">
-            <button class="botao-ver-mais" id="btn-ver-mais" onclick="carregarMaisMeses()" style="display:none">Ver mais meses ↓</button>
-          </div>
-        </section>
-      </main>
-      <footer class="rodape"><p>Feito por Filipe Oliveira! - João 16:33 </p></footer>
+        <footer class="modal__rodape">
+          <button class="btn btn--secundario" data-acao="fechar-modal">Cancelar</button>
+          <button class="btn btn--primario" id="ma-confirmar" data-acao="confirmar-abatimento">Confirmar</button>
+        </footer>
+      </div>
     </div>
 
-    <div class="tela tela--escondida" id="tela-lancamentos">
-      <header class="cabecalho">
-        <div class="cabecalho__conteudo">
-          <button class="botao-voltar" onclick="voltarParaMeses()">← Meses</button>
-          <div class="cabecalho__logo">
-            <span class="cabecalho__icone">◈</span>
-            <span class="cabecalho__titulo" id="titulo-mes-atual">—</span>
-          </div>
-          <div class="cabecalho__usuario">
-            <span class="usuario-nome" id="usuario-nome-2"></span>
-          </div>
-        </div>
-      </header>
-      <main class="principal">
-        <section class="secao-indicador" id="painel-5030-20">
-        </section>
-
-        <section class="resumo">
-          <div class="card card--saldo" id="card-saldo">
-            <span class="card__rotulo">Saldo Total</span>
-            <strong class="card__valor" id="saldo-total">R$ 0,00</strong>
-          </div>
-          <div class="card card--entradas">
-            <span class="card__rotulo">Entradas</span>
-            <strong class="card__valor" id="total-entradas">R$ 0,00</strong>
-          </div>
-          <div class="card card--saidas">
-            <span class="card__rotulo">Saídas</span>
-            <strong class="card__valor" id="total-saidas">R$ 0,00</strong>
-          </div>
-        </section>
-        <section class="secao-formulario">
-          <h2 class="secao__titulo">Nova Transação</h2>
-          <form class="formulario" id="formulario-transacao" novalidate>
-            <div class="formulario__grupo">
-              <label class="formulario__label" for="descricao">Descrição</label>
-              <input class="formulario__input" type="text" id="descricao" placeholder="Ex: Salário, Aluguel..." autocomplete="off" required />
-            </div>
-            <div class="formulario__grupo">
-              <label class="formulario__label" for="valor">Valor (R$)</label>
-              <input class="formulario__input" type="number" id="valor" placeholder="0,00" step="0.01" min="0.01" required />
-            </div>
-            <div class="formulario__grupo">
-              <label class="formulario__label">Tipo</label>
-              <div class="formulario__tipo">
-                <label class="tipo-opcao tipo-opcao--entrada">
-                  <input type="radio" name="tipo" value="entrada" required />
-                  <span>↑ Entrada</span>
-                </label>
-                <label class="tipo-opcao tipo-opcao--saida">
-                  <input type="radio" name="tipo" value="saida" />
-                  <span>↓ Saída</span>
-                </label>
-              </div>
-            </div>
-            <div class="formulario__botoes">
-              <button class="botao-primario" type="submit" id="btn-adicionar">Adicionar Transação</button>
-              <button class="botao-secundario" type="button" onclick="abrirModalMultiMes()">⊕ Lançar em vários meses</button>
-            </div>
-          </form>
-        </section>
-        <section class="secao-lista">
-          <div class="secao__titulo-wrap">
-          <h2 class="secao__titulo">Histórico</h2>
-          <button class="botao-historico" onclick="abrirHistoricoAtividades()">⊙ Ver atividades</button>
-        </div>
-          <ul class="lista-transacoes" id="lista-transacoes">
-            <li class="lista-transacoes__vazia">Nenhuma transação ainda. ✦</li>
-          </ul>
-        </section>
-      </main>
-      <footer class="rodape"><p>Feito por Filipe Oliveira</p></footer>
+    <!-- Atividades do mês -->
+    <div class="modal" id="modal-atividades" role="dialog" aria-modal="true" aria-labelledby="mat-titulo" hidden>
+      <div class="modal__caixa modal__caixa--larga">
+        <header class="modal__topo">
+          <h3 id="mat-titulo">Atividades</h3>
+          <button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar"><span data-icone="fechar"></span></button>
+        </header>
+        <div class="modal__corpo modal__corpo--lista" id="mat-lista"></div>
+      </div>
     </div>
 
-    <div class="tela tela--escondida" id="tela-dashboard">
-      <header class="cabecalho">
-        <div class="cabecalho__conteudo cabecalho__conteudo--largo">
-          <button class="botao-voltar" onclick="voltarDoDashboard()">← Meses</button>
-          <div class="cabecalho__logo">
-            <span class="cabecalho__icone">◨</span>
-            <span class="cabecalho__titulo">Dashboard</span>
-          </div>
-          <div class="cabecalho__usuario">
-            <button class="botao-historico" onclick="abrirUltimasTransacoes()">⊙ Últimas transações</button>
-            <button class="botao-historico" onclick="exportarDashboardCsv()">⇩ Exportar CSV</button>
-            <button class="botao-historico" onclick="atualizarDashboard()">↻ Atualizar</button>
-          </div>
+    <!-- Renda de referência -->
+    <div class="modal" id="modal-meta" role="dialog" aria-modal="true" aria-labelledby="mm-titulo" hidden>
+      <div class="modal__caixa">
+        <header class="modal__topo">
+          <h3 id="mm-titulo">Renda de referência</h3>
+          <button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar"><span data-icone="fechar"></span></button>
+        </header>
+        <div class="modal__corpo">
+          <p class="modal__info" id="mm-info"></p>
+          <label class="campo">
+            <span class="campo__rotulo">Renda mensal</span>
+            <span class="campo__moeda"><span aria-hidden="true">R$</span><input class="campo__input" id="mm-valor" inputmode="decimal" autocomplete="off" placeholder="0,00" /></span>
+          </label>
+          <p class="erro" id="mm-erro" role="alert"></p>
         </div>
-      </header>
-      <main class="principal principal--largo">
-        <section class="dash-periodo" role="group" aria-label="Período dos dados">
-          <span class="dash-periodo__rotulo">Período</span>
-          <button class="dash-periodo__btn" data-periodo="6"  onclick="definirPeriodoDashboard(6)">Últimos 6 meses</button>
-          <button class="dash-periodo__btn dash-periodo__btn--ativo" data-periodo="12" onclick="definirPeriodoDashboard(12)">Últimos 12 meses</button>
-          <button class="dash-periodo__btn" data-periodo="0"  onclick="definirPeriodoDashboard(0)">Tudo</button>
-        </section>
-        <div class="dash-conteudo" id="dash-conteudo"></div>
-      </main>
-      <footer class="rodape"><p>by Laura — tentando não falir desde 2024 💅</p></footer>
+        <footer class="modal__rodape">
+          <button class="btn btn--fantasma" id="mm-limpar" data-acao="limpar-meta">Usar as receitas do mês</button>
+          <button class="btn btn--primario" id="mm-salvar" data-acao="salvar-meta">Salvar</button>
+        </footer>
+      </div>
     </div>
 
-    <div class="modal-overlay modal-overlay--escondida" id="modal-edicao">
-      <div class="modal">
-        <div class="modal__header">
-          <h3 class="modal__titulo">Editar Transação</h3>
-          <button class="modal__fechar" onclick="fecharModalEdicao()">✕</button>
+    <!-- Lançamentos de uma descrição (relatórios) -->
+    <div class="modal" id="modal-lancamentos" role="dialog" aria-modal="true" aria-labelledby="ml-titulo" hidden>
+      <div class="modal__caixa modal__caixa--larga">
+        <header class="modal__topo">
+          <h3 id="ml-titulo">Lançamentos</h3>
+          <button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar"><span data-icone="fechar"></span></button>
+        </header>
+        <div class="modal__corpo modal__corpo--lista" id="ml-lista"></div>
+      </div>
+    </div>
+
+    <!-- Confirmação -->
+    <div class="modal" id="modal-confirmar" role="alertdialog" aria-modal="true" aria-labelledby="mc-titulo" aria-describedby="mc-mensagem" hidden>
+      <div class="modal__caixa modal__caixa--estreita">
+        <div class="modal__corpo">
+          <h3 id="mc-titulo"></h3>
+          <p id="mc-mensagem" class="modal__texto"></p>
         </div>
-        <div class="modal__body">
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="edit-descricao">Descrição</label>
-            <input class="formulario__input" type="text" id="edit-descricao" placeholder="Descrição da transação" autocomplete="off" />
-          </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="edit-valor">Valor (R$)</label>
-            <input class="formulario__input" type="number" id="edit-valor" placeholder="0,00" step="0.01" min="0.01" />
-          </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label">Tipo</label>
-            <div class="formulario__tipo">
-              <label class="tipo-opcao tipo-opcao--entrada">
-                <input type="radio" name="tipo-edit" value="entrada" />
-                <span>↑ Entrada</span>
-              </label>
-              <label class="tipo-opcao tipo-opcao--saida">
-                <input type="radio" name="tipo-edit" value="saida" />
-                <span>↓ Saída</span>
-              </label>
-            </div>
-          </div>
-          <p class="auth-erro" id="erro-edicao"></p>
-        </div>
-        <div class="modal__footer">
-          <button class="botao-secundario" onclick="fecharModalEdicao()">Cancelar</button>
-          <button class="botao-primario" onclick="confirmarEdicao()" id="btn-confirmar-edicao">Salvar alterações</button>
+        <footer class="modal__rodape">
+          <button class="btn btn--secundario" data-acao="fechar-modal" autofocus>Cancelar</button>
+          <button class="btn btn--perigo" id="mc-ok">Remover</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Ajuda -->
+    <div class="modal" id="modal-ajuda" role="dialog" aria-modal="true" aria-labelledby="mh-titulo" hidden>
+      <div class="modal__caixa modal__caixa--larga">
+        <header class="modal__topo">
+          <h3 id="mh-titulo">Ajuda e orientações</h3>
+          <button class="icone-btn" data-acao="fechar-modal" aria-label="Fechar"><span data-icone="fechar"></span></button>
+        </header>
+        <div class="modal__corpo ajuda">
+          <section><h4><span data-icone="relogio"></span>Pago e pendente</h4>
+            <p>Só o que já foi pago ou recebido entra no saldo. Use <b>pendente</b> para contas a pagar e valores a receber: eles aparecem em "A pagar" e no saldo previsto, e o sino avisa quando estão perto de vencer.</p></section>
+          <section><h4><span data-icone="predio"></span>Pessoal e empresa</h4>
+            <p>Cada espaço tem lançamentos, categorias e relatórios próprios. Troque pelo menu lateral ou pelas abas no topo de cada página.</p></section>
+          <section><h4><span data-icone="relatorios"></span>Categorias</h4>
+            <p>A categoria é sugerida pela descrição ("Supermercado" vira Alimentação) e alimenta o gráfico "Para onde vai seu dinheiro?". Você pode trocar quando quiser.</p></section>
+          <section><h4><span data-icone="repetir"></span>Repetir nos próximos meses</h4>
+            <p>Lança a mesma transação, no mesmo dia, nos meses seguintes: bom para aluguel, salário e assinaturas. As cópias futuras entram como pendentes.</p></section>
+          <section><h4><span data-icone="abater"></span>Abatimento</h4>
+            <p>Registra um pagamento parcial de uma despesa. O valor que conta passa a ser o restante.</p></section>
+          <section><h4><span data-icone="brilho"></span>Regra 50-30-20</h4>
+            <p>Uma referência simples: até 50% da renda em gastos e pelo menos 20% guardado. Sem uma renda definida, usamos as receitas do mês.</p></section>
         </div>
       </div>
     </div>
 
-    <div class="modal-overlay modal-overlay--escondida" id="modal-abatimento">
-      <div class="modal">
-        <div class="modal__header">
-          <h3 class="modal__titulo">Registrar Abatimento</h3>
-          <button class="modal__fechar" onclick="fecharModalAbatimento()">✕</button>
-        </div>
-        <div class="modal__body">
-          <p class="modal__info" id="modal-info-transacao"></p>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="valor-abatimento">Valor a abater (R$)</label>
-            <input class="formulario__input" type="number" id="valor-abatimento" placeholder="0,00" step="0.01" min="0.01" />
-          </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="descricao-abatimento">Observação (opcional)</label>
-            <input class="formulario__input" type="text" id="descricao-abatimento" placeholder="Ex: Pagamento parcial" />
-          </div>
-          <p class="auth-erro" id="erro-abatimento"></p>
-          <div class="modal__historico" id="modal-historico"></div>
-        </div>
-        <div class="modal__footer">
-          <button class="botao-secundario" onclick="fecharModalAbatimento()">Cancelar</button>
-          <button class="botao-primario" onclick="confirmarAbatimento()">Confirmar</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-overlay modal-overlay--escondida" id="modal-multi-mes">
-      <div class="modal modal--largo">
-        <div class="modal__header">
-          <h3 class="modal__titulo">Lançar em vários meses</h3>
-          <button class="modal__fechar" onclick="fecharModalMultiMes()">✕</button>
-        </div>
-        <div class="modal__body">
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="desc-multi-mes">Descrição</label>
-            <input class="formulario__input" type="text" id="desc-multi-mes" placeholder="Ex: Conta de luz" autocomplete="off" />
-          </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="valor-multi-mes">Valor (R$)</label>
-            <input class="formulario__input" type="number" id="valor-multi-mes" placeholder="0,00" step="0.01" min="0.01" />
-          </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label">Tipo</label>
-            <div class="formulario__tipo">
-              <label class="tipo-opcao tipo-opcao--entrada">
-                <input type="radio" name="tipo-multi" value="entrada" />
-                <span>↑ Entrada</span>
-              </label>
-              <label class="tipo-opcao tipo-opcao--saida">
-                <input type="radio" name="tipo-multi" value="saida" />
-                <span>↓ Saída</span>
-              </label>
-            </div>
-          </div>
-          <div class="formulario__grupo">
-            <label class="formulario__label">Selecione os meses</label>
-            <div class="lista-checkboxes" id="lista-multi-mes"></div>
-          </div>
-          <p class="auth-erro" id="erro-multi-mes"></p>
-        </div>
-        <div class="modal__footer">
-          <button class="botao-secundario" onclick="fecharModalMultiMes()">Cancelar</button>
-          <button class="botao-primario" onclick="confirmarMultiMes()" id="btn-confirmar-multi">Lançar em todos</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-overlay modal-overlay--escondida" id="modal-historico-atividades">
-      <div class="modal modal--largo">
-        <div class="modal__header">
-          <h3 class="modal__titulo">⊙ Histórico de Atividades</h3>
-          <button class="modal__fechar" onclick="fecharHistoricoAtividades()">✕</button>
-        </div>
-        <div class="modal__body modal__body--logs">
-          <div class="lista-logs" id="lista-logs"></div>
-        </div>
-        <div class="modal__footer">
-          <button class="botao-primario" onclick="fecharHistoricoAtividades()">Fechar</button>
-        </div>
-      </div>
-    </div>
-
-    
-
-    <div class="modal-overlay modal-overlay--escondida" id="modal-meta">
-      <div class="modal">
-        <div class="modal__header">
-          <h3 class="modal__titulo">⚙ Renda de Referência</h3>
-          <button class="modal__fechar" onclick="fecharModalMeta()">✕</button>
-        </div>
-        <div class="modal__body">
-          <p class="modal__info">Defina sua renda mensal de referência para o cálculo da regra 50-30-20. O sistema vai comparar seus gastos com essa base.</p>
-          <div class="formulario__grupo">
-            <label class="formulario__label" for="input-meta-renda">Renda mensal (R$)</label>
-            <input class="formulario__input" type="number" id="input-meta-renda" placeholder="Ex: 3000,00" step="0.01" min="0.01" />
-          </div>
-          <p class="auth-erro" id="erro-meta"></p>
-        </div>
-        <div class="modal__footer">
-          <button class="botao-secundario" onclick="fecharModalMeta()">Cancelar</button>
-          <button class="botao-primario" onclick="salvarConfigMeta()" id="btn-salvar-meta">Salvar</button>
-        </div>
-      </div>
-    </div>
-
+    <div class="toasts" id="toasts" aria-live="polite"></div>
 
     <script type="module" src="script.js"></script>
-    <script type="module" src="dashboard.js"></script>
   </body>
 </html>

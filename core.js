@@ -608,8 +608,12 @@ export const db = {
     return backend().listar('logs', 'mes_id', [...ids]);
   },
 
+  /** valor null volta a usar as receitas do mês como base. */
   async definirMeta(chave, contexto, valor) {
-    const mes = await db.garantirMes(chave, contexto);
-    await backend().atualizar('meses', mes.id, { meta_renda: valor });
+    // A versão antiga permitia dois "meses" com o mesmo nome: grava em todos,
+    // senão a renda lida (a primeira encontrada) pode não ser a que foi salva.
+    const doMesmoMes = estado.meses.filter(m => m.contexto === contexto && m.chave === chave);
+    const alvos = doMesmoMes.length ? doMesmoMes : [await db.garantirMes(chave, contexto)];
+    await Promise.all(alvos.map(m => backend().atualizar('meses', m.id, { meta_renda: valor })));
   },
 };

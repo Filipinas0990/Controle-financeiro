@@ -1,4 +1,11 @@
-import { estado, esc, rotuloMes } from './core.js';
+import { estado, esc, rotuloMes, avisarMudanca } from './core.js';
+
+/** Troca de página pela URL (#/view). Na mesma página, só redesenha. */
+export function navegar(view) {
+  const alvo = `#/${view}`;
+  if (location.hash === alvo) avisarMudanca();
+  else location.hash = alvo;
+}
 
 /* ------------------------------------------------------------------ *
  *  Ícones (traço de 1.8px, 24×24)
