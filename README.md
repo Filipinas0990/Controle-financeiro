@@ -1,6 +1,6 @@
 # 💰 Controle Financeiro
 
-Aplicação web para acompanhar receitas, despesas e contas a pagar, com espaços separados para a **vida pessoal** e para a **empresa**. O back-end (PostgreSQL + API em Node) roda em Docker; o front (React) fica na Vercel.
+Aplicação web para acompanhar receitas, despesas e contas a pagar, com espaços separados para a **vida pessoal** e para a **empresa**. Roda num servidor próprio: o back-end (PostgreSQL + API em Node) em Docker e o front (React) entregue pelo nginx, com HTTPS. Cada `git push` na `main` publica sozinho.
 
 ## 🚀 Funcionalidades
 
@@ -18,21 +18,23 @@ Aplicação web para acompanhar receitas, despesas e contas a pagar, com espaço
 
 ## 🛠️ Tecnologias
 
-- **Front:** [React](https://react.dev) 19 + [Vite](https://vite.dev) + [Tailwind CSS](https://tailwindcss.com) 4, hospedado na [Vercel](https://vercel.com)
+- **Front:** [React](https://react.dev) 19 + [Vite](https://vite.dev) + [Tailwind CSS](https://tailwindcss.com) 4
 - **API:** [Fastify](https://fastify.dev) 5 (Node 24), sessão em cookie JWT `httpOnly`, senhas com bcrypt
 - **Banco:** [PostgreSQL](https://www.postgresql.org) 17
 - **Tempo real:** Server-Sent Events + `LISTEN/NOTIFY` do Postgres
-- **Infra do back-end:** Docker Compose, com o [Caddy](https://caddyserver.com) na frente da API em produção (HTTPS automático)
+- **Servidor:** Ubuntu com [nginx](https://nginx.org) (front + proxy da API), [certbot](https://certbot.eff.org) (HTTPS grátis da Let's Encrypt) e Docker Compose (banco + API)
+- **Publicação:** GitHub Actions → `deploy/atualizar.sh` no servidor
 - Gráficos em SVG feitos à mão, como componentes React (sem biblioteca)
 
 ## 🧭 Como as peças se ligam
 
 ```
-navegador ──► Vercel (front) ──/api──► servidor: Caddy (HTTPS) ──► API ──► PostgreSQL
-                                                 └─────────── Docker ───────────┘
+navegador ──HTTPS──► nginx ──┬── front (arquivos do build, em /var/www)
+                             └── /api ──► API ──► PostgreSQL
+                                          └─ Docker ─┘
 ```
 
-O navegador só conversa com a Vercel. O `vercel.json` repassa tudo o que começa com `/api` para o servidor. Para o navegador, front e API ficam no mesmo endereço, por isso o cookie de sessão funciona em qualquer navegador, inclusive no Safari e no iPhone, sem CORS.
+Tudo fica no mesmo endereço: o nginx entrega o site e repassa o que começa com `/api` para os containers da API. Por isso o cookie de sessão funciona em qualquer navegador, inclusive no Safari e no iPhone, sem CORS. O front **não** roda em Docker: ele é só um punhado de arquivos que o nginx entrega.
 
 ## ▶️ Como rodar no seu computador
 
@@ -70,50 +72,73 @@ O banco (porta 5433) e a API (porta 3000) ficam abertos só no seu computador (`
 
 ## 🌐 Publicar
 
-### 1. Back-end no servidor (Docker)
+### No dia a dia
 
-No servidor, o mesmo `api/docker-compose.yml` liga também o Caddy. Ele pede e renova sozinho um certificado HTTPS gratuito, e só ele fica exposto para a internet. O servidor recebe **só a pasta `api/`**: o front não vai para lá.
+```bash
+git push            # na main: o GitHub Actions publica sozinho (veja a aba Actions)
+npm run publicar    # ou, do seu computador, na hora
+```
 
-1. No servidor (Ubuntu): `sudo apt install docker.io docker-compose-v2 docker-buildx` e `sudo usermod -aG docker $USER`. Entre de novo no SSH para valer.
-2. Libere as portas **80** e **443** no firewall (na AWS, o Security Group). Deixe a **22** só para o seu IP.
-3. Envie a pasta `api/`, sem `node_modules` e sem o seu `.env` local:
+Os dois rodam o [`deploy/atualizar.sh`](deploy/atualizar.sh) no servidor, que:
+1. baixa a `main` do GitHub;
+2. sobe o back-end (`docker compose up -d --build`, com as migrações do banco);
+3. gera o front (`npm run build`) e copia para `/var/www/controle-financeiro`;
+4. confere o certificado HTTPS (na primeira vez, pede um);
+5. monta a configuração do nginx a partir do [`deploy/nginx.conf`](deploy/nginx.conf) e recarrega o nginx;
+6. confere se `https://SEU-DOMINIO/api/saude` responde.
+
+O banco e os certificados não são apagados em nenhuma publicação.
+
+### Preparar um servidor novo (uma vez)
+
+1. **Servidor:** Ubuntu, de preferência com **IP fixo** (na AWS, um *Elastic IP*: sem ele o IP muda se a máquina for desligada).
+2. **Firewall** (na AWS, o Security Group): portas **80** e **443** para todos; **22** só para o seu IP.
+3. **DNS:** no site onde você comprou o domínio, crie um registro **A** apontando para o IP do servidor (e outro para o `www`, se quiser).
+4. **Programas:**
    ```bash
-   rsync -az --delete --exclude node_modules --exclude .env \
-     -e "ssh -i ~/.ssh/SUA-CHAVE.pem" api/ ubuntu@IP-DO-SERVIDOR:controle-financeiro/
+   sudo apt install docker.io docker-compose-v2 docker-buildx nginx certbot git
+   sudo usermod -aG docker $USER      # depois saia e entre de novo no SSH
    ```
-4. No servidor, crie o `.env` a partir do `.env.example`, com senhas novas (`openssl rand -hex 24` e `openssl rand -hex 32`) e as linhas do servidor:
+   E o [Node.js](https://nodejs.org) 22 ou mais novo, só para gerar o build do front. Em máquinas com 1 GB de RAM, crie também uma swap de 1 GB.
+5. **Código e configuração:**
+   ```bash
+   sudo mkdir -p /srv/controle-financeiro && sudo chown $USER: /srv/controle-financeiro
+   git clone https://github.com/Filipinas0990/Controle-financeiro.git /srv/controle-financeiro
+   cd /srv/controle-financeiro/api && cp .env.example .env && nano .env
    ```
-   COMPOSE_PROFILES=producao
-   DOMINIO=api.seudominio.com.br
+   No `.env`, preencha as senhas (`openssl rand -hex 24` e `openssl rand -hex 32`) e as linhas do servidor:
+   ```
+   DOMINIO=financeiro.seudominio.com.br
+   DOMINIOS_EXTRAS=                 # ex.: www.seudominio.com.br (opcional)
    API_PORTA=3000-3009
+   API_REPLICAS=1
+   LETSENCRYPT_ACEITO=sim           # aceita os termos da Let's Encrypt para o certificado grátis
    ```
-   Sem domínio próprio, use o endereço gratuito do [sslip.io](https://sslip.io), trocando os pontos do IP por traços: o IP `3.21.40.248` vira `3-21-40-248.sslip.io`.
-5. `docker compose up -d --build` e depois `docker compose exec api npm run criar-usuario`.
+6. **Primeira publicação e sua conta:**
+   ```bash
+   /srv/controle-financeiro/deploy/atualizar.sh
+   cd /srv/controle-financeiro/api && docker compose exec api npm run criar-usuario
+   ```
 
-Para conferir: `https://SEU-DOMINIO/api/saude` deve responder `{"ok":true,...}`.
+### Publicação automática (GitHub Actions)
 
-**Atualizar depois de mudar a API:** repita o `rsync` do passo 3 e rode `docker compose up -d --build` no servidor. O banco e os certificados ficam em volumes e não são apagados. Para liberar disco depois do build: `docker builder prune -af`.
+O [`publicar.yml`](.github/workflows/publicar.yml) entra no servidor com uma chave SSH própria, que só tem permissão para rodar o `atualizar.sh`. Sem o segredo `SERVIDOR_CHAVE_SSH` no GitHub, ele não faz nada.
 
-**Mais capacidade:** `docker compose up -d --scale api=3`. A API não guarda estado em memória (a sessão vai no cookie e o tempo real passa pelo Postgres), e o Caddy divide os pedidos entre as cópias. Cada cópia abre até `PG_POOL_MAX` conexões (padrão 10): mantenha `cópias × PG_POOL_MAX` abaixo do limite do Postgres (100).
+### Mais capacidade
 
-Em máquinas com 1 GB de RAM, crie uma swap de 1 GB antes do primeiro build.
-
-### 2. Front na Vercel
-
-1. Se o servidor mudou, troque o endereço em `destination` no [`vercel.json`](vercel.json).
-2. Na Vercel, importe o repositório (**Add New → Project**). O `vercel.json` já diz tudo: Vite, `npm run build` e a pasta `dist`. Não precisa de variável de ambiente.
-   Sem GitHub, dá para publicar pelo terminal: `npx vercel` (prévia) e `npx vercel --prod` (produção).
-3. Abra o endereço que a Vercel der (`https://seu-projeto.vercel.app`) e entre.
-
-Cada `git push` publica uma versão nova do front sozinho.
+Mude `API_REPLICAS` no `api/.env` do servidor (ex.: `3`) e publique. Cada réplica ganha uma porta da faixa `API_PORTA`, e o nginx divide os pedidos entre elas. A API não guarda estado em memória (a sessão vai no cookie e o tempo real passa pelo Postgres). Cada réplica abre até `PG_POOL_MAX` conexões (padrão 10): mantenha `réplicas × PG_POOL_MAX` abaixo do limite do Postgres (100).
 
 ## 🗂️ Estrutura
 
 ```
-vercel.json               build do front, repasse de /api e cabeçalhos de segurança
+deploy/
+├── atualizar.sh          publica a main no servidor (git, Docker, build, certbot, nginx)
+└── nginx.conf            modelo do nginx: front, /api, HTTPS e cabeçalhos de segurança
+.github/workflows/
+└── publicar.yml          roda o atualizar.sh no servidor a cada push na main
 api/                      todo o back-end (é a única pasta que vai para o servidor)
 ├── Dockerfile            imagem da API (Node 24, usuário sem privilégios)
-├── docker-compose.yml    banco + API; no servidor, também o Caddy (HTTPS, rodízio, só /api)
+├── docker-compose.yml    banco + API (portas abertas só no 127.0.0.1)
 ├── .env.example          modelo de configuração (npm run criar-env gera o api/.env)
 ├── scripts/criar-env.js  gera o .env com senhas aleatórias
 ├── migracoes/            SQL versionado: tabelas, índices e gatilhos de aviso
@@ -153,9 +178,9 @@ O estado fica num objeto simples (`src/lib/estado.js`). Quem muda chama `avisarM
 
 - Senhas com bcrypt. O login tem limite de 10 tentativas a cada 15 minutos e demora o mesmo tempo com ou sem conta existente.
 - A sessão fica num cookie `httpOnly`, `Secure` e `SameSite=Lax`, que o JavaScript da página não lê. Vale 7 dias e é renovada com o uso.
-- A API responde com `Cache-Control: no-store`, para que nenhum cache no caminho (como o da Vercel) guarde dados de uma conta.
+- A API responde com `Cache-Control: no-store`, para que nenhum cache no caminho guarde dados de uma conta.
 - Cada registro pertence a um usuário. As chaves estrangeiras compostas `(id, user_id)` impedem, no próprio banco, ligar dados de contas diferentes.
-- No servidor, o banco e a API não ficam expostos: só o Caddy abre porta, e só para `/api`.
+- No servidor, o banco e a API não ficam expostos: só o nginx abre porta (80 e 443). Banco e API escutam apenas no `127.0.0.1`.
 
 ## 📚 Aprendizados
 
@@ -163,7 +188,7 @@ O estado fica num objeto simples (`src/lib/estado.js`). Quem muda chama `avisarM
 - Estado global com `useSyncExternalStore`, sem biblioteca
 - Do Firebase para o Supabase, e do Supabase para uma API própria com PostgreSQL
 - Tempo real com SSE + `LISTEN/NOTIFY`, funcionando com várias cópias da API
-- Front e back-end hospedados separados, sem CORS, com o repasse de `/api` da Vercel
+- Publicação automática a cada `git push`, com nginx, certbot e Docker no mesmo servidor
 - Tailwind com tema próprio no lugar do CSS escrito à mão
 - Gráficos acessíveis em SVG
 - Organização do código em módulos

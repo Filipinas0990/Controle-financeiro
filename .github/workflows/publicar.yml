@@ -1,0 +1,46 @@
+# ==========================================================================
+#  Publica no servidor a cada push na main (ou pelo botão "Run workflow").
+#
+#  Entra por SSH com uma chave própria, que no servidor só tem permissão
+#  para rodar o deploy/atualizar.sh. A chave fica no segredo do repositório
+#  SERVIDOR_CHAVE_SSH (Settings → Secrets and variables → Actions).
+#  Sem esse segredo, o workflow só avisa e não faz nada.
+# ==========================================================================
+
+name: Publicar no servidor
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SERVIDOR: kelmorfinacas.online
+  # Chave pública do servidor: o robô só conecta se for mesmo ele.
+  SERVIDOR_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJacqqaP+xISBWlrncIxT5iGF7xkZr8bhXOFvObTHdNE
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Publicar
+        env:
+          CHAVE: ${{ secrets.SERVIDOR_CHAVE_SSH }}
+        run: |
+          if [ -z "$CHAVE" ]; then
+            echo "::notice::Publicação automática desligada: falta o segredo SERVIDOR_CHAVE_SSH."
+            exit 0
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$CHAVE" > ~/.ssh/publicar && chmod 600 ~/.ssh/publicar
+          printf '%s %s\n' "$SERVIDOR" "$SERVIDOR_HOST_KEY" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/publicar -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "ubuntu@$SERVIDOR"

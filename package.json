@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "publicar": "ssh financeiro /srv/controle-financeiro/deploy/atualizar.sh"
   },
   "dependencies": {
     "react": "^19.3.1",
