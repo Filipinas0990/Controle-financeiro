@@ -3,7 +3,8 @@
  *
  *  O cookie de sessão é httpOnly: o navegador manda sozinho, o código
  *  nunca vê o token. Em desenvolvimento o Vite repassa /api para a API
- *  (vite.config.js); em produção, a Vercel faz o mesmo (vercel.json).
+ *  (vite.config.js); em produção, o nginx do servidor faz o mesmo
+ *  (deploy/nginx.conf).
  * ------------------------------------------------------------------ */
 
 export class ErroApi extends Error {

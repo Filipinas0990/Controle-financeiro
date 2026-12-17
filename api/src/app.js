@@ -15,13 +15,13 @@ import { rotasSaude } from './rotas/saude.js';
  *
  *  A API não guarda estado em memória (a sessão vai num JWT assinado,
  *  dentro de um cookie httpOnly): qualquer réplica atende qualquer
- *  pedido, então dá para rodar quantas forem precisas atrás do Caddy.
+ *  pedido, então dá para rodar quantas forem precisas atrás do balanceador.
  * ------------------------------------------------------------------ */
 
 export async function construirApp({ config, pool, central }) {
   const app = Fastify({
     logger: { level: config.nivelLog },
-    // O Caddy fica na frente: confia no X-Forwarded-For vindo da rede interna.
+    // O nginx fica na frente: confia no X-Forwarded-For vindo da rede interna.
     trustProxy: 'loopback,uniquelocal',
     // Encerramento rápido: não espera conexões ociosas de keep-alive.
     forceCloseConnections: 'idle',
@@ -60,8 +60,8 @@ export async function construirApp({ config, pool, central }) {
     reply.code(404).send({ erro: 'Rota não encontrada.', codigo: 'rota_inexistente' });
   });
 
-  // Nenhuma resposta da API pode ficar em cache: o front fica na Vercel, que
-  // repassa /api para cá, e um cache no meio poderia mostrar dados de outra conta.
+  // Nenhuma resposta da API pode ficar em cache: um cache no caminho
+  // poderia mostrar dados de uma conta para outra.
   app.addHook('onRequest', async (request, reply) => { reply.header('Cache-Control', 'no-store'); });
 
   app.addHook('preClose', async () => { await central.encerrar(); });
