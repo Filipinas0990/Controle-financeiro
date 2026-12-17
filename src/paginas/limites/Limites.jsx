@@ -1,12 +1,9 @@
 import { useEstado } from '../../hooks/useEstado.js';
 import { usoDosLimites } from '../../lib/limites.js';
-import { fmt, fmtPct, pct } from '../../lib/formato.js';
-import { nomeMes, rotuloMes } from '../../lib/datas.js';
-import { kpis } from '../../estilos/classes.js';
+import { nomeMes } from '../../lib/datas.js';
 import { CabecalhoPagina } from '../../componentes/CabecalhoPagina.jsx';
 import { BarraContexto } from '../../componentes/BarraContexto.jsx';
 import { LinhaAviso } from '../../componentes/LinhaAviso.jsx';
-import { Kpi } from '../../componentes/Kpi.jsx';
 import { CardCategoriasLimite } from './CardCategoriasLimite.jsx';
 import { CardRitmoLimites } from './CardRitmoLimites.jsx';
 import { SemLimites } from './SemLimites.jsx';
@@ -18,8 +15,6 @@ import { SemLimites } from './SemLimites.jsx';
  *  foi. As barras somam sozinhas conforme as despesas são lançadas.
  *  Os cálculos ficam em lib/limites.js.
  * ------------------------------------------------------------------ */
-
-const somar = (lista, campo) => lista.reduce((a, u) => a + u[campo], 0);
 
 export function Limites() {
   const { mesSel: c, previstosLimites } = useEstado();
@@ -35,37 +30,13 @@ export function Limites() {
         eyebrow="Limite de gastos"
         titulo="Gaste com intenção."
         sub="Defina quanto quer gastar em cada categoria e veja o mês somar enquanto as despesas entram."
+        acao={false}
       />
       <BarraContexto />
       <AvisoDosLimites c={c} comLimite={comLimite} />
-      <KpisDosLimites c={c} comLimite={comLimite} previstos={previstosLimites} />
       <CardCategoriasLimite c={c} uso={uso} />
       <CardRitmoLimites c={c} comLimite={comLimite} />
     </>
-  );
-}
-
-function KpisDosLimites({ c, comLimite, previstos }) {
-  const mes = nomeMes(c).toLowerCase();
-  const limite = somar(comLimite, 'limite');
-  const pago = somar(comLimite, 'pago');
-  const pendente = somar(comLimite, 'pendente');
-  const livre = limite - somar(comLimite, 'usado');
-
-  return (
-    <section className={kpis(3)} aria-label={`Limites de ${rotuloMes(c)}`}>
-      <Kpi destaque negativo={livre < 0} icone="limites"
-           rotulo={livre < 0 ? `Passou dos limites em ${mes}` : `Ainda cabe em ${mes}`}
-           valor={fmt(Math.abs(livre))}
-           nota={`Os limites somam ${fmt(limite)}`} />
-      <Kpi rotulo="Já gasto" icone="seta-saida" tom="laranja" corPonto="var(--color-laranja-600)"
-           valor={fmt(pago)} nota={`${fmtPct(Math.round(pct(pago, limite)))} do total dos limites`} />
-      <Kpi rotulo="Previsto" icone="calendario" tom="amarelo" corPonto="var(--color-amarelo-600)"
-           valor={fmt(pendente)}
-           nota={!pendente ? 'Nenhuma conta pendente nessas categorias'
-               : previstos ? 'Contas pendentes, já somadas nas barras'
-               : 'Contas pendentes, fora das barras agora'} />
-    </section>
   );
 }
 
