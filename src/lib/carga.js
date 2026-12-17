@@ -1,0 +1,66 @@
+import { estado, avisarMudanca } from './estado.js';
+import { backend } from './armazenamento.js';
+import { chaveDoNome, chaveDoIso, isoLocal, inicioDoMesIso } from './datas.js';
+
+/* ------------------------------------------------------------------ *
+ *  Carga
+ * ------------------------------------------------------------------ */
+
+export function prepararMes(m) {
+  return { ...m, contexto: m.contexto || 'pessoal', chave: chaveDoNome(m.nome) };
+}
+
+/**
+ * Data efetiva de um lançamento. Linhas antigas não têm "data":
+ * valem o mês a que pertencem (no dia em que foram criadas, se for o
+ * mesmo mês) e, quando o nome do mês não diz nada, a data de criação.
+ */
+function dataEfetiva(t, mes) {
+  if (t.data) return String(t.data).slice(0, 10);
+  const criado = isoLocal(new Date(t.criado_em));
+  if (mes?.chave != null && chaveDoIso(criado) !== mes.chave) {
+    return inicioDoMesIso(mes.chave);
+  }
+  return criado;
+}
+
+function prepararTransacao(t, mes) {
+  const dataEf = dataEfetiva(t, mes);
+  return {
+    ...t,
+    status:   t.status === 'pendente' ? 'pendente' : 'pago',
+    dataEf,
+    chave:    chaveDoIso(dataEf),
+    contexto: mes?.contexto || 'pessoal',
+  };
+}
+
+export async function carregarDados() {
+  const [meses, transacoes] = await Promise.all([
+    backend().listarTudo('meses'),
+    backend().listarTudo('transacoes'),
+  ]);
+  estado.meses = meses.map(prepararMes);
+  const porId  = new Map(estado.meses.map(m => [m.id, m]));
+  estado.transacoes = transacoes.map(t => prepararTransacao(t, porId.get(t.mes_id)));
+  estado.carregado  = true;
+}
+
+export async function recarregar() {
+  await carregarDados();
+  avisarMudanca();
+}
+
+/** Carga completa: mostra a tela de espera e, se falhar, a tela de erro (estado.erro). */
+export async function carregarTudo() {
+  estado.erro      = null;
+  estado.carregado = false;
+  avisarMudanca();
+  try {
+    await carregarDados();
+  } catch (erro) {
+    console.error('Falha ao carregar os dados:', erro);
+    estado.erro = erro;
+  }
+  avisarMudanca();
+}

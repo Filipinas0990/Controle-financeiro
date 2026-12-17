@@ -1,0 +1,107 @@
+# ==========================================================================
+#  Back-end do Controle Financeiro: PostgreSQL + API (+ Caddy no servidor)
+#
+#  Rode tudo de dentro desta pasta (api/):
+#    npm run criar-env                               gera o .env com senhas aleatórias
+#    docker compose up -d --build                    sobe banco + API
+#    docker compose exec api npm run criar-usuario   cria uma conta
+#
+#  No seu computador, banco (5433) e API (3000) ficam abertos só no 127.0.0.1,
+#  para o front (npm run dev, na raiz) alcançar a API.
+#
+#  No servidor, o .env liga o Caddy (HTTPS) com COMPOSE_PROFILES=producao.
+#  Mais réplicas da API: docker compose up -d --scale api=3
+# ==========================================================================
+
+name: controle-financeiro
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-financeiro}
+      POSTGRES_USER: ${POSTGRES_USER:-financeiro}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env (npm run criar-env)}
+    volumes:
+      - dados:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORTA:-5433}:5432"     # só nesta máquina, nunca na rede
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-financeiro}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-financeiro}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (npm run criar-env)}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      PG_POOL_MAX: ${PG_POOL_MAX:-10}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      # Só nesta máquina. No servidor, use uma faixa (API_PORTA=3000-3009)
+      # para cada réplica do --scale ganhar a sua porta.
+      - "127.0.0.1:${API_PORTA:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Só no servidor (COMPOSE_PROFILES=producao no .env): HTTPS automático.
+  # Pede e renova o certificado sozinho e divide os pedidos entre as réplicas.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["producao"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy_dados:/data       # certificados: não apague
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+# Configuração do Caddy. ${DOMINIO} vem do .env.
+# Depois de mudar aqui: docker compose up -d --force-recreate caddy
+configs:
+  caddyfile:
+    content: |
+      ${DOMINIO:-localhost} {
+        header {
+          Strict-Transport-Security "max-age=31536000"
+          X-Content-Type-Options "nosniff"
+          -Server
+        }
+
+        # Só a API fica exposta. O front está na Vercel, que repassa /api para cá.
+        handle /api/* {
+          reverse_proxy {
+            # Procura as réplicas da API no DNS do Docker a cada 10 s.
+            dynamic a {
+              name api
+              port 3000
+              refresh 10s
+            }
+            lb_policy round_robin
+            lb_try_duration 5s
+          }
+        }
+
+        handle {
+          respond "Controle Financeiro: aqui fica só a API." 404
+        }
+      }
+
+volumes:
+  dados:
+  caddy_dados:
+  caddy_config:

@@ -1,0 +1,88 @@
+import { useEffect, useId, useRef } from 'react';
+import { useEntrada } from '../hooks/useEntrada.js';
+import { fecharModal } from '../lib/modais.js';
+import { cx, iconeBtn } from '../estilos/classes.js';
+import { Icone } from '../componentes/Icone.jsx';
+
+// Primeiro campo que recebe o foco ao abrir (data-foco força um elemento).
+const FOCAVEL = '[data-foco], input:not([type="radio"]):not([type="checkbox"]):not([hidden]), select, textarea, button[type="submit"]';
+
+const LARGURA = {
+  padrao:   'max-w-120',
+  larga:    'max-w-150',
+  estreita: 'max-w-100',
+};
+
+const CORPO = {
+  padrao: 'flex flex-col gap-4 py-2',
+  lista:  'flex flex-col gap-0 pt-2 pb-5',
+  ajuda:  'grid grid-cols-1 gap-x-6 gap-y-5 pt-2 pb-6 sm:grid-cols-2',
+};
+
+const tituloClasse = 'text-xl font-extrabold tracking-tight';
+
+/** Caixa cinza de informação dentro das janelas. */
+export const modalInfo = 'flex flex-col gap-1 rounded-xl bg-superficie-2 px-3.5 py-3 text-sm leading-normal text-texto-2 [&_b]:text-texto [&_strong]:text-texto';
+
+/** Recado centralizado ("Carregando…", "Nada encontrado"). */
+export const modalRecado = 'p-6 text-center text-md text-texto-2';
+
+/**
+ * Casca de janela: fundo escuro, título, botão de fechar e rodapé.
+ * Com `aoEnviar`, corpo e rodapé viram um <form> (Enter envia).
+ * Com `semTopo`, o título vai para dentro do corpo (janela de confirmação).
+ * corpo: 'padrao' | 'lista' | 'ajuda'
+ */
+export function Modal({ id, titulo, descricao, tamanho = 'padrao', papel = 'dialog', semTopo = false, corpo = 'padrao', rodape, aoEnviar, children }) {
+  const caixa = useRef(null);
+  const entrou = useEntrada();
+  const tituloId = useId();
+  const descricaoId = useId();
+  const fechar = () => fecharModal(id);
+
+  useEffect(() => {
+    const el = caixa.current;
+    if (el && !el.contains(document.activeElement)) el.querySelector(FOCAVEL)?.focus();
+  }, []);
+
+  const miolo = (
+    <div className={cx('px-6', CORPO[corpo])}>
+      {semTopo && <h3 id={tituloId} className={cx(tituloClasse, 'mt-4')}>{titulo}</h3>}
+      {semTopo && descricao && <p id={descricaoId} className="-mt-2 text-md leading-normal text-texto-2">{descricao}</p>}
+      {children}
+    </div>
+  );
+  const pe = rodape && <footer className="flex justify-end gap-2.5 px-6 pt-4 pb-5">{rodape}</footer>;
+
+  return (
+    <div
+      className={cx(
+        'fixed inset-0 z-100 grid items-end justify-items-center bg-veu/45 p-3 backdrop-blur-[3px] transition-opacity duration-180 sm:items-center sm:p-5',
+        entrou ? 'opacity-100' : 'opacity-0',
+      )}
+      role={papel} aria-modal="true" aria-labelledby={tituloId}
+      aria-describedby={semTopo && descricao ? descricaoId : undefined}
+      // Clique no fundo escuro fecha.
+      onMouseDown={e => { if (e.target === e.currentTarget) fechar(); }}
+    >
+      <div
+        ref={caixa}
+        className={cx(
+          'max-h-[calc(100vh-40px)] w-full overflow-y-auto rounded-t-3xl rounded-b-2xl bg-superficie shadow-alta transition-transform duration-200 sm:rounded-3xl',
+          entrou ? 'translate-y-0 scale-100' : 'translate-y-2 scale-98',
+          LARGURA[tamanho],
+        )}
+      >
+        {!semTopo && (
+          <header className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
+            <h3 id={tituloId} className={tituloClasse}>{titulo}</h3>
+            <button type="button" className={iconeBtn()} onClick={fechar} aria-label="Fechar"><Icone nome="fechar" /></button>
+          </header>
+        )}
+        {aoEnviar
+          ? <form noValidate onSubmit={e => { e.preventDefault(); aoEnviar(); }}>{miolo}{pe}</form>
+          : <>{miolo}{pe}</>}
+      </div>
+    </div>
+  );
+}

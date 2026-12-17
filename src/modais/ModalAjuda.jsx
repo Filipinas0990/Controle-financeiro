@@ -1,0 +1,26 @@
+import { Icone } from '../componentes/Icone.jsx';
+import { Modal } from './Modal.jsx';
+
+const TOPICOS = [
+  ['relogio', 'Pago e pendente', <>Só o que já foi pago ou recebido entra no saldo. Use <b>pendente</b> para contas a pagar e valores a receber: eles aparecem em "A pagar" e no saldo previsto, e o sino avisa quando estão perto de vencer.</>],
+  ['predio', 'Pessoal e empresa', 'Cada espaço tem lançamentos, categorias e relatórios próprios. Troque pelo menu lateral ou pelas abas no topo de cada página.'],
+  ['relatorios', 'Categorias', 'A categoria é sugerida pela descrição ("Supermercado" vira Alimentação) e alimenta o gráfico "Para onde vai seu dinheiro?". Você pode trocar quando quiser.'],
+  ['repetir', 'Repetir nos próximos meses', 'Lança a mesma transação, no mesmo dia, nos meses seguintes: bom para aluguel, salário e assinaturas. As cópias futuras entram como pendentes.'],
+  ['abater', 'Abatimento', 'Registra um pagamento parcial de uma despesa. O valor que conta passa a ser o restante.'],
+  ['brilho', 'Regra 50-30-20', 'Uma referência simples: até 50% da renda em gastos e pelo menos 20% guardado. Sem uma renda definida, usamos as receitas do mês.'],
+];
+
+export function ModalAjuda({ id }) {
+  return (
+    <Modal id={id} titulo="Ajuda e orientações" tamanho="larga" corpo="ajuda">
+      {TOPICOS.map(([icone, titulo, texto]) => (
+        <section key={titulo}>
+          <h4 className="mb-1.5 flex items-center gap-2 text-md font-bold [&_svg]:text-verde-700">
+            <span><Icone nome={icone} /></span>{titulo}
+          </h4>
+          <p className="text-sm leading-[1.55] text-texto-2">{texto}</p>
+        </section>
+      ))}
+    </Modal>
+  );
+}

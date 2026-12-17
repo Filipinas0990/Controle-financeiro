@@ -1,0 +1,25 @@
+{
+  "name": "controle-financeiro-api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "API do Controle Financeiro: Fastify + PostgreSQL",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "migrar": "node src/cli/migrar.js",
+    "criar-usuario": "node src/cli/criar-usuario.js",
+    "criar-env": "node scripts/criar-env.js",
+    "dev": "node --watch --env-file=.env src/servidor.js"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/jwt": "^10.2.9",
+    "@fastify/rate-limit": "^11.3.0",
+    "bcryptjs": "^3.0.3",
+    "fastify": "^5.12.10",
+    "pg": "^8.23.1"
+  }
+}
