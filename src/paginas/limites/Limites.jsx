@@ -2,7 +2,6 @@ import { useEstado } from '../../hooks/useEstado.js';
 import { usoDosLimites } from '../../lib/limites.js';
 import { fmt, fmtPct, pct } from '../../lib/formato.js';
 import { nomeMes, rotuloMes } from '../../lib/datas.js';
-import { abrirModal } from '../../lib/modais.js';
 import { kpis } from '../../estilos/classes.js';
 import { CabecalhoPagina } from '../../componentes/CabecalhoPagina.jsx';
 import { BarraContexto } from '../../componentes/BarraContexto.jsx';
@@ -10,6 +9,7 @@ import { LinhaAviso } from '../../componentes/LinhaAviso.jsx';
 import { Kpi } from '../../componentes/Kpi.jsx';
 import { CardCategoriasLimite } from './CardCategoriasLimite.jsx';
 import { CardRitmoLimites } from './CardRitmoLimites.jsx';
+import { SemLimites } from './SemLimites.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Limite de gastos
@@ -26,6 +26,9 @@ export function Limites() {
   const uso = usoDosLimites(c, { comPrevistos: previstosLimites });
   const comLimite = uso.filter(u => u.limite);
 
+  // Sem nenhum limite no mês, a página é só o convite para definir o primeiro.
+  if (!comLimite.length) return <SemLimites />;
+
   return (
     <>
       <CabecalhoPagina
@@ -35,9 +38,9 @@ export function Limites() {
       />
       <BarraContexto />
       <AvisoDosLimites c={c} comLimite={comLimite} />
-      {comLimite.length > 0 && <KpisDosLimites c={c} comLimite={comLimite} previstos={previstosLimites} />}
+      <KpisDosLimites c={c} comLimite={comLimite} previstos={previstosLimites} />
       <CardCategoriasLimite c={c} uso={uso} />
-      {comLimite.length > 0 && <CardRitmoLimites c={c} comLimite={comLimite} />}
+      <CardRitmoLimites c={c} comLimite={comLimite} />
     </>
   );
 }
@@ -69,9 +72,6 @@ function KpisDosLimites({ c, comLimite, previstos }) {
 /** Linha fina com o recado mais importante dos limites do mês. */
 function AvisoDosLimites({ c, comLimite }) {
   const mes = nomeMes(c).toLowerCase();
-  if (!comLimite.length) {
-    return <LinhaAviso texto={`Nenhum limite em ${mes}.`} link="Definir o primeiro" aoClicar={() => abrirModal('limite')} />;
-  }
   const passaram = comLimite.filter(u => u.situacao === 'critico');
   if (passaram.length) {
     const texto = passaram.length === 1

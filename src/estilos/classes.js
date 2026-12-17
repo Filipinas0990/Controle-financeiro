@@ -23,6 +23,7 @@ const BTN_VARIANTE = {
   fantasma:   'bg-transparent border-transparent text-texto-2 not-disabled:hover:bg-superficie-2 not-disabled:hover:text-texto',
   perigo:     'bg-vermelho-600 border-transparent text-white not-disabled:hover:bg-vermelho-700',
   claro:      'bg-white border-verde-700/20 text-verde-700 hover:border-verde-600',
+  contorno:   'bg-superficie border-verde-600 text-verde-700 not-disabled:hover:bg-verde-50',
 };
 
 const BTN_TAMANHO = {

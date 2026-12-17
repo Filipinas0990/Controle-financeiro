@@ -4,16 +4,16 @@ import { fmt, fmtPct } from '../../lib/formato.js';
 import { nomeMes, chaveHoje, diasNoMes } from '../../lib/datas.js';
 import { alternarPrevistosLimites, removerLimite, verCategoria, verRitmoDaCategoria } from '../../lib/acoes.js';
 import { abrirModal } from '../../lib/modais.js';
-import { btn, card, cx, iconeBtn, rotuloSecao, seloSaude } from '../../estilos/classes.js';
+import { btn, card, iconeBtn, rotuloSecao, seloSaude } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { Ponto } from '../../componentes/Ponto.jsx';
 import { TopoCard } from '../../componentes/TopoCard.jsx';
 import { BarraLimite } from '../../componentes/BarraLimite.jsx';
-import { Vazio, textoVazio } from '../../componentes/EstadoVazio.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Categorias: as que têm limite (com a barra) e, embaixo, as que
- *  ainda não têm, com o quanto já foi gasto nelas.
+ *  ainda não têm, com o quanto já foi gasto nelas. Só aparece quando o
+ *  mês tem ao menos um limite (sem nenhum, a página é SemLimites.jsx).
  * ------------------------------------------------------------------ */
 
 const textoSituacao = u => (u.resta < 0 ? `Passou ${fmt(-u.resta)}` : u.resta === 0 ? 'No limite' : `Restam ${fmt(u.resta)}`);
@@ -29,31 +29,16 @@ export function CardCategoriasLimite({ c, uso }) {
   return (
     <section className={card()} id="limites-categorias">
       <TopoCard titulo="Categorias" sub={`Despesas de ${nomeMes(c).toLowerCase()} em cada categoria, comparadas ao limite`}>
-        {comLimite.length > 0 && (
-          <button className={btn('secundario', { tamanho: 'sm' })} onClick={() => abrirModal('limite')}>
-            <Icone nome="mais" />Definir limite
-          </button>
-        )}
+        <button className={btn('secundario', { tamanho: 'sm' })} onClick={() => abrirModal('limite')}>
+          <Icone nome="mais" />Definir limite
+        </button>
       </TopoCard>
 
-      {comLimite.length ? (
-        <>
-          <Total itens={comLimite} hoje={hoje} previstos={previstos} />
-          <ul className="-mt-2 flex flex-col">
-            {comLimite.map(u => <LinhaComLimite key={u.id} u={u} hoje={hoje} previstos={previstos} />)}
-          </ul>
-          <Legenda hoje={hoje != null} previstos={previstos} />
-        </>
-      ) : (
-        <Vazio icone="limites" titulo="Limites de gastos">
-          <p className={textoVazio}>
-            Escolha quanto quer gastar em cada categoria. A barra enche conforme as despesas entram, e avisamos quando estiver chegando perto do limite.
-          </p>
-          <button className={cx(btn('primario'), 'mt-2.5')} onClick={() => abrirModal('limite')}>
-            <Icone nome="mais" />Definir limite de gastos
-          </button>
-        </Vazio>
-      )}
+      <Total itens={comLimite} hoje={hoje} previstos={previstos} />
+      <ul className="-mt-2 flex flex-col">
+        {comLimite.map(u => <LinhaComLimite key={u.id} u={u} hoje={hoje} previstos={previstos} />)}
+      </ul>
+      <Legenda hoje={hoje != null} previstos={previstos} />
 
       {semLimite.length > 0 && (
         <div className="border-t border-borda pt-4">
