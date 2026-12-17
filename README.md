@@ -110,7 +110,6 @@ O banco e os certificados não são apagados em nenhuma publicação.
    ```
    DOMINIO=financeiro.seudominio.com.br
    DOMINIOS_EXTRAS=                 # ex.: www.seudominio.com.br (opcional)
-   API_PORTA=3000-3009
    API_REPLICAS=1
    LETSENCRYPT_ACEITO=sim           # aceita os termos da Let's Encrypt para o certificado grátis
    ```
@@ -140,7 +139,7 @@ Para ligar (uma vez):
 
 ### Mais capacidade
 
-Mude `API_REPLICAS` no `api/.env` do servidor (ex.: `3`) e publique. Cada réplica ganha uma porta da faixa `API_PORTA`, e o nginx divide os pedidos entre elas. A API não guarda estado em memória (a sessão vai no cookie e o tempo real passa pelo Postgres). Cada réplica abre até `PG_POOL_MAX` conexões (padrão 10): mantenha `réplicas × PG_POOL_MAX` abaixo do limite do Postgres (100).
+Mude `API_REPLICAS` no `api/.env` do servidor (ex.: `3`) e publique. O balanceador do Docker (porta fixa `API_PORTA`, padrão 3000) divide os pedidos entre elas, e o nginx do servidor só conversa com ele. A API não guarda estado em memória (a sessão vai no cookie e o tempo real passa pelo Postgres). Cada réplica abre até `PG_POOL_MAX` conexões (padrão 10): mantenha `réplicas × PG_POOL_MAX` abaixo do limite do Postgres (100).
 
 ## 🗂️ Estrutura
 
@@ -152,7 +151,7 @@ deploy/
 └── publicar.yml          roda o atualizar.sh no servidor a cada push na main
 api/                      todo o back-end (é a única pasta que vai para o servidor)
 ├── Dockerfile            imagem da API (Node 24, usuário sem privilégios)
-├── docker-compose.yml    banco + API (portas abertas só no 127.0.0.1)
+├── docker-compose.yml    banco + API + balanceador entre réplicas (portas só no 127.0.0.1)
 ├── .env.example          modelo de configuração (npm run criar-env gera o api/.env)
 ├── scripts/criar-env.js  gera o .env com senhas aleatórias
 ├── migracoes/            SQL versionado: tabelas, índices e gatilhos de aviso

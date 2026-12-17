@@ -22,10 +22,11 @@ NGINX_CONF=/etc/nginx/sites-available/controle-financeiro
 passo() { printf '\n==> %s\n' "$*"; }
 falha() { printf '\n✗ %s\n' "$*" >&2; exit 1; }
 
-# Lê uma variável do api/.env sem executar o arquivo.
+# Lê uma variável do api/.env sem executar o arquivo (ignora "  # comentário").
 ler_env() {
   local valor
-  valor=$(grep -E "^$1=" "$RAIZ/api/.env" | tail -1 | cut -d= -f2- || true)
+  valor=$(grep -E "^$1=" "$RAIZ/api/.env" | tail -1 | cut -d= -f2- \
+          | sed -E 's/[[:space:]]+#.*$//; s/^[[:space:]]+//; s/[[:space:]]+$//' || true)
   printf '%s' "${valor:-${2:-}}"
 }
 
@@ -67,13 +68,15 @@ principal() {
     CF_CODIGO_NOVO=1 exec "$RAIZ/deploy/atualizar.sh" "$@"
   fi
 
-  local DOMINIO EXTRAS REPLICAS
+  local DOMINIO EXTRAS REPLICAS PORTA
   DOMINIO=$(ler_env DOMINIO)
   EXTRAS=$(ler_env DOMINIOS_EXTRAS)
   REPLICAS=$(ler_env API_REPLICAS 1)
+  PORTA=$(ler_env API_PORTA 3000)
   [[ $DOMINIO =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || falha "Defina DOMINIO no api/.env (ex.: financeiro.seudominio.com.br)."
   [[ $EXTRAS =~ ^[a-z0-9.\ -]*$ ]] || falha "DOMINIOS_EXTRAS inválido no api/.env."
   [[ $REPLICAS =~ ^[1-9][0-9]?$ ]] || falha "API_REPLICAS precisa ser um número (ex.: 1)."
+  [[ $PORTA =~ ^[0-9]{2,5}$ ]] || falha "API_PORTA precisa ser uma porta só (ex.: 3000)."
 
   # 2. Back-end
   passo "Back-end: banco + API ($REPLICAS réplica(s))"
@@ -112,20 +115,15 @@ principal() {
   https://letsencrypt.org/repository/ pondo LETSENCRYPT_ACEITO=sim no api/.env
   e confira se o DNS de $DOMINIO aponta para este servidor."
 
-  # 5. nginx: front + /api para cada réplica que está rodando
+  # 5. nginx: front + /api (para o balanceador, que reparte entre as réplicas)
   passo "nginx"
-  local servidores="" i porta modelo
-  for i in $(seq 1 "$REPLICAS"); do
-    porta=$(cd api && docker compose port --index "$i" api 3000) || falha "Não achei a porta da réplica $i da API."
-    servidores+="  server ${porta} max_fails=2 fail_timeout=5s;\\n"   # o awk troca \n por quebra de linha
-  done
+  local modelo
   modelo=$(mktemp)
   if [ -z "${EXTRAS// /}" ]; then
     sed '/^#>>> outros-nomes/,/^#<<< outros-nomes/d' deploy/nginx.conf
   else
     cat deploy/nginx.conf
-  fi | sed -e "s/__DOMINIO__/$DOMINIO/g" -e "s/__OUTROS_NOMES__/$EXTRAS/g" \
-     | awk -v s="$servidores" '$0 == "__API_SERVIDORES__" { printf "%s", s; next } { print }' > "$modelo"
+  fi | sed -e "s/__DOMINIO__/$DOMINIO/g" -e "s/__OUTROS_NOMES__/$EXTRAS/g" -e "s/__API_PORTA__/$PORTA/g" > "$modelo"
   instalar_nginx "$modelo"
   rm -f "$modelo"
 
