@@ -1,21 +1,16 @@
 import { useEffect, useState } from 'react';
-import { entrar, entrarDemo } from '../lib/sessao.js';
+import { entrar } from '../lib/sessao.js';
 import { btn, campo, campoInput, campoRotulo, cx, erro as classeErro, eyebrow } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { Logo, logo } from '../componentes/Logo.jsx';
 
 /* Cada conta é pessoal ou de empresa: o login lê o tipo dela e abre o
-   espaço certo, sem escolha nesta tela. Só a demonstração pergunta. */
+   espaço certo, sem escolha nesta tela. */
 
 const VANTAGENS = [
   'Conta pessoal ou de empresa: cada uma abre no seu espaço',
   'Aviso das contas que vencem nos próximos dias',
   'Projeções e relatórios para decidir antes do fim do mês',
-];
-
-const DEMOS = [
-  { tipo: 'pessoal', rotulo: 'Pessoal', icone: 'usuario' },
-  { tipo: 'empresa', rotulo: 'Empresa', icone: 'predio' },
 ];
 
 // Brilhos suaves sobre o verde-escuro do painel da marca.
@@ -39,7 +34,7 @@ export function Login() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+    <div className="grid min-h-dvh grid-cols-1 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <section className={cx('hidden flex-col justify-between gap-10 px-[clamp(32px,5vw,72px)] py-12 text-white md:flex', FUNDO_MARCA)}>
         <div className={logo(true)}><Logo claro /></div>
         <div className="animate-surgir">
@@ -78,17 +73,6 @@ export function Login() {
           <button className={btn('primario', { tamanho: 'grande', bloco: true })} type="submit" disabled={entrando}>
             {entrando ? 'Entrando…' : 'Entrar'}
           </button>
-          <div className="flex items-center gap-3 text-xs text-texto-3 before:h-px before:flex-1 before:bg-borda before:content-[''] after:h-px after:flex-1 after:bg-borda after:content-['']">
-            <span>ou explore com dados de exemplo</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            {DEMOS.map(d => (
-              <button key={d.tipo} className={btn('secundario', { tamanho: 'grande', bloco: true })} type="button" onClick={() => entrarDemo(d.tipo)}>
-                <span><Icone nome={d.icone} /></span>{d.rotulo}
-              </button>
-            ))}
-          </div>
-          <p className="text-center text-xs text-texto-3">Na demonstração nada é salvo: os dados somem ao sair.</p>
         </form>
       </section>
     </div>
