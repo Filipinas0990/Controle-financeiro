@@ -81,12 +81,13 @@ npm run publicar    # ou, do seu computador, na hora
 ```
 
 Os dois rodam o [`deploy/atualizar.sh`](deploy/atualizar.sh) no servidor, que:
-1. baixa a `main` do GitHub;
-2. sobe o back-end (`docker compose up -d --build`, com as migrações do banco);
-3. gera o front (`npm run build`) e copia para `/var/www/controle-financeiro`;
-4. confere o certificado HTTPS (na primeira vez, pede um);
-5. monta a configuração do nginx a partir do [`deploy/nginx.conf`](deploy/nginx.conf) e recarrega o nginx;
-6. confere se `https://SEU-DOMINIO/api/saude` responde.
+1. baixa a `main` do GitHub (`git pull`);
+2. gera o front (`npm run build`) com a memória do Node limitada a `BUILD_MEMORIA_MB` (padrão 384 MB, no `api/.env`), para o build não tomar a memória do banco e da API. Se o build falhar, nada do que está no ar muda;
+3. sobe o back-end (`docker compose up -d --build`, com as migrações do banco);
+4. publica o front em `/var/www/controle-financeiro`;
+5. confere o certificado HTTPS (na primeira vez, pede um);
+6. monta a configuração do nginx a partir do [`deploy/nginx.conf`](deploy/nginx.conf) e recarrega o nginx;
+7. confere se `https://SEU-DOMINIO/api/saude` responde.
 
 O banco e os certificados não são apagados em nenhuma publicação.
 

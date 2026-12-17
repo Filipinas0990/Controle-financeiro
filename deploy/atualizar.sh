@@ -6,11 +6,13 @@
 #    Do seu computador:   npm run publicar
 #    Automático:          a cada push na main (.github/workflows/publicar.yml)
 #
-#  Nesta ordem: baixa o código (git), sobe o back-end (Docker), gera o front
-#  (npm run build), confere o certificado HTTPS (certbot) e recarrega o nginx.
+#  Nesta ordem: baixa o código (git pull), gera o front (npm run build, com
+#  limite de memória), sobe o back-end (docker compose up --build), publica o
+#  front, confere o certificado HTTPS (certbot) e recarrega o nginx.
 #  Pode rodar quantas vezes quiser: o que já está certo fica como está.
 #
-#  Lê do api/.env:  DOMINIO, DOMINIOS_EXTRAS, API_REPLICAS, LETSENCRYPT_ACEITO
+#  Lê do api/.env:  DOMINIO, DOMINIOS_EXTRAS, API_REPLICAS, LETSENCRYPT_ACEITO,
+#                   BUILD_MEMORIA_MB (opcional, padrão 384)
 # ==========================================================================
 set -euo pipefail
 
@@ -68,29 +70,39 @@ principal() {
     CF_CODIGO_NOVO=1 exec "$RAIZ/deploy/atualizar.sh" "$@"
   fi
 
-  local DOMINIO EXTRAS REPLICAS PORTA
+  local DOMINIO EXTRAS REPLICAS PORTA MEMORIA
   DOMINIO=$(ler_env DOMINIO)
   EXTRAS=$(ler_env DOMINIOS_EXTRAS)
   REPLICAS=$(ler_env API_REPLICAS 1)
   PORTA=$(ler_env API_PORTA 3000)
+  MEMORIA=$(ler_env BUILD_MEMORIA_MB 384)
   [[ $DOMINIO =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || falha "Defina DOMINIO no api/.env (ex.: financeiro.seudominio.com.br)."
   [[ $EXTRAS =~ ^[a-z0-9.\ -]*$ ]] || falha "DOMINIOS_EXTRAS inválido no api/.env."
   [[ $REPLICAS =~ ^[1-9][0-9]?$ ]] || falha "API_REPLICAS precisa ser um número (ex.: 1)."
   [[ $PORTA =~ ^[0-9]{2,5}$ ]] || falha "API_PORTA precisa ser uma porta só (ex.: 3000)."
+  [[ $MEMORIA =~ ^[1-9][0-9]{2,3}$ ]] || falha "BUILD_MEMORIA_MB precisa ser um número em MB (ex.: 384)."
 
-  # 2. Back-end
+  # 2. Build do front, antes de mexer em qualquer coisa que está no ar: se ele
+  #    falhar, o site continua como estava. A memória do Node fica limitada:
+  #    num servidor com pouca RAM, um build que cresce demais faz o Linux matar
+  #    outro processo para liberar memória (pode ser o banco). Com o limite,
+  #    quem para é o build, com um erro claro ("heap out of memory").
+  passo "Front: build do Vite (memória do Node limitada a $MEMORIA MB)"
+  local limite="--max-old-space-size=$MEMORIA"
+  NODE_OPTIONS="$limite" npm ci --no-audit --no-fund --no-update-notifier --loglevel=error
+  NODE_OPTIONS="$limite" npm run build --silent
+
+  # 3. Back-end (as migrações do banco rodam quando a API nova sobe)
   passo "Back-end: banco + API ($REPLICAS réplica(s))"
   (cd api && docker compose up -d --build --remove-orphans --quiet-pull --wait --scale "api=$REPLICAS")
 
-  # 3. Front
-  passo "Front: build do Vite"
-  npm ci --no-audit --no-fund --no-update-notifier --loglevel=error
-  npm run build --silent
+  # 4. Front no ar, já com o back-end novo respondendo
+  passo "Front: publicando"
   sudo mkdir -p "$SITE" "$ACME"
   sudo rsync -a --delete dist/ "$SITE/"
   rm -rf dist
 
-  # 4. Certificado HTTPS (o certbot renova sozinho depois; aqui só o primeiro
+  # 5. Certificado HTTPS (o certbot renova sozinho depois; aqui só o primeiro
   #    pedido ou quando entram nomes novos em DOMINIOS_EXTRAS).
   local nomes="$DOMINIO $EXTRAS" args=() d
   for d in $nomes; do args+=(-d "$d"); done
@@ -115,7 +127,7 @@ principal() {
   https://letsencrypt.org/repository/ pondo LETSENCRYPT_ACEITO=sim no api/.env
   e confira se o DNS de $DOMINIO aponta para este servidor."
 
-  # 5. nginx: front + /api (para o balanceador, que reparte entre as réplicas)
+  # 6. nginx: front + /api (para o balanceador, que reparte entre as réplicas)
   passo "nginx"
   local modelo
   modelo=$(mktemp)
@@ -127,7 +139,7 @@ principal() {
   instalar_nginx "$modelo"
   rm -f "$modelo"
 
-  # 6. Faxina e conferência
+  # 7. Faxina e conferência
   docker image prune -f >/dev/null
   docker builder prune -af >/dev/null
   passo "Conferindo https://$DOMINIO"
