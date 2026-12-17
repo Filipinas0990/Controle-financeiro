@@ -72,7 +72,7 @@ O banco (porta 5433) e a API (porta 3000) ficam abertos só no seu computador (`
 
 ## 🌐 Publicar
 
-> Guia rápido do servidor (publicar na mão, contas, logs, backup e problemas comuns): [`DEPLOY.md`](DEPLOY.md).
+> Passo a passo do deploy na mão: [`DEPLOY.md`](DEPLOY.md).
 
 ### No dia a dia
 
