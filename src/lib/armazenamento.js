@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { estado } from './estado.js';
 import { gerarDadosDemo } from './demo.js';
+import { novaLinhaDoTempo } from './limites.js';
 
 /* ------------------------------------------------------------------ *
  *  Acesso aos dados
@@ -30,10 +31,20 @@ const remoto = {
   abater(transacaoId, valor, descricao) {
     return api(`/transacoes/${transacaoId}/abater`, { metodo: 'POST', corpo: { valor, descricao } });
   },
+  /** Limite da categoria de `mes` ("2026-12") em diante, ou só nele. A vigência é calculada no servidor. */
+  definirLimite(categoria, mes, valor, soEsteMes) {
+    return api(`/limites/${encodeURIComponent(categoria)}`, { metodo: 'PUT', corpo: { mes, valor, so_este_mes: soEsteMes } });
+  },
+  removerLimite(categoria, mes, soEsteMes) {
+    const busca = new URLSearchParams({ mes, so_este_mes: String(soEsteMes) });
+    return api(`/limites/${encodeURIComponent(categoria)}?${busca}`, { metodo: 'DELETE' });
+  },
 };
 
+const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [] });
+
 const memoria = {
-  banco: { meses: [], transacoes: [], abatimentos: [], logs: [] },
+  banco: BANCO_VAZIO(),
   async listarTudo(tabela) { return this.banco[tabela].map(l => ({ ...l })); },
   async listar(tabela, campo, valores) {
     return this.banco[tabela].filter(l => valores.includes(l[campo]))
@@ -60,6 +71,14 @@ const memoria = {
     t.valor_restante = +(restante - valor).toFixed(2);
     await this.inserir('abatimentos', { transacao_id: transacaoId, valor, descricao });
   },
+  async definirLimite(categoria, mes, valor, soEsteMes) {
+    const outras = this.banco.limites.filter(l => l.categoria !== categoria);
+    const pontos = novaLinhaDoTempo(this.banco.limites.filter(l => l.categoria === categoria), mes, valor, soEsteMes);
+    this.banco.limites = [...outras, ...pontos.map(p => ({ id: crypto.randomUUID(), categoria, ...p }))];
+  },
+  async removerLimite(categoria, mes, soEsteMes) {
+    await this.definirLimite(categoria, mes, null, soEsteMes);
+  },
 };
 
 export const backend = () => (estado.demo ? memoria : remoto);
@@ -75,6 +94,6 @@ export function iniciarDemo() {
 }
 
 export function encerrarDemo() {
-  memoria.banco = { meses: [], transacoes: [], abatimentos: [], logs: [] };
+  memoria.banco = BANCO_VAZIO();
   estado.demo   = false;
 }

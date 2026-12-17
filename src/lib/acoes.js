@@ -3,7 +3,8 @@ import { db } from './db.js';
 import { recarregar } from './carga.js';
 import { valorEfetivo } from './calculos.js';
 import { fmt } from './formato.js';
-import { chaveHoje } from './datas.js';
+import { infoCategoria } from './categorias.js';
+import { chaveHoje, rotuloMes } from './datas.js';
 import { traduzirErro } from './erros.js';
 import { confirmar } from './modais.js';
 import { toast } from './toasts.js';
@@ -74,6 +75,38 @@ export function mudarPeriodoRelatorio(meses) {
 export function alternarTabela(id) {
   estado.tabelasAbertas = { ...estado.tabelasAbertas, [id]: !estado.tabelasAbertas[id] };
   avisarMudanca();
+}
+
+/* ---------- Limite de gastos ---------- */
+
+export function alternarPrevistosLimites() {
+  estado.previstosLimites = !estado.previstosLimites;
+  avisarMudanca();
+}
+
+/** Mostra a categoria no gráfico de ritmo ('' = todas com limite). */
+export function verRitmoDaCategoria(categoria = '', rolar = true) {
+  estado.categoriaRitmo = categoria;
+  avisarMudanca();
+  if (rolar) rolarAte('card-ritmo-limites');
+}
+
+/** Tira o limite da categoria do mês aberto em diante (os meses anteriores ficam como estão). */
+export async function removerLimite(categoria) {
+  const nome = infoCategoria(categoria, estado.contexto, 'saida').rotulo;
+  const mes  = rotuloMes(estado.mesSel).toLowerCase();
+  const ok = await confirmar({
+    titulo:   'Remover limite?',
+    mensagem: `${nome} fica sem limite de ${mes} em diante. Os meses anteriores continuam como estão.`,
+  });
+  if (!ok) return;
+  try {
+    await db.removerLimite(categoria, estado.mesSel);
+    await recarregar();
+    toast(`Limite de ${nome} removido de ${mes} em diante.`);
+  } catch (falha) {
+    toast(traduzirErro(falha), 'erro');
+  }
 }
 
 /* ---------- Lançamentos ---------- */

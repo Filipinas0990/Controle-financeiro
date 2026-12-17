@@ -13,6 +13,7 @@ import { Moldura } from './moldura/Moldura.jsx';
 import { Login } from './paginas/Login.jsx';
 import { VisaoGeral } from './paginas/visao-geral/VisaoGeral.jsx';
 import { Transacoes } from './paginas/transacoes/Transacoes.jsx';
+import { Limites } from './paginas/limites/Limites.jsx';
 import { Projecoes } from './paginas/projecoes/Projecoes.jsx';
 import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
 
@@ -26,6 +27,7 @@ import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
 const PAGINAS = {
   'visao-geral': { rotulo: 'Visão geral', Pagina: VisaoGeral },
   transacoes:    { rotulo: 'Transações',  Pagina: Transacoes },
+  limites:       { rotulo: 'Limite de gastos', Pagina: Limites },
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
 };

@@ -5,6 +5,7 @@ import { ModalTransacao } from './ModalTransacao.jsx';
 import { ModalAbatimento } from './ModalAbatimento.jsx';
 import { ModalAtividades } from './ModalAtividades.jsx';
 import { ModalMeta } from './ModalMeta.jsx';
+import { ModalLimite } from './ModalLimite.jsx';
 import { ModalLancamentos } from './ModalLancamentos.jsx';
 import { ModalConfirmar } from './ModalConfirmar.jsx';
 import { ModalAjuda } from './ModalAjuda.jsx';
@@ -19,6 +20,7 @@ const TIPOS = {
   abatimento:  ModalAbatimento,
   atividades:  ModalAtividades,
   meta:        ModalMeta,
+  limite:      ModalLimite,
   lancamentos: ModalLancamentos,
   confirmar:   ModalConfirmar,
   ajuda:       ModalAjuda,

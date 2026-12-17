@@ -3,6 +3,7 @@ import { backend } from './armazenamento.js';
 import { prepararMes } from './carga.js';
 import { valorEfetivo, doMes } from './calculos.js';
 import { fmt } from './formato.js';
+import { mesDaChave } from './limites.js';
 import { deIso, hojeIso, isoLocal, somarMeses, chaveDoIso, nomeContainer } from './datas.js';
 
 /* ------------------------------------------------------------------ *
@@ -103,5 +104,17 @@ export const db = {
     const doMesmoMes = estado.meses.filter(m => m.contexto === contexto && m.chave === chave);
     const alvos = doMesmoMes.length ? doMesmoMes : [await db.garantirMes(chave, contexto)];
     await Promise.all(alvos.map(m => backend().atualizar('meses', m.id, { meta_renda: valor })));
+  },
+
+  /**
+   * Limite de gastos da categoria a partir do mês `chave` (até a próxima
+   * mudança) ou, com soEsteMes, só nele. Os meses anteriores não mudam.
+   */
+  definirLimite(categoria, chave, valor, soEsteMes = false) {
+    return backend().definirLimite(categoria, mesDaChave(chave), valor, soEsteMes);
+  },
+
+  removerLimite(categoria, chave, soEsteMes = false) {
+    return backend().removerLimite(categoria, mesDaChave(chave), soEsteMes);
   },
 };

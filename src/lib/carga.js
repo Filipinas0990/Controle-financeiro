@@ -35,14 +35,21 @@ function prepararTransacao(t, mes) {
   };
 }
 
+/** mes "2026-12" vira chave; valor null (sem limite dali em diante) continua null. */
+function prepararLimite(l) {
+  return { ...l, valor: l.valor == null ? null : Number(l.valor), chave: chaveDoIso(l.mes) };
+}
+
 export async function carregarDados() {
-  const [meses, transacoes] = await Promise.all([
+  const [meses, transacoes, limites] = await Promise.all([
     backend().listarTudo('meses'),
     backend().listarTudo('transacoes'),
+    backend().listarTudo('limites'),
   ]);
   estado.meses = meses.map(prepararMes);
   const porId  = new Map(estado.meses.map(m => [m.id, m]));
   estado.transacoes = transacoes.map(t => prepararTransacao(t, porId.get(t.mes_id)));
+  estado.limites    = limites.map(prepararLimite);
   estado.carregado  = true;
 }
 

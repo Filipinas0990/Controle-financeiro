@@ -19,7 +19,7 @@ export function gerarDadosDemo() {
   const hojeIso    = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}`;
   const chaveAtual = hoje.getFullYear() * 12 + hoje.getMonth();
 
-  const banco = { meses: [], transacoes: [], abatimentos: [], logs: [] };
+  const banco = { meses: [], transacoes: [], abatimentos: [], logs: [], limites: [] };
 
   function container(contexto, chave) {
     const ano = Math.floor(chave / 12), mes = chave % 12;

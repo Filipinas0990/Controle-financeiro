@@ -7,6 +7,7 @@ import { rotasAuth, COOKIE_SESSAO } from './rotas/auth.js';
 import { rotasMeses } from './rotas/meses.js';
 import { rotasTransacoes } from './rotas/transacoes.js';
 import { rotasLogs } from './rotas/logs.js';
+import { rotasLimites } from './rotas/limites.js';
 import { rotasEventos } from './rotas/eventos.js';
 import { rotasSaude } from './rotas/saude.js';
 
@@ -72,6 +73,7 @@ export async function construirApp({ config, pool, central }) {
     await api.register(rotasMeses);
     await api.register(rotasTransacoes);
     await api.register(rotasLogs);
+    await api.register(rotasLimites);
     await api.register(rotasEventos);
   }, { prefix: '/api' });
 

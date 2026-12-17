@@ -33,11 +33,11 @@ function Toast({ mensagem, tipo, saindo }) {
       className={cx(
         'flex items-center gap-2.5 rounded-xl bg-texto px-4 py-3 text-sm font-medium text-white shadow-alta transition-[opacity,transform] duration-250',
         visivel ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0',
-        tipo === 'erro' ? '[&_svg]:text-vermelho-claro' : '[&_svg]:text-menta',
+        tipo === 'erro' ? '[&_svg]:text-vermelho-claro' : tipo === 'aviso' ? '[&_svg]:text-amarelo-600' : '[&_svg]:text-menta',
       )}
-      role={tipo === 'erro' ? 'alert' : 'status'}
+      role={tipo === 'ok' ? 'status' : 'alert'}
     >
-      <Icone nome={tipo === 'erro' ? 'alerta' : 'check'} /><span>{mensagem}</span>
+      <Icone nome={tipo === 'ok' ? 'check' : 'alerta'} /><span>{mensagem}</span>
     </div>
   );
 }

@@ -18,6 +18,7 @@ export const estado = {
   mesSel:        chaveDe(new Date()),
   meses:         [],            // linhas de "meses" + { chave }
   transacoes:    [],            // linhas de "transacoes" + { dataEf, chave, contexto }
+  limites:       [],            // linhas de "limites" + { chave } (lib/limites.js)
   carregado:     false,
   erro:          null,          // falha na última carga (mostra a tela de erro)
   filtros:       { tipo: 'todas', busca: '', categoria: '' },
@@ -26,12 +27,16 @@ export const estado = {
   modoFluxo:      'mes',        // visão geral: 'mes' (dia a dia) | '6m'
   periodoRel:     12,           // relatórios: 6 | 12 | 0 (tudo)
   tabelasAbertas: {},           // relatórios: id do card -> tabela aberta?
+  previstosLimites: true,       // limites: o que está pendente conta como gasto?
+  categoriaRitmo:   '',         // limites: categoria do gráfico de ritmo ('' = todas com limite)
 };
 
 export function limparEstado() {
   estado.usuario    = null;
   estado.meses      = [];
   estado.transacoes = [];
+  estado.limites    = [];
+  estado.categoriaRitmo = '';
   estado.carregado  = false;
   estado.erro       = null;
   estado.mesSel     = chaveHoje();

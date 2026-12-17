@@ -4,15 +4,17 @@ import { db } from '../lib/db.js';
 import { recarregar } from '../lib/carga.js';
 import { categoriasDe, infoCategoria, sugerirCategoria } from '../lib/categorias.js';
 import { lerValor } from '../lib/formato.js';
+import { comprometido, avisoDeLimite } from '../lib/limites.js';
 import { rotuloMes, hojeIso, isoLocal, chaveDe, chaveDoIso, anoDe, mesDe, diasNoMes } from '../lib/datas.js';
 import { traduzirErro } from '../lib/erros.js';
 import { fecharModal } from '../lib/modais.js';
 import { toast } from '../lib/toasts.js';
 import {
-  btn, campo, campoInput, campoMoeda, campoMoedaPrefixo, campoRotulo, campos2, cx, erro as classeErro,
+  btn, campo, campoInput, campoMoeda, campoMoedaPrefixo, campoRotulo, campos2, erro as classeErro,
 } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { Seletor } from '../componentes/Seletor.jsx';
+import { Alternador, OpcaoAlternador } from '../componentes/Alternador.jsx';
 import { Modal } from './Modal.jsx';
 
 /* ------------------------------------------------------------------ *
@@ -27,40 +29,6 @@ function dataPadrao(chave) {
   const hoje = new Date();
   if (chave === chaveDe(hoje)) return isoLocal(hoje);
   return isoLocal(new Date(anoDe(chave), mesDe(chave), Math.min(hoje.getDate(), diasNoMes(chave))));
-}
-
-/* Opções lado a lado (tipo, situação): rádios escondidos + caixa visível */
-
-function Alternador({ children, ...props }) {
-  return (
-    <div className="grid grid-cols-2 gap-1 rounded-xl border border-borda bg-superficie-2 p-1" role="radiogroup" {...props}>
-      {children}
-    </div>
-  );
-}
-
-const COR_MARCADA = {
-  saida:   'peer-checked:text-laranja-700',
-  entrada: 'peer-checked:text-verde-700',
-  neutra:  'peer-checked:text-texto',
-};
-
-function OpcaoAlternador({ cor = 'neutra', suave = false, icone, rotulo, ...input }) {
-  return (
-    <label className="relative cursor-pointer">
-      <input type="radio" className="peer absolute inset-0 m-0 cursor-pointer opacity-0" {...input} />
-      <span className={cx(
-        'flex items-center justify-center gap-2 rounded-chip font-bold text-texto-2 [&>span]:inline-flex [&_svg]:size-4.25',
-        'transition-[background-color,color,box-shadow] duration-150',
-        'peer-checked:bg-superficie peer-checked:shadow-opcao',
-        'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-verde-600',
-        suave ? 'h-9 text-sm' : 'h-10 text-md',
-        COR_MARCADA[cor],
-      )}>
-        <span><Icone nome={icone} /></span><span>{rotulo}</span>
-      </span>
-    </label>
-  );
 }
 
 export function ModalTransacao({ id, t = null }) {
@@ -116,6 +84,11 @@ export function ModalTransacao({ id, t = null }) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dados.data)) return falhar('Informe a data.', campos.data);
     if (!(repeticoes >= 1 && repeticoes <= 24))  return falhar('Repita entre 2 e 24 meses.', campos.qtd);
 
+    // Para avisar se a despesa fizer a categoria chegar perto do limite (ou passar dele).
+    const chave = chaveDoIso(dados.data);
+    const comLimite = dados.tipo === 'saida' && dados.categoria;
+    const antes = comLimite ? comprometido(dados.categoria, chave) : null;
+
     setSalvando(true);
     try {
       if (editando) await db.atualizarTransacao(t, dados);
@@ -126,12 +99,13 @@ export function ModalTransacao({ id, t = null }) {
       setErro(traduzirErro(falha));
       return;
     }
-    const chave = chaveDoIso(dados.data);
     fecharModal(id);
     toast(editando               ? 'Transação atualizada.'
         : repeticoes > 1         ? `Transação lançada em ${repeticoes} meses.`
         : chave !== estado.mesSel ? `Transação salva em ${rotuloMes(chave).toLowerCase()}.`
         : 'Transação adicionada.');
+    const aviso = comLimite ? avisoDeLimite(dados.categoria, chave, antes) : null;
+    if (aviso) toast(aviso.mensagem, aviso.tipo);
   }
 
   return (
