@@ -81,7 +81,7 @@ principal() {
 
   # 3. Front
   passo "Front: build do Vite"
-  npm ci --no-audit --no-fund --loglevel=error
+  npm ci --no-audit --no-fund --no-update-notifier --loglevel=error
   npm run build --silent
   sudo mkdir -p "$SITE" "$ACME"
   sudo rsync -a --delete dist/ "$SITE/"

@@ -124,6 +124,20 @@ O banco e os certificados não são apagados em nenhuma publicação.
 
 O [`publicar.yml`](.github/workflows/publicar.yml) entra no servidor com uma chave SSH própria, que só tem permissão para rodar o `atualizar.sh`. Sem o segredo `SERVIDOR_CHAVE_SSH` no GitHub, ele não faz nada.
 
+Para ligar (uma vez):
+
+1. Crie a chave: `ssh-keygen -t ed25519 -N "" -f ~/.ssh/financeiro-publicar`
+2. No servidor, autorize a chave **só** para publicar. Acrescente ao `~/.ssh/authorized_keys` a linha:
+   ```
+   restrict,command="/srv/controle-financeiro/deploy/atualizar.sh" <conteúdo do financeiro-publicar.pub>
+   ```
+3. Cadastre a chave privada no GitHub e apague a cópia local:
+   ```bash
+   gh secret set SERVIDOR_CHAVE_SSH -R Filipinas0990/Controle-financeiro < ~/.ssh/financeiro-publicar
+   rm ~/.ssh/financeiro-publicar
+   ```
+4. Se o servidor mudar de domínio ou de máquina, ajuste `SERVIDOR` e `SERVIDOR_HOST_KEY` no `publicar.yml`. A host key sai de `cat /etc/ssh/ssh_host_ed25519_key.pub` no servidor.
+
 ### Mais capacidade
 
 Mude `API_REPLICAS` no `api/.env` do servidor (ex.: `3`) e publique. Cada réplica ganha uma porta da faixa `API_PORTA`, e o nginx divide os pedidos entre elas. A API não guarda estado em memória (a sessão vai no cookie e o tempo real passa pelo Postgres). Cada réplica abre até `PG_POOL_MAX` conexões (padrão 10): mantenha `réplicas × PG_POOL_MAX` abaixo do limite do Postgres (100).
