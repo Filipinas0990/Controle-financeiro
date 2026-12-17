@@ -31,7 +31,6 @@ export function Topo({ rotulo, popover, aoAlternarPopover, aoFecharPopover, aoAb
       </nav>
 
       <div className="ml-auto flex items-center gap-3.5">
-        <span className="hidden items-center gap-1.75 text-xs text-texto-2 lg:inline-flex [&_svg]:size-4"><span><Icone nome="escudo" /></span>Seu espaço, seguro</span>
         <button className={cx(iconeBtn(), '[&_svg]:size-5.25')} data-popover aria-haspopup="true" aria-expanded={popover === 'avisos'}
                 aria-label={urgentes ? `Avisos: ${plural(urgentes, 'conta vencendo', 'contas vencendo')}` : 'Avisos'}
                 onClick={() => aoAlternarPopover('avisos')}>

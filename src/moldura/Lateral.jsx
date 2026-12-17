@@ -25,7 +25,7 @@ export const itemMenu = (ativo = false) => cx(
   ativo ? 'bg-verde-100 font-bold text-verde-800' : 'bg-transparent font-medium text-texto-2 hover:bg-superficie-2 hover:text-texto',
 );
 
-/** Menu lateral: espaço da conta (pessoal/empresa), páginas, promo e perfil. No celular, gaveta. */
+/** Menu lateral: espaço da conta (pessoal/empresa), páginas e perfil. No celular, gaveta. */
 export function Lateral({ pagina, aberta, popover, aoAlternarPopover, aoFecharPopover }) {
   const estado = useEstado();
   const espaco = ESPACOS[estado.contexto] ?? ESPACOS.pessoal;
@@ -77,15 +77,6 @@ export function Lateral({ pagina, aberta, popover, aoAlternarPopover, aoFecharPo
           );
         })}
       </nav>
-
-      <div className="mt-8.5 flex flex-col gap-1.5 rounded-2xl border border-verde-600/16 bg-verde-50 p-4.5">
-        <span className="inline-flex text-verde-700 [&_svg]:size-5.5"><Icone nome="brilho" /></span>
-        <strong className="mt-1.5 text-md">Um futuro mais tranquilo</strong>
-        <p className="text-sm leading-[1.55] text-texto-2">Pequenos passos hoje.<br />Mais possibilidades amanhã.</p>
-        <a className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-verde-700 no-underline hover:underline [&_svg]:size-3.75" href="#/projecoes">
-          Explore suas projeções<span><Icone nome="seta-saida" /></span>
-        </a>
-      </div>
 
       <div className="mt-auto flex flex-col gap-2 pt-6">
         <button className={itemMenu()} onClick={() => { aoFecharPopover(); abrirModal('ajuda'); }}>
