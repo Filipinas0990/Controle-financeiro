@@ -32,10 +32,14 @@ export function Lateral({ pagina, aberta, popover, aoAlternarPopover, aoFecharPo
   return (
     <aside
       className={cx(
-        'fixed top-0 left-0 z-90 flex h-screen w-70 flex-col overflow-y-auto border-r border-borda bg-superficie px-4.5 pt-7 pb-4.5',
-        'shadow-alta transition-transform duration-250 ease-out',
-        'lg:sticky lg:z-auto lg:w-auto lg:translate-x-0 lg:shadow-none lg:transition-none',
-        aberta ? 'translate-x-0' : '-translate-x-full',
+        // h-dvh: altura da tela visível no celular (h-screen passa da barra do navegador).
+        // Margens do entalhe e da barra de início do iPhone vêm de env().
+        'fixed top-0 left-0 z-90 flex h-dvh w-70 max-w-[85vw] flex-col overflow-y-auto overscroll-contain border-r border-borda bg-superficie',
+        'pt-7 pr-4.5 pb-[max(18px,env(safe-area-inset-bottom))] pl-[calc(18px+env(safe-area-inset-left))]',
+        // Fechada, a gaveta fica invisible depois de deslizar: sai do Tab e do leitor de tela.
+        'shadow-alta transition-[translate,visibility] duration-250 ease-out',
+        'lg:visible lg:sticky lg:z-auto lg:w-auto lg:max-w-none lg:translate-x-0 lg:shadow-none lg:transition-none',
+        aberta ? 'visible translate-x-0' : 'invisible -translate-x-full',
       )}
       aria-label="Menu principal"
     >

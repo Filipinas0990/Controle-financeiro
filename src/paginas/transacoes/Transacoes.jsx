@@ -14,10 +14,12 @@ import { BarraContexto } from '../../componentes/BarraContexto.jsx';
 import { FILTROS_TIPO } from './filtros.js';
 import { ListaDoMes } from './ListaDoMes.jsx';
 
+/** Total do mês: pílula no desktop; no celular, mini-card (rótulo em cima, valor embaixo). */
 function ChipResumo({ rotulo, valor, cor }) {
   return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-borda bg-superficie px-3.5 py-2.25 text-sm text-texto-2">
-      <Ponto cor={cor} /><span>{rotulo}</span><strong className="text-texto tabular-nums">{valor}</strong>
+    <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-borda bg-superficie px-3.5 py-2.5 text-sm text-texto-2 sm:inline-flex sm:flex-row sm:items-center sm:gap-2 sm:rounded-full sm:py-2.25">
+      <span className="inline-flex items-center gap-2"><Ponto cor={cor} />{rotulo}</span>
+      <strong className="text-md text-texto tabular-nums sm:text-sm">{valor}</strong>
     </div>
   );
 }
@@ -42,7 +44,8 @@ export function Transacoes() {
                                     : 'Registre, categorize e acompanhe o que entra e o que sai.'}
       />
       <BarraContexto />
-      <section className="flex flex-wrap gap-2.5" aria-label="Totais do mês">
+      {/* Celular: grade de 2; com número ímpar de totais, o último ocupa a linha inteira. */}
+      <section className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap [&>:last-child:nth-child(odd)]:col-span-2" aria-label="Totais do mês">
         <ChipResumo rotulo="Receitas" valor={fmt(r.receitas)} cor="var(--color-verde-600)" />
         <ChipResumo rotulo="Despesas" valor={fmt(r.despesas)} cor="var(--color-laranja-600)" />
         <ChipResumo rotulo="Saldo"    valor={fmt(r.saldo)}    cor="var(--color-verde-800)" />
@@ -51,7 +54,7 @@ export function Transacoes() {
       </section>
 
       <section className={card('lista')}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borda px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borda px-4 py-4 sm:px-5">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Mostrar">
             {FILTROS_TIPO.map(x => (
               <Filtro key={x.valor} ativo={filtros.tipo === x.valor} rotulo={x.rotulo} conta={lista.filter(x.conta).length}
@@ -76,7 +79,7 @@ export function Transacoes() {
             </button>
           </div>
         </div>
-        <div className="px-5 pt-1 pb-3"><ListaDoMes lista={lista} /></div>
+        <div className="px-3 pt-1 pb-3 sm:px-5"><ListaDoMes lista={lista} /></div>
       </section>
     </>
   );

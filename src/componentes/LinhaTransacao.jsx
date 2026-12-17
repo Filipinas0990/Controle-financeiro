@@ -41,9 +41,10 @@ export function LinhaTransacao({ t, acoes = true }) {
       </div>
 
       {/* Ações ficam antes do valor: os valores se alinham à direita, com o total do dia.
-          No desktop aparecem ao passar o mouse; no toque, sempre. */}
+          No desktop aparecem ao passar o mouse; no toque, sempre. No celular vão para
+          uma linha própria embaixo, com botões maiores para o dedo. */}
       {acoes && (
-        <div className="order-4 flex w-full justify-end gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 sem-hover:opacity-100 sm:order-none sm:w-auto">
+        <div className="order-4 flex w-full justify-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 sem-hover:opacity-100 max-sm:[&>button]:size-9 sm:order-none sm:w-auto sm:gap-0.5">
           <button className={BTN(pendente ? 'confirmar' : 'padrao')} disabled={ocupado} onClick={trocarStatus}
                   title={rotuloStatus} aria-label={`${rotuloStatus}: ${t.descricao}`}>
             <Icone nome={pendente ? 'check' : 'relogio'} />
@@ -62,21 +63,25 @@ export function LinhaTransacao({ t, acoes = true }) {
         </div>
       )}
 
-      {pendente && (
+      {/* Selo e valor: lado a lado no desktop; no celular o selo vai para baixo do
+          valor, e a descrição fica com a largura toda que sobra. */}
+      <div className="flex shrink-0 flex-col-reverse items-end gap-1 sm:flex-row sm:items-center sm:gap-3.5">
+        {pendente && (
+          <span className={cx(
+            'inline-flex items-center gap-1.25 whitespace-nowrap rounded-full px-2.25 py-0.75 text-2xs font-bold [&_svg]:size-3.25',
+            vencida ? 'bg-vermelho-100 text-vermelho-700' : 'bg-amarelo-100 text-amarelo-700',
+          )}>
+            <Icone nome={vencida ? 'alerta' : 'relogio'} />
+            {vencida ? (entrada ? 'Atrasado' : 'Vencida') : entrada ? 'A receber' : 'A pagar'}
+          </span>
+        )}
         <span className={cx(
-          'inline-flex items-center gap-1.25 whitespace-nowrap rounded-full px-2.25 py-0.75 text-2xs font-bold [&_svg]:size-3.25',
-          vencida ? 'bg-vermelho-100 text-vermelho-700' : 'bg-amarelo-100 text-amarelo-700',
+          'whitespace-nowrap text-md font-bold tabular-nums',
+          pendente ? 'text-texto-2' : entrada && 'text-verde-700',
         )}>
-          <Icone nome={vencida ? 'alerta' : 'relogio'} />
-          {vencida ? (entrada ? 'Atrasado' : 'Vencida') : entrada ? 'A receber' : 'A pagar'}
+          {entrada ? '+' : '−'} {fmt(valor)}
         </span>
-      )}
-      <span className={cx(
-        'whitespace-nowrap text-md font-bold tabular-nums',
-        pendente ? 'text-texto-2' : entrada && 'text-verde-700',
-      )}>
-        {entrada ? '+' : '−'} {fmt(valor)}
-      </span>
+      </div>
     </li>
   );
 }

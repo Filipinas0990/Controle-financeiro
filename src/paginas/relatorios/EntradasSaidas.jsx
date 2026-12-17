@@ -39,7 +39,7 @@ export function EntradasSaidas({ meses }) {
                 <path d={colunaCima(cx(i) + 1, y(m.saidas), bw, mT + alt - y(m.saidas))} fill={COR_DESPESA} />
               </g>
             ))}
-            <RotulosMeses meses={meses} banda={banda} x={cx} H={H} />
+            <RotulosMeses meses={meses} x={cx} H={H} />
             <AlvosColunas
               quantidade={meses.length} banda={banda} mE={mE} mT={mT} alt={alt} dica={dica}
               rotulo={i => `${meses[i].nome}: entradas ${fmt(meses[i].entradas)}, saídas ${fmt(meses[i].saidas)}`}

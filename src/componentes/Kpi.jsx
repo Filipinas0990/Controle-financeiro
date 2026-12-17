@@ -15,7 +15,8 @@ const TOM_ICONE = {
  */
 export function Kpi({ rotulo, icone, tom, valor, nota, corPonto, destaque, negativo, href, aoClicar, rotuloAria, children }) {
   const classe = cx(
-    'relative flex flex-col gap-2.5 overflow-hidden rounded-2xl border px-5.5 pt-5.5 pb-5 shadow-card no-underline sm:min-h-37.5',
+    // No celular os cards ficam um embaixo do outro: um pouco mais baixos para caberem mais na tela.
+    'relative flex flex-col gap-2 overflow-hidden rounded-2xl border px-5 pt-4.5 pb-4.5 shadow-card no-underline sm:min-h-37.5 sm:gap-2.5 sm:px-5.5 sm:pt-5.5 sm:pb-5',
     '*:relative', // o conteúdo fica acima do arco decorativo
     destaque
       ? cx('text-white', negativo ? 'bg-vinho border-vinho' : 'bg-verde-800 border-verde-800')

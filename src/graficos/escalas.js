@@ -23,3 +23,22 @@ export function ticksBonitos(max, alvo = 4) {
 
 /** Arredonda coordenadas para o SVG ficar enxuto. */
 export const f = v => v.toFixed(1);
+
+/**
+ * Rótulos do eixo x que cabem sem encostar um no outro: dos índices
+ * pedidos, fica cada um que está a pelo menos `minimo` px do anterior.
+ * O último sempre fica (se encostar, sai o penúltimo). Na tela estreita
+ * do celular isso evita "25 fev28 fev" colados.
+ */
+export function rotulosQueCabem(indices, x, minimo) {
+  const ficam = [];
+  indices.forEach(i => {
+    if (!ficam.length || x(i) - x(ficam[ficam.length - 1]) >= minimo) ficam.push(i);
+  });
+  const ultimo = indices[indices.length - 1];
+  if (ultimo != null && ficam[ficam.length - 1] !== ultimo) {
+    if (x(ultimo) - x(ficam[ficam.length - 1]) < minimo) ficam.pop();
+    ficam.push(ultimo);
+  }
+  return ficam;
+}

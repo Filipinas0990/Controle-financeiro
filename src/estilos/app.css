@@ -143,9 +143,17 @@
     font-size: 15px;
     scroll-behavior: smooth;
     color-scheme: light;
+    -webkit-tap-highlight-color: transparent;   /* sem o flash cinza ao tocar no celular */
+    /* Rolar até um card (scrollIntoView) para abaixo do topo fixo e acima da barra inferior. */
+    scroll-padding-top: 84px;
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
   }
   body {
-    min-height: 100vh;
+    /* dvh: no celular, 100vh inclui a barra do navegador e passa da tela. */
+    min-height: 100dvh;
+    /* Celular deitado: o conteúdo não fica embaixo do entalhe. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     background-color: var(--color-fundo);
     color: var(--color-texto);
     line-height: 1.4;

@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { ticksBonitos, f } from './escalas.js';
+import { ticksBonitos, rotulosQueCabem, f } from './escalas.js';
 import { GradeY, RotuloX } from './Eixos.jsx';
 import { Grafico } from './Grafico.jsx';
 import { G, TRACO_LINHA, TRACO_REF } from './classes.js';
@@ -34,6 +34,8 @@ export function GraficoLinhas({ series, rotulosX, marcasX, dica, rotuloAria, alt
       const x = i => mE + (n <= 1 ? larg / 2 : (i / (n - 1)) * larg);
       const y = v => mT + alt * (1 - (v - piso) / (topo - piso));
       const yBase = y(Math.max(piso, 0));
+      // "01 dez", "jan/26": ~40px cada; no celular parte das marcas pedidas não cabe.
+      const marcasVisiveis = rotulosQueCabem(marcasX, x, 44);
 
       const mostrar = (i) => {
         const j = Math.max(0, Math.min(n - 1, i));
@@ -106,8 +108,9 @@ export function GraficoLinhas({ series, rotulosX, marcasX, dica, rotuloAria, alt
               ))}
             </>
           )}
-          {marcasX.map(i => <RotuloX key={i} x={x(i)} H={H}>{rotulosX[i]}</RotuloX>)}
-          <rect className={G.captura} x={mE - 8} y={mT} width={larg + 16} height={alt}
+          {marcasVisiveis.map(i => <RotuloX key={i} x={x(i)} H={H}>{rotulosX[i]}</RotuloX>)}
+          {/* touch-pan-y: arrastar o dedo na horizontal percorre os pontos; na vertical, rola a página. */}
+          <rect className={`${G.captura} touch-pan-y`} x={mE - 8} y={mT} width={larg + 16} height={alt}
                 onMouseMove={e => mostrar(indiceEm(e.clientX))} onMouseLeave={d.esconder}
                 onTouchStart={e => mostrar(indiceEm(e.touches[0].clientX))}
                 onTouchMove={e => mostrar(indiceEm(e.touches[0].clientX))} />

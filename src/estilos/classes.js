@@ -62,11 +62,12 @@ export const linkSeta = 'inline-flex items-center gap-1.5 text-sm font-bold text
 
 const CARD = 'min-w-0 flex flex-col border rounded-2xl shadow-card';
 
+// No celular o card perde 4px de cada lado: sobra mais largura para gráfico e texto.
 const CARD_VARIANTE = {
-  padrao:     'gap-4 p-6 bg-superficie border-borda',
+  padrao:     'gap-4 p-5 sm:p-6 bg-superficie border-borda',
   lista:      'gap-0 p-0 bg-superficie border-borda',
-  categorias: 'gap-4.5 p-6 bg-superficie border-borda',
-  futuro:     'gap-4 p-6 bg-linear-135 from-[#e8f5ed] to-[#f4faf6] border-verde-600/18',
+  categorias: 'gap-4.5 p-5 sm:p-6 bg-superficie border-borda',
+  futuro:     'gap-4 p-5 sm:p-6 bg-linear-135 from-[#e8f5ed] to-[#f4faf6] border-verde-600/18',
 };
 
 export const card = (variante = 'padrao') => cx(CARD, CARD_VARIANTE[variante]);
@@ -95,7 +96,11 @@ export const erro        = 'text-vermelho-600 text-sm min-h-[1.15em] empty:min-h
 
 const FOCO = 'focus:outline-none focus:border-verde-600 focus:ring-3 focus:ring-verde-600/18';
 
-const INPUT = `border border-borda-forte rounded-lg bg-superficie text-base transition-[border-color,box-shadow] duration-150 placeholder:text-texto-3 ${FOCO}`;
+/** Em tela de toque, campo com letra menor que 16px faz o iPhone dar zoom ao tocar nele. */
+const TOQUE_16 = 'sem-hover:text-[16px]';
+
+const INPUT = 'border border-borda-forte rounded-lg bg-superficie text-base transition-[border-color,box-shadow] duration-150 placeholder:text-texto-3 '
+  + `[&::-webkit-date-and-time-value]:text-left ${TOQUE_16} ${FOCO}`;   // data alinhada à esquerda no iPhone
 
 const INPUT_TIPO = {
   padrao: 'block h-11 w-full px-3.5',
@@ -110,7 +115,7 @@ export const campoMoeda       = 'relative block';
 export const campoMoedaPrefixo = 'absolute left-3.5 top-1/2 -translate-y-1/2 text-texto-3 font-semibold text-md pointer-events-none';
 
 /** <select> com a setinha desenhada por nós (componente Seletor). */
-const SELECT = `appearance-none border rounded-lg bg-superficie cursor-pointer pr-8.5 ${FOCO}`;
+const SELECT = `appearance-none border rounded-lg bg-superficie cursor-pointer pr-8.5 ${TOQUE_16} ${FOCO}`;
 
 const SELECT_TAMANHO = {
   md:    'h-9 pl-3 text-sm border-borda',
@@ -121,7 +126,7 @@ const SELECT_TAMANHO = {
 export const seletor = (tamanho = 'md') => cx(SELECT, SELECT_TAMANHO[tamanho]);
 
 /** Caixa de busca com lupa */
-export const busca = `h-9 w-full sm:w-52.5 pl-8.5 pr-3 border border-borda rounded-lg bg-superficie text-sm placeholder:text-texto-3 ${FOCO}`;
+export const busca = `h-9 w-full sm:w-52.5 pl-8.5 pr-3 border border-borda rounded-lg bg-superficie text-sm placeholder:text-texto-3 ${TOQUE_16} ${FOCO}`;
 
 /* Textos ----------------------------------------------------------------- */
 
@@ -144,9 +149,19 @@ export const sr = 'sr-only';
 
 /* Tabelas ---------------------------------------------------------------- */
 
-export const tabelaWrap = 'overflow-x-auto';
+/** No celular a rolagem lateral vai até a borda do card (que tem p-5 nessa largura). */
+export const tabelaWrap = 'overflow-x-auto -mx-5 sm:mx-0';
 
-export const tabela = 'w-full border-collapse text-sm '
+/**
+ * A primeira coluna (mês, categoria…) fica parada enquanto o resto rola para o lado.
+ * No celular o recuo de 20px do card vai para dentro da primeira e da última célula:
+ * assim a coluna parada cobre até a borda e nada aparece à esquerda dela.
+ */
+const COLUNA_FIXA = '[&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:z-1 [&_th:first-child]:bg-superficie '
+  + '[&_td:first-child]:sticky [&_td:first-child]:left-0 [&_td:first-child]:z-1 [&_td:first-child]:bg-superficie [&_td:first-child]:whitespace-nowrap '
+  + 'max-sm:[&_th:first-child]:pl-5 max-sm:[&_td:first-child]:pl-5 max-sm:[&_th:last-child]:pr-5 max-sm:[&_td:last-child]:pr-5 ';
+
+export const tabela = `w-full border-collapse text-sm ${COLUNA_FIXA}`
   + '[&_th]:text-left [&_th]:px-2.5 [&_th]:py-2 [&_th]:border-b [&_th]:border-borda [&_th]:whitespace-nowrap '
   + '[&_th]:text-2xs [&_th]:font-bold [&_th]:tracking-wider [&_th]:uppercase [&_th]:text-texto-3 '
   + '[&_td]:p-2.5 [&_td]:border-b [&_td]:border-borda [&_td]:tabular-nums '

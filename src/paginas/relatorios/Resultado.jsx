@@ -48,7 +48,7 @@ export function Resultado({ meses }) {
                 : <path key={m.chave} d={colunaBaixo(x, yZero, bw, h)} fill={COR_DESPESA} />;
             })}
             <line className={G.eixo} x1={mE} x2={W - mD} y1={f(yZero)} y2={f(yZero)} />
-            <RotulosMeses meses={meses} banda={banda} x={cx} H={H} />
+            <RotulosMeses meses={meses} x={cx} H={H} />
             <AlvosColunas
               quantidade={meses.length} banda={banda} mE={mE} mT={mT} alt={alt} dica={dica}
               rotulo={i => `${meses[i].nome}: ${meses[i].saldo >= 0 ? 'sobrou' : 'faltou'} ${fmt(Math.abs(meses[i].saldo))}`}

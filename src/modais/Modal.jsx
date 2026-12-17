@@ -46,18 +46,25 @@ export function Modal({ id, titulo, descricao, tamanho = 'padrao', papel = 'dial
   }, []);
 
   const miolo = (
-    <div className={cx('px-6', CORPO[corpo])}>
+    <div className={cx('px-5 sm:px-6', CORPO[corpo])}>
       {semTopo && <h3 id={tituloId} className={cx(tituloClasse, 'mt-4')}>{titulo}</h3>}
       {semTopo && descricao && <p id={descricaoId} className="-mt-2 text-md leading-normal text-texto-2">{descricao}</p>}
       {children}
     </div>
   );
-  const pe = rodape && <footer className="flex justify-end gap-2.5 px-6 pt-4 pb-5">{rodape}</footer>;
+  // No celular o rodapé gruda embaixo da janela (o botão de salvar não some ao
+  // rolar um formulário comprido) e os botões dividem a largura.
+  const pe = rodape && (
+    <footer className="flex justify-end gap-2.5 px-5 pt-4 pb-5 max-sm:sticky max-sm:bottom-0 max-sm:bg-superficie max-sm:[&>*]:flex-1 sm:px-6">
+      {rodape}
+    </footer>
+  );
 
   return (
     <div
       className={cx(
-        'fixed inset-0 z-100 grid items-end justify-items-center bg-veu/45 p-3 backdrop-blur-[3px] transition-opacity duration-180 sm:items-center sm:p-5',
+        // No celular a janela sobe de baixo; pb respeita a barra de início do iPhone.
+        'fixed inset-0 z-100 grid items-end justify-items-center bg-veu/45 p-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-[3px] transition-opacity duration-180 sm:items-center sm:p-5',
         entrou ? 'opacity-100' : 'opacity-0',
       )}
       role={papel} aria-modal="true" aria-labelledby={tituloId}
@@ -68,13 +75,15 @@ export function Modal({ id, titulo, descricao, tamanho = 'padrao', papel = 'dial
       <div
         ref={caixa}
         className={cx(
-          'max-h-[calc(100vh-40px)] w-full overflow-y-auto rounded-t-3xl rounded-b-2xl bg-superficie shadow-alta transition-transform duration-200 sm:rounded-3xl',
+          // dvh: altura visível de verdade no celular (100vh conta a barra do navegador).
+          'max-h-[calc(100dvh-24px-env(safe-area-inset-bottom))] w-full overflow-y-auto overscroll-contain rounded-t-3xl rounded-b-2xl bg-superficie shadow-alta',
+          'transition-transform duration-200 sm:max-h-[calc(100dvh-40px)] sm:rounded-3xl',
           entrou ? 'translate-y-0 scale-100' : 'translate-y-2 scale-98',
           LARGURA[tamanho],
         )}
       >
         {!semTopo && (
-          <header className="flex items-center justify-between gap-3 px-6 pt-5 pb-3">
+          <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-3 sm:px-6">
             <h3 id={tituloId} className={tituloClasse}>{titulo}</h3>
             <button type="button" className={iconeBtn()} onClick={fechar} aria-label="Fechar"><Icone nome="fechar" /></button>
           </header>
