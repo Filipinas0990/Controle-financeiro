@@ -1,5 +1,5 @@
 import { api, quandoPerderSessao } from './api.js';
-import { estado, limparEstado, avisarMudanca, salvarPreferencia } from './estado.js';
+import { estado, limparEstado, avisarMudanca } from './estado.js';
 import { iniciarDemo, encerrarDemo } from './armazenamento.js';
 import { carregarTudo } from './carga.js';
 import { ligarTempoReal, desligarTempoReal } from './tempo-real.js';
@@ -11,6 +11,9 @@ import { toast } from './toasts.js';
  *
  *  Não há cadastro no app: as contas são criadas no terminal com
  *  npm run criar-usuario (veja o README).
+ *
+ *  Cada conta é pessoal ou de empresa, e o app abre direto o espaço
+ *  do tipo dela: ninguém escolhe nem troca de espaço depois de entrar.
  * ------------------------------------------------------------------ */
 
 function mostrar(tela) {
@@ -18,18 +21,16 @@ function mostrar(tela) {
   avisarMudanca();
 }
 
+/** Espaço que a conta usa: o tipo dela ('pessoal' ou 'empresa'). */
+const espacoDa = usuario => (usuario?.tipo === 'empresa' ? 'empresa' : 'pessoal');
+
 function abrirApp(usuario) {
   limparEstado();
-  estado.usuario = usuario;
+  estado.usuario  = usuario;
+  estado.contexto = espacoDa(usuario);
   mostrar('app');
   carregarTudo();
   ligarTempoReal();
-}
-
-/** Espaço escolhido no login: abre nele e vira a escolha da próxima visita. */
-function escolherEspaco(contexto) {
-  estado.contexto = contexto === 'empresa' ? 'empresa' : 'pessoal';
-  salvarPreferencia('contexto', estado.contexto);
 }
 
 function voltarAoLogin() {
@@ -68,11 +69,10 @@ export function acompanharSessao() {
 }
 
 /** Devolve a mensagem de erro, ou null quando deu certo. */
-export async function entrar(email, senha, contexto) {
+export async function entrar(email, senha) {
   try {
     const { usuario } = await api('/auth/entrar', { metodo: 'POST', corpo: { email: email.trim(), senha } });
     if (estado.demo) encerrarDemo();
-    escolherEspaco(contexto);
     if (location.hash !== '#/visao-geral') history.replaceState(null, '', '#/visao-geral');
     abrirApp(usuario);
     return null;
@@ -90,12 +90,13 @@ export async function sair() {
   voltarAoLogin();
 }
 
-export function entrarDemo(contexto) {
+/** Demonstração com dados de exemplo, como se fosse uma conta do tipo escolhido. */
+export function entrarDemo(tipo) {
   desligarTempoReal();
   iniciarDemo();
   limparEstado();
-  escolherEspaco(contexto);
-  estado.usuario = { id: 'demo', email: '', nome: 'Visitante' };
+  estado.usuario  = { id: 'demo', email: '', nome: 'Visitante', tipo };
+  estado.contexto = espacoDa(estado.usuario);
   if (location.hash !== '#/visao-geral') history.replaceState(null, '', '#/visao-geral');
   mostrar('app');
   carregarTudo();

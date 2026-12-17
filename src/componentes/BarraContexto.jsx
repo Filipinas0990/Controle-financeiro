@@ -1,28 +1,20 @@
 import { useEstado } from '../hooks/useEstado.js';
-import { mudarContexto, mudarMes, irParaMesAtual } from '../lib/acoes.js';
+import { mudarMes, irParaMesAtual } from '../lib/acoes.js';
 import { rotuloMes } from '../lib/datas.js';
-import { cx, iconeBtn } from '../estilos/classes.js';
+import { iconeBtn } from '../estilos/classes.js';
 import { Icone } from './Icone.jsx';
 
-const aba = ativa => cx(
-  'inline-flex items-center gap-2 py-3.5 px-0.5 -mb-px border-b-2 bg-transparent font-semibold cursor-pointer whitespace-nowrap sm:whitespace-normal',
-  'text-sm sm:text-md transition-[color,border-color] duration-150',
-  ativa ? 'text-verde-700 border-verde-700' : 'text-texto-2 border-transparent hover:text-texto',
-);
-
-/** Abas Pessoal/Empresa + navegação de mês (ou outro conteúdo à direita). */
+/** Espaço da conta (pessoal ou empresa) + navegação de mês (ou outro conteúdo à direita). */
 export function BarraContexto({ direita }) {
   const { contexto } = useEstado();
   const empresa = contexto === 'empresa';
   return (
     <div className="mt-1.5 flex flex-col items-stretch border-b border-borda sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-      <div className="flex gap-4.5 overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:gap-6.5 sm:overflow-visible" role="tablist" aria-label="Espaço financeiro">
-        <button className={aba(!empresa)} role="tab" aria-selected={!empresa} onClick={() => mudarContexto('pessoal')}>
-          <Icone nome="usuario" />Minha vida financeira
-        </button>
-        <button className={aba(empresa)} role="tab" aria-selected={empresa} onClick={() => mudarContexto('empresa')}>
-          <Icone nome="predio" />Minha empresa
-        </button>
+      {/* Só mostra: cada conta tem um espaço só, que vem do tipo dela. */}
+      <div className="flex">
+        <span className="-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-verde-700 px-0.5 py-3.5 text-sm font-semibold text-verde-700 sm:text-md">
+          <Icone nome={empresa ? 'predio' : 'usuario'} />{empresa ? 'Minha empresa' : 'Minha vida financeira'}
+        </span>
       </div>
       {direita ?? <NavegacaoMes />}
     </div>

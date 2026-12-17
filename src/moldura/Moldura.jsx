@@ -43,7 +43,6 @@ export function Moldura({ pagina, rotulo, children }) {
         popover={popover}
         aoAlternarPopover={alternarPopover}
         aoFecharPopover={fecharPopover}
-        aoFecharMenu={() => setMenuAberto(false)}
       />
       {menuAberto && <div className="fixed inset-0 z-80 bg-veu/40 lg:hidden" onClick={() => setMenuAberto(false)} />}
 

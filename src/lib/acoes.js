@@ -1,4 +1,4 @@
-import { estado, avisarMudanca, salvarPreferencia } from './estado.js';
+import { estado, avisarMudanca } from './estado.js';
 import { db } from './db.js';
 import { recarregar } from './carga.js';
 import { valorEfetivo } from './calculos.js';
@@ -28,15 +28,7 @@ export function rolarAte(id, tentativas = 30) {
   else if (tentativas > 0) requestAnimationFrame(() => rolarAte(id, tentativas - 1));
 }
 
-/* ---------- Espaço, mês e filtros ---------- */
-
-export function mudarContexto(contexto) {
-  if (contexto === estado.contexto) return;
-  estado.contexto = contexto;
-  estado.filtros  = { ...SEM_FILTROS };
-  salvarPreferencia('contexto', contexto);
-  avisarMudanca();
-}
+/* ---------- Mês e filtros ---------- */
 
 export function mudarMes(passo) {
   estado.mesSel += passo;

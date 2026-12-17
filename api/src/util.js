@@ -34,6 +34,9 @@ export function montarInsert(tabela, colunas, linhas, fixos) {
 /** UPDATE ... SET só com as colunas permitidas que vieram no corpo. */
 export function montarUpdate(tabela, colunas, campos, { id, userId }) {
   const usadas = colunas.filter(c => campos[c] !== undefined);
+  // O schema tira do corpo os campos desconhecidos: se não sobrou nada que
+  // possa mudar, o pedido é inválido (e não um UPDATE sem SET).
+  if (!usadas.length) throw erroHttp(400, 'Nada para alterar: confira os campos enviados.', 'dados_invalidos');
   const valores = usadas.map(c => campos[c]);
   const sets = usadas.map((c, i) => `${c} = $${i + 1}`);
   valores.push(id, userId);

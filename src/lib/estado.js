@@ -3,8 +3,8 @@ import { chaveDe, chaveHoje } from './datas.js';
 /* ------------------------------------------------------------------ *
  *  Estado global
  *
- *  Tudo é carregado de uma vez (meses + transações dos dois espaços) e
- *  filtrado em memória: trocar de mês ou de espaço é instantâneo.
+ *  Tudo é carregado de uma vez (meses + transações da conta) e filtrado
+ *  em memória: trocar de mês é instantâneo.
  *
  *  Quem muda o estado chama avisarMudanca(); os componentes leem com o
  *  hook useEstado() e são redesenhados (useSyncExternalStore do React).
@@ -12,9 +12,9 @@ import { chaveDe, chaveHoje } from './datas.js';
 
 export const estado = {
   tela:          'inicial',     // 'inicial' (verificando a sessão) | 'login' | 'app'
-  usuario:       null,          // { id, email, nome }
+  usuario:       null,          // { id, email, nome, tipo: 'pessoal' | 'empresa' }
   demo:          false,         // true = dados de exemplo, nada vai para o banco
-  contexto:      lerPreferencia('contexto') === 'empresa' ? 'empresa' : 'pessoal',
+  contexto:      'pessoal',     // espaço aberto: sempre o tipo da conta (sessao.js)
   mesSel:        chaveDe(new Date()),
   meses:         [],            // linhas de "meses" + { chave }
   transacoes:    [],            // linhas de "transacoes" + { dataEf, chave, contexto }
@@ -27,14 +27,6 @@ export const estado = {
   periodoRel:     12,           // relatórios: 6 | 12 | 0 (tudo)
   tabelasAbertas: {},           // relatórios: id do card -> tabela aberta?
 };
-
-function lerPreferencia(chave) {
-  try { return localStorage.getItem(`cf:${chave}`); } catch { return null; }
-}
-
-export function salvarPreferencia(chave, valor) {
-  try { localStorage.setItem(`cf:${chave}`, valor); } catch { /* modo privado */ }
-}
 
 export function limparEstado() {
   estado.usuario    = null;

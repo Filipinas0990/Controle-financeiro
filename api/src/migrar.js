@@ -39,7 +39,8 @@ export async function migrar(pool, log = console) {
         await cliente.query('commit');
       } catch (erro) {
         await cliente.query('rollback').catch(() => {});
-        throw new Error(`Falha na migração ${arquivo}: ${erro.message}`, { cause: erro });
+        const dica = erro.hint ? ` ${erro.hint}` : '';
+        throw new Error(`Falha na migração ${arquivo}: ${erro.message}${dica}`, { cause: erro });
       }
       log.info(`Migração aplicada: ${arquivo}`);
       aplicadas += 1;

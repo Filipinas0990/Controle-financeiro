@@ -3,7 +3,7 @@ import { Modal } from './Modal.jsx';
 
 const TOPICOS = [
   ['relogio', 'Pago e pendente', <>Só o que já foi pago ou recebido entra no saldo. Use <b>pendente</b> para contas a pagar e valores a receber: eles aparecem em "A pagar" e no saldo previsto, e o sino avisa quando estão perto de vencer.</>],
-  ['predio', 'Pessoal e empresa', 'Cada espaço tem lançamentos, categorias e relatórios próprios. Troque pelo menu lateral ou pelas abas no topo de cada página.'],
+  ['predio', 'Pessoal e empresa', 'Cada conta é pessoal ou de empresa e já abre no seu espaço, com lançamentos, categorias e relatórios próprios. Para cuidar dos dois, use uma conta de cada tipo.'],
   ['relatorios', 'Categorias', 'A categoria é sugerida pela descrição ("Supermercado" vira Alimentação) e alimenta o gráfico "Para onde vai seu dinheiro?". Você pode trocar quando quiser.'],
   ['repetir', 'Repetir nos próximos meses', 'Lança a mesma transação, no mesmo dia, nos meses seguintes: bom para aluguel, salário e assinaturas. As cópias futuras entram como pendentes.'],
   ['abater', 'Abatimento', 'Registra um pagamento parcial de uma despesa. O valor que conta passa a ser o restante.'],

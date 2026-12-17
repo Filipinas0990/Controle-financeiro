@@ -1,5 +1,4 @@
 import { useEstado } from '../hooks/useEstado.js';
-import { mudarContexto } from '../lib/acoes.js';
 import { abrirModal } from '../lib/modais.js';
 import { cx } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
@@ -13,10 +12,10 @@ const ITENS = [
   { id: 'relatorios',  rotulo: 'Relatórios' },
 ];
 
-const ESPACOS = [
-  { id: 'pessoal', rotulo: 'Pessoal', icone: 'usuario' },
-  { id: 'empresa', rotulo: 'Empresa', icone: 'predio' },
-];
+const ESPACOS = {
+  pessoal: { rotulo: 'Pessoal', icone: 'usuario', descricao: 'Salário, casa e gastos do dia a dia', conta: 'Conta pessoal' },
+  empresa: { rotulo: 'Empresa', icone: 'predio',  descricao: 'Caixa, clientes e despesas do negócio', conta: 'Conta de empresa' },
+};
 
 const secao = 'mx-1.5 mb-2.5 text-3xs font-bold uppercase tracking-widest text-texto-2';
 
@@ -25,10 +24,10 @@ export const itemMenu = (ativo = false) => cx(
   ativo ? 'bg-verde-100 font-bold text-verde-800' : 'bg-transparent font-medium text-texto-2 hover:bg-superficie-2 hover:text-texto',
 );
 
-/** Menu lateral: espaço (pessoal/empresa), páginas, promo e perfil. No celular, gaveta. */
-export function Lateral({ pagina, aberta, popover, aoAlternarPopover, aoFecharPopover, aoFecharMenu }) {
+/** Menu lateral: espaço da conta (pessoal/empresa), páginas, promo e perfil. No celular, gaveta. */
+export function Lateral({ pagina, aberta, popover, aoAlternarPopover, aoFecharPopover }) {
   const estado = useEstado();
-  const empresa = estado.contexto === 'empresa';
+  const espaco = ESPACOS[estado.contexto] ?? ESPACOS.pessoal;
 
   return (
     <aside
@@ -42,24 +41,16 @@ export function Lateral({ pagina, aberta, popover, aoAlternarPopover, aoFecharPo
     >
       <a className={cx(logo(), 'mx-1.5 mb-9')} href="#/visao-geral" aria-label="Controle Financeiro — visão geral"><Logo /></a>
 
+      {/* Só mostra: o espaço vem do tipo da conta e não se troca aqui. */}
       <p className={secao}>Seu espaço financeiro</p>
-      <div className="mb-7.5 grid grid-cols-2 gap-1 rounded-xl border border-borda bg-superficie-2 p-1" role="group" aria-label="Espaço financeiro">
-        {ESPACOS.map(e => {
-          const ativo = estado.contexto === e.id;
-          return (
-            <button
-              key={e.id}
-              className={cx(
-                'inline-flex h-9.5 items-center justify-center gap-1.75 rounded-chip text-sm font-semibold cursor-pointer transition-colors duration-150 [&_svg]:size-4.25',
-                ativo ? 'bg-superficie text-verde-700 shadow-aba' : 'bg-transparent text-texto-2 hover:text-texto',
-              )}
-              aria-pressed={ativo}
-              onClick={() => { mudarContexto(e.id); aoFecharMenu(); }}
-            >
-              <span><Icone nome={e.icone} /></span>{e.rotulo}
-            </button>
-          );
-        })}
+      <div className="mb-7.5 flex items-center gap-3 rounded-xl border border-borda bg-superficie-2 p-2.5">
+        <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-icone bg-verde-700 text-white [&_svg]:size-4.5">
+          <Icone nome={espaco.icone} />
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <strong className="text-md leading-tight text-texto">{espaco.rotulo}</strong>
+          <small className="text-xs leading-[1.35] text-texto-2">{espaco.descricao}</small>
+        </span>
       </div>
 
       <p className={secao}>Principal</p>
@@ -102,7 +93,7 @@ export function Lateral({ pagina, aberta, popover, aoAlternarPopover, aoFecharPo
           <Avatar />
           <span className="flex min-w-0 flex-1 flex-col">
             <strong className="truncate text-md">{estado.demo ? 'Meu espaço' : nomeDoUsuario(estado.usuario)}</strong>
-            <small className="text-xs text-texto-2">{estado.demo ? 'Modo demonstração' : (empresa ? 'Espaço da empresa' : 'Espaço pessoal')}</small>
+            <small className="text-xs text-texto-2">{estado.demo ? 'Modo demonstração' : espaco.conta}</small>
           </span>
           <span className="[&_svg]:size-4.25 [&_svg]:text-texto-2"><Icone nome="chev-baixo" /></span>
         </button>

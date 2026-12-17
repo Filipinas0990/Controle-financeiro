@@ -1,19 +1,18 @@
 # 💰 Controle Financeiro
 
-Aplicação web para acompanhar receitas, despesas e contas a pagar, com espaços separados para a **vida pessoal** e para a **empresa**. Roda num servidor próprio: o back-end (PostgreSQL + API em Node) em Docker e o front (React) entregue pelo nginx, com HTTPS. Cada `git push` na `main` publica sozinho.
+Aplicação web para acompanhar receitas, despesas e contas a pagar, com contas separadas para a **vida pessoal** e para a **empresa**. Roda num servidor próprio: o back-end (PostgreSQL + API em Node) em Docker e o front (React) entregue pelo nginx, com HTTPS. Cada `git push` na `main` publica sozinho.
 
 ## 🚀 Funcionalidades
 
-- **Pessoal ou Empresa já no login:** você escolhe o espaço antes de entrar. Dá para trocar depois pelo menu lateral.
+- **Conta pessoal ou de empresa:** cada conta tem um tipo, e o login já abre o espaço dela, com categorias e relatórios próprios. Para cuidar dos dois, use uma conta de cada tipo.
 - **Visão geral do mês:** saldo disponível, receitas, despesas e contas a pagar; fluxo de caixa acumulado; gráfico "Para onde vai seu dinheiro?" por categoria; projeção do fim do mês; equilíbrio pela regra 50-30-20; últimos lançamentos.
-- **Pessoal e Empresa:** cada espaço tem lançamentos, categorias e relatórios próprios.
 - **Transações:** lista agrupada por dia, com filtros por tipo, categoria e busca. Cada lançamento tem data, categoria (sugerida pela descrição) e situação: pago ou pendente.
 - **Contas pendentes:** contam no "A pagar" e no saldo previsto, mas não no saldo. O sino avisa o que vence nos próximos dias.
 - **Repetir nos próximos meses:** lança aluguel, salário ou assinaturas de uma vez. As cópias futuras entram como pendentes.
 - **Abatimentos e histórico** de atividades de cada mês.
 - **Projeções:** ritmo de gastos do mês e estimativa dos próximos 6 meses.
 - **Relatórios:** 6 meses, 12 meses ou tudo; entradas e saídas, resultado mensal, saldo acumulado, categorias, maiores despesas e exportação em CSV.
-- **Modo demonstração:** no login, "Explorar com dados de exemplo" abre o app com dados fictícios. Nada é salvo.
+- **Modo demonstração:** no login, os botões Pessoal e Empresa (em "explore com dados de exemplo") abrem o app com dados fictícios. Nada é salvo.
 - Atualização em tempo real entre abas e aparelhos.
 
 ## 🛠️ Tecnologias
@@ -62,8 +61,10 @@ Depois abra **http://localhost:5173** e entre com o e-mail e a senha que você c
 
 Os comandos `docker compose` abaixo rodam todos de dentro da pasta `api/`:
 
-- O app **não tem tela de cadastro**. As contas são criadas só pelo comando do passo 3, que pergunta e-mail, nome e senha (mínimo de 8 caracteres). Também aceita `--email` e `--nome` direto na linha.
+- O app **não tem tela de cadastro**. As contas são criadas só pelo comando do passo 3, que pergunta e-mail, nome, tipo e senha (mínimo de 8 caracteres). Também aceita `--email`, `--nome` e `--tipo` direto na linha.
+- **Tipo da conta:** toda conta é `pessoal` ou `empresa` (o banco não aceita conta sem tipo), e o login abre direto o espaço dela. Para ter os dois, crie uma conta de cada tipo, com e-mails diferentes.
 - **Trocar a senha:** `docker compose exec api npm run criar-usuario -- --email voce@exemplo.com --trocar-senha`
+- **Trocar o tipo** (os lançamentos vão junto): `docker compose exec api npm run criar-usuario -- --email voce@exemplo.com --trocar-tipo --tipo empresa`
 - **Ver os logs da API:** `docker compose logs -f api`
 - **Parar:** `docker compose down`. Os dados ficam no volume `dados` e voltam na próxima subida. `docker compose down -v` **apaga o banco**.
 - **Editar a API com recarga automática:** `docker compose up -d db`, depois `npm install` (só na primeira vez) e `npm run dev`, no lugar do passo 2.
@@ -172,7 +173,7 @@ src/
 │   ├── api.js            fetch para /api, erros e sessão expirada
 │   ├── armazenamento.js  API ou memória (modo demonstração), mesma interface
 │   ├── carga.js · db.js  leitura e escrita dos dados
-│   ├── sessao.js         login (com a escolha do espaço), logout e demonstração
+│   ├── sessao.js         login (abre o espaço do tipo da conta), logout e demonstração
 │   ├── tempo-real.js     EventSource em /api/eventos
 │   ├── estado.js         estado global + avisos de mudança
 │   ├── calculos.js       saldo, resumos, pendentes, regra 50-30-20
@@ -192,7 +193,7 @@ O estado fica num objeto simples (`src/lib/estado.js`). Quem muda chama `avisarM
 - Senhas com bcrypt. O login tem limite de 10 tentativas a cada 15 minutos e demora o mesmo tempo com ou sem conta existente.
 - A sessão fica num cookie `httpOnly`, `Secure` e `SameSite=Lax`, que o JavaScript da página não lê. Vale 7 dias e é renovada com o uso.
 - A API responde com `Cache-Control: no-store`, para que nenhum cache no caminho guarde dados de uma conta.
-- Cada registro pertence a um usuário. As chaves estrangeiras compostas `(id, user_id)` impedem, no próprio banco, ligar dados de contas diferentes.
+- Cada registro pertence a um usuário. As chaves estrangeiras compostas `(id, user_id)` impedem, no próprio banco, ligar dados de contas diferentes, e a `(user_id, contexto)` mantém cada mês no espaço do tipo da conta.
 - No servidor, o banco e a API não ficam expostos: só o nginx abre porta (80 e 443). Banco e API escutam apenas no `127.0.0.1`.
 
 ## 📚 Aprendizados

@@ -4,6 +4,9 @@ import bcrypt from 'bcryptjs';
  *  Login, logout e "quem sou eu"
  *
  *  Não há cadastro: as contas nascem com npm run criar-usuario.
+ *  O usuário devolvido traz o tipo da conta (pessoal ou empresa): é
+ *  por ele que o front sabe qual espaço abrir.
+ *
  *  A sessão é um JWT assinado num cookie httpOnly (o JavaScript da
  *  página não consegue ler) e SameSite=Lax (outro site não consegue
  *  fazer pedidos com ele).
@@ -17,7 +20,7 @@ const RENOVAR_APOS_S = 24 * 60 * 60; // renova a sessão de quem usa o app todo 
 let hashFantasma = null;
 const obterHashFantasma = async () => (hashFantasma ??= await bcrypt.hash('senha-que-ninguem-usa', 12));
 
-const publico = u => ({ id: u.id, email: u.email, nome: u.nome });
+const publico = u => ({ id: u.id, email: u.email, nome: u.nome, tipo: u.tipo });
 
 export async function rotasAuth(app, { config }) {
   const opcoesCookie = {
@@ -49,7 +52,7 @@ export async function rotasAuth(app, { config }) {
   }, async (request, reply) => {
     const email = request.body.email.trim().toLowerCase();
     const { rows: [usuario] } = await app.pool.query(
-      'select id, email, nome, senha_hash from usuarios where email = $1', [email]);
+      'select id, email, nome, tipo, senha_hash from usuarios where email = $1', [email]);
 
     const confere = await bcrypt.compare(request.body.senha, usuario?.senha_hash ?? await obterHashFantasma());
     if (!usuario || !confere) {
@@ -66,7 +69,7 @@ export async function rotasAuth(app, { config }) {
 
   app.get('/auth/eu', { preHandler: app.autenticar }, async (request, reply) => {
     const { rows: [usuario] } = await app.pool.query(
-      'select id, email, nome from usuarios where id = $1', [request.user.sub]);
+      'select id, email, nome, tipo from usuarios where id = $1', [request.user.sub]);
     if (!usuario) {
       // Conta apagada enquanto a sessão ainda valia.
       reply.clearCookie(COOKIE_SESSAO, { path: opcoesCookie.path });

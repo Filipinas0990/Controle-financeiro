@@ -9,8 +9,14 @@ import { migrar } from '../migrar.js';
  *  npm run criar-usuario: cria uma conta (o app não tem cadastro)
  *
  *  Interativo:  npm run criar-usuario
- *  Com dados:   npm run criar-usuario -- --email voce@exemplo.com --nome "Seu nome"
- *  Trocar senha de quem já existe: acrescente --trocar-senha
+ *  Com dados:   npm run criar-usuario -- --email voce@exemplo.com --nome "Seu nome" --tipo pessoal
+ *
+ *  Toda conta tem um tipo: pessoal ou empresa. O app abre direto o
+ *  espaço do tipo da conta; para cuidar dos dois, crie uma de cada.
+ *
+ *  Conta que já existe (informe o --email dela):
+ *    --trocar-senha                  pede uma senha nova
+ *    --trocar-tipo --tipo empresa    muda o tipo; os meses e lançamentos vão junto
  *
  *  A senha é sempre pedida sem aparecer na tela (nunca por argumento,
  *  para não ficar no histórico do terminal). Sem terminal interativo,
@@ -19,11 +25,20 @@ import { migrar } from '../migrar.js';
 
 const SENHA_MINIMA = 8;
 
+// O que o --tipo (ou a resposta no terminal) aceita → tipo gravado no banco.
+const TIPOS = {
+  pessoal: 'pessoal', pessoa: 'pessoal', p: 'pessoal',
+  empresa: 'empresa', corporativa: 'empresa', e: 'empresa',
+};
+const NOME_DO_TIPO = { pessoal: 'pessoal', empresa: 'de empresa' };
+
 const { values: args } = parseArgs({
   options: {
     email:          { type: 'string' },
     nome:           { type: 'string' },
+    tipo:           { type: 'string' },
     'trocar-senha': { type: 'boolean', default: false },
+    'trocar-tipo':  { type: 'boolean', default: false },
   },
 });
 
@@ -87,6 +102,28 @@ async function obterSenha() {
   return senha;
 }
 
+/** Pede a senha (duas vezes, no terminal), confere o tamanho e devolve o hash. */
+async function lerSenhaNova() {
+  const senha = await obterSenha();
+  if (!senha || senha.length < SENHA_MINIMA) falhar(`A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
+  return bcrypt.hash(senha, 12);
+}
+
+/** Tipo da conta: vem do --tipo ou, no terminal, da pergunta (repete até vir um válido). */
+async function obterTipo() {
+  if (args.tipo !== undefined) {
+    const tipo = TIPOS[args.tipo.trim().toLowerCase()];
+    if (!tipo) falhar(`Tipo inválido: "${args.tipo}". Use --tipo pessoal ou --tipo empresa.`);
+    return tipo;
+  }
+  if (!interativo) falhar('Informe o tipo da conta: --tipo pessoal ou --tipo empresa.');
+  for (;;) {
+    const tipo = TIPOS[(await perguntar('Tipo da conta (pessoal ou empresa): ')).toLowerCase()];
+    if (tipo) return tipo;
+    console.log('Responda pessoal ou empresa.');
+  }
+}
+
 function falhar(mensagem) {
   console.error(`✗ ${mensagem}`);
   process.exit(1);
@@ -99,27 +136,44 @@ try {
   const email = (args.email ?? (interativo ? await perguntar('E-mail: ') : '')).trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) falhar('Informe um e-mail válido (--email).');
 
-  const { rows: [existente] } = await pool.query('select id, nome from usuarios where email = $1', [email]);
-  const trocar = args['trocar-senha'];
-  if (existente && !trocar) falhar(`Já existe uma conta com ${email}. Para mudar a senha, use --trocar-senha.`);
-  if (!existente && trocar) falhar(`Não existe conta com ${email}.`);
-
-  let nome = existente?.nome;
-  if (!existente) {
-    nome = (args.nome ?? (interativo ? await perguntar('Nome: ') : '')).trim();
-    if (!nome) falhar('Informe o nome (--nome).');
-  }
-
-  const senha = await obterSenha();
-  if (!senha || senha.length < SENHA_MINIMA) falhar(`A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
-  const hash = await bcrypt.hash(senha, 12);
+  const { rows: [existente] } = await pool.query('select id, nome, tipo from usuarios where email = $1', [email]);
+  const trocarSenha = args['trocar-senha'];
+  const trocarTipo  = args['trocar-tipo'];
 
   if (existente) {
-    await pool.query('update usuarios set senha_hash = $1 where id = $2', [hash, existente.id]);
-    console.log(`✓ Senha de ${email} atualizada.`);
+    if (!trocarSenha && !trocarTipo) {
+      falhar(`Já existe uma conta ${NOME_DO_TIPO[existente.tipo]} com ${email}. `
+           + 'Para mudar a senha, use --trocar-senha; para mudar o tipo, --trocar-tipo --tipo pessoal|empresa.');
+    }
+    if (args.tipo !== undefined && !trocarTipo) falhar('Para mudar o tipo de uma conta que já existe, acrescente --trocar-tipo.');
+
+    // Junta as respostas antes de gravar: se a senha falhar, nada muda.
+    const tipo = trocarTipo ? await obterTipo() : existente.tipo;
+    const hash = trocarSenha ? await lerSenhaNova() : null;
+
+    if (trocarTipo) {
+      if (tipo === existente.tipo) {
+        console.log(`${email} já é uma conta ${NOME_DO_TIPO[tipo]}.`);
+      } else {
+        // A chave estrangeira (on update cascade) leva os meses para o novo espaço.
+        await pool.query('update usuarios set tipo = $1 where id = $2', [tipo, existente.id]);
+        console.log(`✓ ${email} agora é uma conta ${NOME_DO_TIPO[tipo]}. Os lançamentos que ela já tinha foram junto.`);
+      }
+    }
+    if (hash) {
+      await pool.query('update usuarios set senha_hash = $1 where id = $2', [hash, existente.id]);
+      console.log(`✓ Senha de ${email} atualizada.`);
+    }
   } else {
-    await pool.query('insert into usuarios (email, nome, senha_hash) values ($1, $2, $3)', [email, nome, hash]);
-    console.log(`✓ Conta criada: ${nome} <${email}>. Já dá para entrar no app.`);
+    if (trocarSenha || trocarTipo) falhar(`Não existe conta com ${email}.`);
+
+    const nome = (args.nome ?? (interativo ? await perguntar('Nome: ') : '')).trim();
+    if (!nome) falhar('Informe o nome (--nome).');
+    const tipo = await obterTipo();
+    const hash = await lerSenhaNova();
+
+    await pool.query('insert into usuarios (email, nome, tipo, senha_hash) values ($1, $2, $3, $4)', [email, nome, tipo, hash]);
+    console.log(`✓ Conta ${NOME_DO_TIPO[tipo]} criada: ${nome} <${email}>. Já dá para entrar no app.`);
   }
 } catch (erro) {
   falhar(erro.message);
