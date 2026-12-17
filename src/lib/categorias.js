@@ -1,0 +1,81 @@
+import { semAcento, capitalizar } from './formato.js';
+
+/* ------------------------------------------------------------------ *
+ *  Categorias
+ *
+ *  A ordem das cores é fixa e validada para daltonismo (pares vizinhos
+ *  distinguíveis). A cor acompanha a categoria, nunca a posição no ranking.
+ *  O que fica de fora vai para "Outros", em cinza.
+ * ------------------------------------------------------------------ */
+
+const P = ['#23815a', '#ec7a3c', '#3f7fe0', '#e0a100', '#7a5ce6', '#00a5a8', '#a8561c', '#e0609a'];
+export const COR_NEUTRA     = '#a3b3aa';
+export const COR_SEM_CATEG  = '#cfd7d2';
+// Par receitas/despesas: os mesmos dois primeiros tons, que passam juntos no teste de daltonismo.
+export const COR_RECEITA    = P[0];
+export const COR_DESPESA    = P[1];
+
+const cat = (id, rotulo, cor, palavras = []) => ({ id, rotulo, cor, palavras });
+
+export const CATEGORIAS = {
+  pessoal: {
+    saida: [
+      cat('moradia',     'Moradia',      P[0], ['aluguel', 'condominio', 'iptu', 'luz', 'energia', 'agua', 'gas', 'reforma']),
+      cat('alimentacao', 'Alimentação',  P[1], ['mercado', 'supermercado', 'restaurante', 'ifood', 'padaria', 'lanche', 'almoco', 'jantar', 'feira', 'acougue', 'cafe']),
+      cat('compras',     'Compras',      P[2], ['shopping', 'roupa', 'amazon', 'shopee', 'loja', 'presente', 'compras']),
+      cat('saude',       'Saúde',        P[3], ['farmacia', 'remedio', 'medico', 'consulta', 'plano de saude', 'dentista', 'academia', 'exame', 'terapia']),
+      cat('transporte',  'Transporte',   P[4], ['uber', 'combustivel', 'gasolina', 'etanol', 'onibus', 'metro', 'estacionamento', 'pedagio', 'ipva', 'oficina', 'taxi']),
+      cat('contas',      'Contas e assinaturas', P[5], ['internet', 'celular', 'telefone', 'netflix', 'spotify', 'assinatura', 'streaming', 'fatura', 'seguro']),
+      cat('lazer',       'Lazer',        P[6], ['cinema', 'viagem', 'show', 'bar', 'passeio', 'jogo', 'hotel', 'ingresso']),
+      cat('educacao',    'Educação',     P[7], ['curso', 'faculdade', 'escola', 'livro', 'mensalidade', 'material']),
+      cat('outros',      'Outros',       COR_NEUTRA),
+    ],
+    entrada: [
+      cat('salario',       'Salário',       P[0], ['salario', 'pagamento', 'holerite', 'adiantamento', '13']),
+      cat('freelance',     'Freelance',     P[1], ['freela', 'freelance', 'projeto', 'job', 'servico']),
+      cat('investimentos', 'Investimentos', P[2], ['dividendo', 'rendimento', 'juros', 'investimento', 'cdb', 'tesouro']),
+      cat('reembolso',     'Reembolso',     P[3], ['reembolso', 'devolucao', 'estorno', 'pix de']),
+      cat('outros',        'Outros',        COR_NEUTRA),
+    ],
+  },
+  empresa: {
+    saida: [
+      cat('fornecedores', 'Fornecedores',         P[0], ['fornecedor', 'materia', 'estoque', 'insumo', 'mercadoria']),
+      cat('impostos',     'Impostos',             P[1], ['das', 'imposto', 'simples', 'iss', 'icms', 'inss', 'darf', 'tributo']),
+      cat('folha',        'Folha e pró-labore',   P[2], ['folha', 'salario', 'pro-labore', 'pro labore', 'prolabore', 'fgts', 'beneficio']),
+      cat('estrutura',    'Aluguel e estrutura',  P[3], ['aluguel', 'sala', 'energia', 'luz', 'agua', 'condominio', 'limpeza']),
+      cat('marketing',    'Marketing',            P[4], ['anuncio', 'ads', 'marketing', 'propaganda', 'impulsionamento']),
+      cat('software',     'Software e ferramentas', P[5], ['software', 'sistema', 'assinatura', 'licenca', 'hospedagem', 'dominio', 'saas']),
+      cat('servicos',     'Serviços terceirizados', P[6], ['contador', 'contabilidade', 'advogado', 'consultoria', 'freelancer', 'terceirizado']),
+      cat('taxas',        'Taxas bancárias',      P[7], ['tarifa', 'taxa', 'maquininha', 'banco', 'iof']),
+      cat('outros',       'Outros',               COR_NEUTRA),
+    ],
+    entrada: [
+      cat('vendas',   'Vendas',            P[0], ['venda', 'pedido', 'loja']),
+      cat('servicos', 'Serviços prestados', P[1], ['servico', 'consultoria', 'projeto', 'contrato', 'mensalidade']),
+      cat('aportes',  'Aportes',           P[2], ['aporte', 'emprestimo', 'investimento']),
+      cat('outros',   'Outros',            COR_NEUTRA),
+    ],
+  },
+};
+
+const SEM_CATEGORIA = { id: '', rotulo: 'Sem categoria', cor: COR_SEM_CATEG, palavras: [] };
+
+export function categoriasDe(contexto, tipo) {
+  return CATEGORIAS[contexto]?.[tipo] || [];
+}
+
+export function infoCategoria(id, contexto, tipo) {
+  if (!id) return SEM_CATEGORIA;
+  const achar = lista => lista.find(c => c.id === id);
+  return achar(categoriasDe(contexto, tipo))
+      || achar([...categoriasDe(contexto, 'saida'), ...categoriasDe(contexto, 'entrada')])
+      || { id, rotulo: capitalizar(id), cor: COR_NEUTRA, palavras: [] };
+}
+
+/** Sugere a categoria pela descrição ("Supermercado" → Alimentação). */
+export function sugerirCategoria(descricao, contexto, tipo) {
+  const texto = ` ${semAcento(String(descricao).toLowerCase())} `;
+  if (texto.trim().length < 3) return null;
+  return categoriasDe(contexto, tipo).find(c => c.palavras.some(p => texto.includes(` ${p}`)))?.id || null;
+}

@@ -1,0 +1,103 @@
+import { useEffect, useLayoutEffect } from 'react';
+import { useEstado } from './hooks/useEstado.js';
+import { useRota } from './hooks/useRota.js';
+import { acompanharSessao } from './lib/sessao.js';
+import { carregarTudo } from './lib/carga.js';
+import { traduzirErro } from './lib/erros.js';
+import { btn, cx, grade, kpis } from './estilos/classes.js';
+import { LogoIcone } from './componentes/Logo.jsx';
+import { Vazio, textoVazio } from './componentes/EstadoVazio.jsx';
+import { Toasts } from './componentes/Toasts.jsx';
+import { CamadaModais } from './modais/CamadaModais.jsx';
+import { Moldura } from './moldura/Moldura.jsx';
+import { Login } from './paginas/Login.jsx';
+import { VisaoGeral } from './paginas/visao-geral/VisaoGeral.jsx';
+import { Transacoes } from './paginas/transacoes/Transacoes.jsx';
+import { Projecoes } from './paginas/projecoes/Projecoes.jsx';
+import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
+
+/* ------------------------------------------------------------------ *
+ *  Páginas
+ *
+ *  Para criar uma nova: uma pasta em src/paginas/, uma entrada aqui e
+ *  um item no menu lateral (src/moldura/Lateral.jsx). A URL é #/id.
+ * ------------------------------------------------------------------ */
+
+const PAGINAS = {
+  'visao-geral': { rotulo: 'Visão geral', Pagina: VisaoGeral },
+  transacoes:    { rotulo: 'Transações',  Pagina: Transacoes },
+  projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
+  relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
+};
+
+export function App() {
+  const { tela } = useEstado();
+
+  // Pergunta à API se já há sessão; a resposta decide qual tela aparece.
+  useEffect(() => acompanharSessao(), []);
+
+  return (
+    <>
+      {tela === 'inicial' && <TelaInicial />}
+      {tela === 'login'   && <Login />}
+      {tela === 'app'     && <Painel />}
+      <CamadaModais />
+      <Toasts />
+    </>
+  );
+}
+
+function Painel() {
+  const { erro, carregado } = useEstado();
+  const rota = useRota();
+  const id = PAGINAS[rota] ? rota : 'visao-geral';
+  const { rotulo, Pagina } = PAGINAS[id];
+
+  // Página nova começa do topo.
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [id]);
+
+  let conteudo;
+  if (erro)            conteudo = <TelaDeErro erro={erro} />;
+  else if (!carregado) conteudo = <Esqueleto />;
+  else                 conteudo = <Pagina />;
+
+  return <Moldura pagina={id} rotulo={rotulo}>{conteudo}</Moldura>;
+}
+
+/** Enquanto a sessão é verificada. */
+function TelaInicial() {
+  return (
+    <div className="fixed inset-0 grid place-items-center" aria-live="polite">
+      <LogoIcone className="animate-pulsar" />
+      <span className="sr-only">Carregando…</span>
+    </div>
+  );
+}
+
+function TelaDeErro({ erro }) {
+  return (
+    <Vazio icone="alerta" titulo="Não foi possível carregar seus dados" pagina>
+      <p className={textoVazio}>{traduzirErro(erro)}</p>
+      <button className={cx(btn('primario'), 'mt-2.5')} onClick={carregarTudo}>Tentar de novo</button>
+    </Vazio>
+  );
+}
+
+/** Silhueta da página enquanto os dados chegam. */
+const bloco = 'rounded-2xl bg-linear-90 from-esqueleto from-25% via-fundo via-50% to-esqueleto to-75% bg-size-[200%_100%] animate-reluzir';
+
+function Esqueleto() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true" aria-label="Carregando">
+      <div className={cx(bloco, 'h-23 max-w-130')} />
+      <div className={cx(bloco, 'h-11')} />
+      <div className={kpis()}>
+        {[1, 2, 3, 4].map(i => <div key={i} className={cx(bloco, 'h-37.5')} />)}
+      </div>
+      <div className={grade.fluxo}>
+        <div className={cx(bloco, 'h-85')} />
+        <div className={cx(bloco, 'h-85')} />
+      </div>
+    </div>
+  );
+}

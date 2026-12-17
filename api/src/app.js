@@ -1,0 +1,111 @@
+import Fastify from 'fastify';
+import fastifyCookie from '@fastify/cookie';
+import fastifyJwt from '@fastify/jwt';
+import fastifyRateLimit from '@fastify/rate-limit';
+
+import { rotasAuth, COOKIE_SESSAO } from './rotas/auth.js';
+import { rotasMeses } from './rotas/meses.js';
+import { rotasTransacoes } from './rotas/transacoes.js';
+import { rotasLogs } from './rotas/logs.js';
+import { rotasEventos } from './rotas/eventos.js';
+import { rotasSaude } from './rotas/saude.js';
+
+/* ------------------------------------------------------------------ *
+ *  Monta a aplicação Fastify
+ *
+ *  A API não guarda estado em memória (a sessão vai num JWT assinado,
+ *  dentro de um cookie httpOnly): qualquer réplica atende qualquer
+ *  pedido, então dá para rodar quantas forem precisas atrás do Caddy.
+ * ------------------------------------------------------------------ */
+
+export async function construirApp({ config, pool, central }) {
+  const app = Fastify({
+    logger: { level: config.nivelLog },
+    // O Caddy fica na frente: confia no X-Forwarded-For vindo da rede interna.
+    trustProxy: 'loopback,uniquelocal',
+    // Encerramento rápido: não espera conexões ociosas de keep-alive.
+    forceCloseConnections: 'idle',
+  });
+
+  app.decorate('pool', pool);
+  app.decorate('central', central);
+
+  await app.register(fastifyCookie);
+  await app.register(fastifyJwt, {
+    secret: config.segredoJwt,
+    cookie: { cookieName: COOKIE_SESSAO, signed: false },
+    sign: { expiresIn: `${config.duracaoSessaoDias}d` },
+  });
+  // O limite é por réplica (fica em memória). Serve para frear tentativa
+  // de senha; para um limite global, troque o store por Redis.
+  await app.register(fastifyRateLimit, { global: false });
+
+  /** preHandler das rotas protegidas: sem sessão válida, 401. */
+  app.decorate('autenticar', async (request, reply) => {
+    try {
+      await request.jwtVerify();
+    } catch {
+      return reply.code(401).send({ erro: 'Sua sessão expirou. Entre de novo.', codigo: 'sem_sessao' });
+    }
+  });
+
+  app.setErrorHandler((erro, request, reply) => {
+    const { status, corpo } = traduzirErro(erro);
+    if (status >= 500) request.log.error({ err: erro }, 'Erro não tratado');
+    else request.log.info({ codigo: corpo.codigo, msg: erro.message }, 'Pedido recusado');
+    reply.code(status).send(corpo);
+  });
+
+  app.setNotFoundHandler((request, reply) => {
+    reply.code(404).send({ erro: 'Rota não encontrada.', codigo: 'rota_inexistente' });
+  });
+
+  // Nenhuma resposta da API pode ficar em cache: o front fica na Vercel, que
+  // repassa /api para cá, e um cache no meio poderia mostrar dados de outra conta.
+  app.addHook('onRequest', async (request, reply) => { reply.header('Cache-Control', 'no-store'); });
+
+  app.addHook('preClose', async () => { await central.encerrar(); });
+
+  await app.register(async api => {
+    await api.register(rotasSaude);
+    await api.register(rotasAuth, { config });
+    await api.register(rotasMeses);
+    await api.register(rotasTransacoes);
+    await api.register(rotasLogs);
+    await api.register(rotasEventos);
+  }, { prefix: '/api' });
+
+  return app;
+}
+
+/* ------------------------------------------------------------------ *
+ *  Erros → resposta { erro, codigo } em português
+ * ------------------------------------------------------------------ */
+
+function traduzirErro(erro) {
+  if (erro.validation) {
+    return { status: 400, corpo: { erro: 'Dados inválidos: confira os campos enviados.', codigo: 'dados_invalidos', detalhes: erro.message } };
+  }
+  if (erro.statusCode === 429) {
+    return { status: 429, corpo: { erro: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.', codigo: 'muitas_tentativas' } };
+  }
+  switch (erro.code) {
+    case '23503': // chave estrangeira: o mês/lançamento não existe ou é de outro usuário
+      return { status: 404, corpo: { erro: 'Registro relacionado não encontrado.', codigo: 'relacionado_inexistente' } };
+    case '23514': // check
+    case '23502': // not null
+    case '22P02': // texto inválido para o tipo (ex.: uuid malformado)
+    case '22003': // número fora do limite
+    case '22007': // data inválida
+    case '22008':
+      return { status: 400, corpo: { erro: 'Dados inválidos: confira os campos enviados.', codigo: 'dados_invalidos' } };
+    case 'FST_ERR_CTP_INVALID_MEDIA_TYPE':
+    case 'FST_ERR_CTP_EMPTY_JSON_BODY':
+    case 'FST_ERR_CTP_INVALID_JSON_BODY':
+      return { status: erro.statusCode || 400, corpo: { erro: 'Corpo do pedido inválido.', codigo: 'corpo_invalido' } };
+  }
+  if (erro.statusCode && erro.statusCode < 500) {
+    return { status: erro.statusCode, corpo: { erro: erro.message, codigo: erro.codigo || 'pedido_invalido' } };
+  }
+  return { status: 500, corpo: { erro: 'Erro interno no servidor. Tente de novo em instantes.', codigo: 'erro_interno' } };
+}

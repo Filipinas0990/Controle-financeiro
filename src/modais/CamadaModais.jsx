@@ -1,0 +1,48 @@
+import { useEffect } from 'react';
+import { useLoja } from '../hooks/useLoja.js';
+import { pilhaModais, fecharModal } from '../lib/modais.js';
+import { ModalTransacao } from './ModalTransacao.jsx';
+import { ModalAbatimento } from './ModalAbatimento.jsx';
+import { ModalAtividades } from './ModalAtividades.jsx';
+import { ModalMeta } from './ModalMeta.jsx';
+import { ModalLancamentos } from './ModalLancamentos.jsx';
+import { ModalConfirmar } from './ModalConfirmar.jsx';
+import { ModalAjuda } from './ModalAjuda.jsx';
+
+/* ------------------------------------------------------------------ *
+ *  Desenha as janelas abertas com abrirModal(tipo, props).
+ *  Para criar uma nova: um componente aqui na pasta e uma entrada em TIPOS.
+ * ------------------------------------------------------------------ */
+
+const TIPOS = {
+  transacao:   ModalTransacao,
+  abatimento:  ModalAbatimento,
+  atividades:  ModalAtividades,
+  meta:        ModalMeta,
+  lancamentos: ModalLancamentos,
+  confirmar:   ModalConfirmar,
+  ajuda:       ModalAjuda,
+};
+
+export function CamadaModais() {
+  const pilha = useLoja(pilhaModais);
+  const aberta = pilha.length > 0;
+
+  // Página de fundo não rola enquanto há janela aberta.
+  useEffect(() => {
+    document.body.classList.toggle('overflow-hidden', aberta);
+  }, [aberta]);
+
+  // Esc fecha a janela de cima.
+  useEffect(() => {
+    if (!aberta) return undefined;
+    const aoTeclar = (e) => { if (e.key === 'Escape') { e.preventDefault(); fecharModal(); } };
+    document.addEventListener('keydown', aoTeclar);
+    return () => document.removeEventListener('keydown', aoTeclar);
+  }, [aberta]);
+
+  return pilha.map(({ id, tipo, props }) => {
+    const Janela = TIPOS[tipo];
+    return <Janela key={id} id={id} {...props} />;
+  });
+}

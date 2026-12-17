@@ -1,0 +1,165 @@
+/* ==================================================================== *
+ *  Tailwind CSS v4: tema do Controle Financeiro
+ *
+ *  Os componentes usam só classes utilitárias (bg-superficie, text-sm,
+ *  rounded-2xl…). Aqui ficam os "tokens" de design que essas classes
+ *  leem. Mudou uma cor aqui, muda no app inteiro.
+ *
+ *  Escalas próprias, para o visual bater com o design original:
+ *  - espaçamento em passos de 4px (p-4 = 16px; aceita p-5.5 = 22px)
+ *  - tamanhos de texto relativos à raiz de 15px
+ *  - breakpoints: sm 640 · md 860 · lg 960 · xl 1100 · 2xl 1200
+ * ==================================================================== */
+
+@import "tailwindcss";
+
+/* static: gera todas as variáveis (--color-verde-600…), mesmo as que só
+   aparecem em estilos inline no JS, como as cores dos pontos de legenda. */
+@theme static {
+  /* Cores ------------------------------------------------------------ */
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+
+  --color-fundo:        #f5f7f6;
+  --color-superficie:   #ffffff;
+  --color-superficie-2: #f2f5f3;
+  --color-borda:        #e5e9e7;
+  --color-borda-forte:  #d3d9d6;
+
+  --color-texto:   #17201b;
+  --color-texto-2: #5b6761;
+  --color-texto-3: #87928c;
+
+  --color-verde-50:  #f0f8f3;
+  --color-verde-100: #e3f2ea;
+  --color-verde-600: #23815a;
+  --color-verde-700: #1f6b4c;
+  --color-verde-800: #1d4d3a;
+  --color-verde-900: #163a2c;
+  --color-menta:       #8fdcb2;   /* verde claro sobre fundo escuro */
+  --color-menta-clara: #9fe0bd;
+
+  --color-laranja-100: #fdebdf;
+  --color-laranja-600: #ec7a3c;
+  --color-laranja-700: #b85a22;
+
+  --color-amarelo-100: #fcf1d6;
+  --color-amarelo-600: #d29400;
+  --color-amarelo-700: #8f6500;
+
+  --color-azul-100: #e6eefb;
+  --color-azul-600: #3f7fe0;
+  --color-azul-700: #2f62b3;
+
+  --color-vermelho-100: #fbe6e1;
+  --color-vermelho-600: #c2412d;
+  --color-vermelho-700: #a53322;
+  --color-vermelho-claro: #ffb4a4;
+  --color-vinho: #5c2a1f;           /* card de saldo negativo */
+
+  --color-veu: #111a15;             /* fundo escurecido de modal e menu */
+  --color-esqueleto: #eceff0;
+  --color-medidor: #edf1ef;
+
+  /* Gráficos */
+  --color-g-grade:  #edf0ee;
+  --color-g-ref:    #8a958f;
+  --color-g-cruz:   #b9c2bd;
+  --color-g-trilho: #f0f3f1;
+
+  /* Tipografia ------------------------------------------------------- */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --text-*: initial;
+  --text-3xs:  0.66rem;
+  --text-2xs:  0.72rem;
+  --text-xs:   0.78rem;
+  --text-sm:   0.84rem;
+  --text-md:   0.9rem;
+  --text-base: 0.95rem;
+  --text-lg:   1rem;
+  --text-xl:   1.1rem;
+  --text-2xl:  1.65rem;
+  --text-kpi:    clamp(1.45rem, 2.1vw, 1.9rem);
+  --text-titulo: clamp(1.7rem, 2.6vw, 2.15rem);
+  --text-hero:   clamp(2rem, 3.4vw, 3rem);
+  --text-eixo:   11px;              /* textos dentro dos SVGs */
+  --text-eixo-lg: 12px;
+
+  --tracking-*: initial;
+  --tracking-tighter: -0.03em;
+  --tracking-tight:   -0.02em;
+  --tracking-snug:    -0.01em;
+  --tracking-wide:    0.04em;
+  --tracking-wider:   0.08em;
+  --tracking-widest:  0.13em;
+
+  /* Espaço, cantos e sombras ------------------------------------------ */
+  --spacing: 4px;
+
+  --radius-*: initial;
+  --radius-xs:    4px;
+  --radius-sm:    6px;
+  --radius-md:    8px;
+  --radius-chip:  9px;
+  --radius-lg:    10px;
+  --radius-icone: 11px;
+  --radius-xl:    12px;
+  --radius-2xl:   14px;
+  --radius-3xl:   18px;
+
+  --shadow-*: initial;
+  --shadow-card:  0 1px 2px rgb(23 32 27 / 0.04), 0 2px 8px rgb(23 32 27 / 0.04);
+  --shadow-hover: 0 4px 16px rgb(23 32 27 / 0.07);
+  --shadow-alta:  0 16px 40px rgb(23 32 27 / 0.14), 0 2px 6px rgb(23 32 27 / 0.06);
+  --shadow-dica:  0 10px 30px rgb(0 0 0 / 0.18);
+  --shadow-opcao: 0 1px 3px rgb(0 0 0 / 0.08), 0 0 0 1px var(--color-borda);
+  --shadow-aba:   0 1px 2px rgb(0 0 0 / 0.06), 0 0 0 1px var(--color-borda);
+
+  /* Telas (mobile first: sm: vale de 640px para cima) ---------------- */
+  --breakpoint-*: initial;
+  --breakpoint-sm:  40rem;     /*  640px */
+  --breakpoint-md:  53.75rem;  /*  860px */
+  --breakpoint-lg:  60rem;     /*  960px */
+  --breakpoint-xl:  68.75rem;  /* 1100px */
+  --breakpoint-2xl: 75rem;     /* 1200px */
+
+  /* Animações -------------------------------------------------------- */
+  --animate-pulsar:  pulsar 1.2s ease-in-out infinite;
+  --animate-surgir:  surgir 0.15s ease-out;
+  --animate-reluzir: reluzir 1.4s ease-in-out infinite;
+
+  @keyframes pulsar  { 50% { transform: scale(0.92); opacity: 0.6; } }
+  @keyframes surgir  { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes reluzir { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+}
+
+/* Telas de toque (sem mouse): mostra o que no desktop só aparece no hover. */
+@custom-variant sem-hover (@media (hover: none));
+
+@layer base {
+  html {
+    font-size: 15px;
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+  body {
+    min-height: 100vh;
+    background-color: var(--color-fundo);
+    color: var(--color-texto);
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-verde-600);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
