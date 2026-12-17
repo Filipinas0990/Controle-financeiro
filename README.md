@@ -12,7 +12,6 @@ Aplicação web para acompanhar receitas, despesas e contas a pagar, com contas 
 - **Abatimentos e histórico** de atividades de cada mês.
 - **Projeções:** ritmo de gastos do mês e estimativa dos próximos 6 meses.
 - **Relatórios:** 6 meses, 12 meses ou tudo; entradas e saídas, resultado mensal, saldo acumulado, categorias, maiores despesas e exportação em CSV.
-- **Modo demonstração:** no login, os botões Pessoal e Empresa (em "explore com dados de exemplo") abrem o app com dados fictícios. Nada é salvo.
 - Atualização em tempo real entre abas e aparelhos.
 
 ## 🛠️ Tecnologias
