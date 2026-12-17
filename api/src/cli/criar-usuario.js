@@ -34,10 +34,16 @@ async function perguntar(texto) {
   try { return (await rl.question(texto)).trim(); } finally { rl.close(); }
 }
 
+/**
+ * Lê a senha mostrando um * por caractere (dá para ver quantos foram
+ * digitados e apagar com Backspace). Setas, Home, Delete e outras teclas
+ * especiais são ignoradas: antes elas entravam escondidas na senha.
+ */
 function perguntarOculto(texto) {
   return new Promise((resolve, reject) => {
     const { stdin, stdout } = process;
     let senha = '';
+    let tecla = '';   // sequência de uma tecla especial em andamento (começa com ESC)
     stdout.write(texto);
     stdin.setRawMode(true);
     stdin.setEncoding('utf8');
@@ -45,10 +51,21 @@ function perguntarOculto(texto) {
     const parar = () => { stdin.off('data', aoDigitar); stdin.setRawMode(false); stdin.pause(); stdout.write('\n'); };
     function aoDigitar(pedaco) {
       for (const c of pedaco) {
+        if (tecla) {
+          tecla += c;
+          if (tecla.length === 2 && c !== '[' && c !== 'O') tecla = '';   // ESC sozinho: ignora e segue
+          else { if (tecla.length > 2 && /[A-Za-z~]/.test(c)) tecla = ''; continue; }
+        }
+        if (c === '\u001b') { tecla = c; continue; }
         if (c === '\r' || c === '\n') { parar(); return resolve(senha); }
         if (c === '\u0003' || c === '\u0004') { parar(); return reject(new Error('Cancelado.')); }
-        if (c === '\u007f' || c === '\b') senha = senha.slice(0, -1);
-        else senha += c;
+        if (c === '\u007f' || c === '\b') {
+          if (senha) { senha = [...senha].slice(0, -1).join(''); stdout.write('\b \b'); }
+          continue;
+        }
+        if (c < ' ') continue;   // outros caracteres de controle (Tab etc.)
+        senha += c;
+        stdout.write('*');
       }
     }
     stdin.on('data', aoDigitar);
@@ -63,6 +80,7 @@ async function lerEntradaPadrao() {
 
 async function obterSenha() {
   if (!interativo) return lerEntradaPadrao();
+  console.log('Aparece um * para cada caractere. Confira o Caps Lock; Enter para confirmar.');
   const senha = await perguntarOculto('Senha: ');
   const repetida = await perguntarOculto('Repita a senha: ');
   if (senha !== repetida) throw new Error('As senhas não conferem.');
