@@ -8,8 +8,8 @@ import { BarraInferior } from './BarraInferior.jsx';
  *  Moldura: menu lateral, topo, barra inferior e rodapé em volta da
  *  página aberta
  *
- *  O popover aberto (avisos ou conta, no topo) fica aqui para fechar
- *  ao trocar de página e ao clicar fora.
+ *  O popover aberto (avisos no topo, conta no menu lateral) fica aqui
+ *  para fechar ao trocar de página e ao clicar fora.
  *
  *  Abaixo de lg (960px) o menu lateral vira gaveta e aparece a barra
  *  inferior; o conteúdo ganha folga embaixo para não ficar atrás dela.
@@ -87,6 +87,8 @@ export function Moldura({ pagina, rotulo, children }) {
         pagina={pagina}
         aberta={menuAberto}
         recolhida={recolhida}
+        popover={popover}
+        aoAlternarPopover={alternarPopover}
         aoFecharPopover={fecharPopover}
         aoAlternarRecolher={alternarRecolher}
         aoFecharMenu={() => setMenuAberto(false)}

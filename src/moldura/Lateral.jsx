@@ -1,8 +1,10 @@
 import { useEstado } from '../hooks/useEstado.js';
 import { abrirModal } from '../lib/modais.js';
+import { sair, sairDemo } from '../lib/sessao.js';
 import { cx } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { Logo, logo } from '../componentes/Logo.jsx';
+import { Avatar, nomeDoUsuario } from './Avatar.jsx';
 
 const ITENS = [
   { id: 'visao-geral', rotulo: 'Visão geral' },
@@ -17,9 +19,11 @@ const ESPACOS = {
   empresa: { rotulo: 'Empresa', icone: 'predio',  descricao: 'Caixa, clientes e despesas do negócio', conta: 'Conta de empresa' },
 };
 
+const itemPopover = 'flex w-full items-center gap-2.5 rounded-lg bg-transparent px-3 py-2 text-left text-sm font-semibold cursor-pointer hover:bg-superficie-2 [&_svg]:size-4.5';
+
 export const itemMenu = (ativo = false, recolhida = false) => cx(
-  'group relative flex h-9.5 w-full items-center gap-3 rounded-full px-3.5 text-left text-sm no-underline cursor-pointer transition-colors duration-150 [&_svg]:size-4.5 [&_svg]:shrink-0',
-  recolhida && 'lg:mx-auto lg:size-10 lg:justify-center lg:px-0',
+  'group relative flex h-10.5 w-full items-center gap-3 rounded-full px-3.5 text-left text-sm no-underline cursor-pointer transition-colors duration-150 [&_svg]:size-5.5 [&_svg]:shrink-0',
+  recolhida && 'lg:mx-auto lg:size-11 lg:justify-center lg:px-0',
   ativo
     ? 'bg-[#ddf7e8] font-semibold text-verde-900 [&_svg]:text-verde-600'
     : 'bg-transparent font-medium text-texto-2 hover:bg-superficie-2 hover:text-texto [&_svg]:text-texto-2 hover:[&_svg]:text-texto',
@@ -27,18 +31,22 @@ export const itemMenu = (ativo = false, recolhida = false) => cx(
 
 /**
  * Menu lateral: cartão flutuante no desktop, gaveta no celular.
- * A conta (nome, ajuda, sair) fica só no avatar do topo.
+ * A conta (nome, ajuda, sair) fica aqui, no cartão do rodapé.
  */
 export function Lateral({
   pagina,
   aberta,
   recolhida = false,
+  popover,
+  aoAlternarPopover,
   aoFecharPopover,
   aoAlternarRecolher,
   aoFecharMenu,
 }) {
   const estado = useEstado();
   const espaco = ESPACOS[estado.contexto] ?? ESPACOS.pessoal;
+  const nome = estado.demo ? 'Visitante' : nomeDoUsuario(estado.usuario);
+  const subtitulo = estado.demo ? 'Modo demonstração' : (estado.usuario?.email || espaco.conta);
 
   return (
     <aside
@@ -72,7 +80,7 @@ export function Lateral({
           onClick={aoAlternarRecolher}
           title={recolhida ? 'Expandir menu' : 'Recolher menu'}
           aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}
-          className="hidden size-7.5 shrink-0 place-items-center rounded-full border border-borda/90 bg-superficie text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:inline-grid [&_svg]:size-4"
+          className="hidden size-8.5 shrink-0 place-items-center rounded-full border border-borda/90 bg-superficie text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:inline-grid [&_svg]:size-4.5"
         >
           <Icone nome={recolhida ? 'expandir' : 'recolher'} />
         </button>
@@ -81,7 +89,7 @@ export function Lateral({
           type="button"
           onClick={aoFecharMenu}
           aria-label="Fechar menu"
-          className="inline-grid size-8 shrink-0 place-items-center rounded-full border border-borda/80 text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:hidden [&_svg]:size-4"
+          className="inline-grid size-8.5 shrink-0 place-items-center rounded-full border border-borda/80 text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:hidden [&_svg]:size-4.5"
         >
           <Icone nome="fechar" />
         </button>
@@ -125,24 +133,85 @@ export function Lateral({
             );
           })}
         </nav>
+
+        <div className={cx('my-3 border-t border-borda/60', recolhida ? 'mx-2 lg:mx-1.5' : 'mx-2')} />
+
+        <button
+          type="button"
+          className={itemMenu(false, recolhida)}
+          title={recolhida ? 'Ajuda e orientações' : undefined}
+          onClick={() => { aoFecharPopover(); aoFecharMenu?.(); abrirModal('ajuda'); }}
+        >
+          <span className="inline-flex"><Icone nome="ajuda" /></span>
+          <span className={cx('truncate', recolhida && 'lg:hidden')}>Ajuda e orientações</span>
+        </button>
       </div>
 
-      {/* Rodapé fixo da sidebar: selo do espaço + botão principal */}
+      {/* Rodapé fixo da sidebar: pílula do perfil + selo do espaço + botão principal */}
       <div
         className={cx(
           'mt-auto shrink-0 border-t border-borda/60 px-3 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]',
           recolhida && 'lg:px-2 lg:pb-3',
         )}
       >
+        <div className="relative">
+          {popover === 'usuario' && (
+            <div
+              role="menu"
+              data-popover
+              className="absolute bottom-full left-0 z-60 mb-2 w-60 animate-surgir rounded-2xl border border-borda bg-superficie p-1.5 shadow-alta"
+            >
+              <div className="mb-1 flex flex-col gap-0.5 border-b border-borda px-3 pt-2 pb-2.5">
+                <strong className="truncate text-sm">{nome}</strong>
+                <span className="truncate text-xs text-texto-2">{subtitulo}</span>
+              </div>
+              <button
+                type="button"
+                className={cx(itemPopover, '[&_svg]:text-texto-2')}
+                onClick={() => { aoFecharPopover(); aoFecharMenu?.(); abrirModal('ajuda'); }}
+              >
+                <Icone nome="ajuda" />Ajuda e orientações
+              </button>
+              <button
+                type="button"
+                className={cx(itemPopover, 'text-vermelho-600')}
+                onClick={() => { aoFecharPopover(); if (estado.demo) sairDemo(); else sair(); }}
+              >
+                <Icone nome="sair" />{estado.demo ? 'Entrar com minha conta' : 'Sair da conta'}
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={cx(
+              'flex w-full items-center gap-2.5 rounded-full bg-[#f1f3f2] p-1.5 pr-3.5 text-left cursor-pointer transition-colors duration-150 hover:bg-[#e7eae8]',
+              recolhida && 'lg:mx-auto lg:size-11 lg:justify-center lg:p-0',
+            )}
+            data-popover
+            aria-haspopup="menu"
+            aria-expanded={popover === 'usuario'}
+            aria-label="Menu da conta"
+            title={recolhida ? `${nome} · ${subtitulo}` : undefined}
+            onClick={() => aoAlternarPopover('usuario')}
+          >
+            <Avatar tamanho="sm" destaque />
+            <span className={cx('flex min-w-0 flex-1 flex-col', recolhida && 'lg:hidden')}>
+              <strong className="truncate text-sm font-bold leading-tight text-texto">{nome}</strong>
+              <small className="mt-0.5 truncate text-[11px] leading-tight text-texto-2">{subtitulo}</small>
+            </span>
+          </button>
+        </div>
+
         {/* Selo suave do espaço (Pessoal / Empresa) */}
         <div
           className={cx(
-            'flex h-8.5 w-full items-center justify-center gap-1.5 rounded-lg bg-[#ddf7e8] px-3 text-xs font-semibold text-verde-800',
-            recolhida && 'lg:mx-auto lg:size-9 lg:px-0',
+            'mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#ddf7e8] px-3 text-xs font-semibold text-verde-800',
+            recolhida && 'lg:mx-auto lg:size-10 lg:px-0',
           )}
           title={`Espaço ${espaco.rotulo} — ${espaco.descricao}`}
         >
-          <span className="inline-flex text-verde-600 [&_svg]:size-3.75"><Icone nome={espaco.icone} /></span>
+          <span className="inline-flex text-verde-600 [&_svg]:size-4.5"><Icone nome={espaco.icone} /></span>
           <span className={cx('truncate', recolhida && 'lg:hidden')}>Espaço {espaco.rotulo}</span>
         </div>
 
@@ -157,8 +226,8 @@ export function Lateral({
           title={recolhida ? 'Nova transação' : undefined}
           aria-label="Nova transação"
           className={cx(
-            'mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-verde-600 px-3 text-sm font-bold text-white shadow-xs cursor-pointer transition-colors duration-150 hover:bg-verde-700 active:translate-y-px [&_svg]:size-4 [&_svg]:stroke-[2.3]',
-            recolhida && 'lg:mx-auto lg:size-10 lg:px-0',
+            'mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-verde-600 px-3 text-sm font-bold text-white shadow-xs cursor-pointer transition-colors duration-150 hover:bg-verde-700 active:translate-y-px [&_svg]:size-4.5 [&_svg]:stroke-[2.3]',
+            recolhida && 'lg:mx-auto lg:size-10.5 lg:px-0',
           )}
         >
           <Icone nome="mais" />

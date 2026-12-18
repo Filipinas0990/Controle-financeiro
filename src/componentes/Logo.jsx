@@ -7,7 +7,7 @@ export function LogoIcone({ claro = false, compacto = false, className = '' }) {
     <span className={cx(
       'inline-flex shrink-0 items-center justify-center text-white',
       compacto
-        ? 'size-8.5 rounded-full bg-linear-135 from-verde-600 to-verde-700 shadow-[0_2px_8px_rgb(35_129_90/0.28)] [&_svg]:size-4.25 [&_svg]:stroke-[2.3]'
+        ? 'size-9.5 rounded-full bg-linear-135 from-verde-600 to-verde-700 shadow-[0_2px_8px_rgb(35_129_90/0.28)] [&_svg]:size-5 [&_svg]:stroke-[2.3]'
         : cx('size-10.5 rounded-xl [&_svg]:size-5.5 [&_svg]:stroke-[2.2]', claro ? 'bg-white/14' : 'bg-verde-700'),
       className,
     )}>

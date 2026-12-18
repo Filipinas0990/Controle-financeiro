@@ -4,11 +4,8 @@ import { pendentes, valorEfetivo } from '../lib/calculos.js';
 import { fmt, plural } from '../lib/formato.js';
 import { prazo, hojeIso, diasEntre } from '../lib/datas.js';
 import { alternarStatus, navegar, rolarAte } from '../lib/acoes.js';
-import { abrirModal } from '../lib/modais.js';
-import { sair, sairDemo } from '../lib/sessao.js';
 import { cx, iconeBtn } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
-import { Avatar } from './Avatar.jsx';
 
 /** Contas a pagar vencidas ou que vencem nos próximos `dias`. */
 function contasProximas(dias) {
@@ -16,7 +13,7 @@ function contasProximas(dias) {
   return pendentes().filter(t => t.tipo === 'saida' && diasEntre(hoje, t.dataEf) <= dias);
 }
 
-/** Topo: migalhas, sino de avisos e menu do usuário. */
+/** Topo: migalhas e sino de avisos. O menu da conta fica no menu lateral. */
 export function Topo({ rotulo, popover, aoAlternarPopover, aoFecharPopover, aoAbrirMenu }) {
   const estado = useEstado();
   const urgentes = estado.carregado ? contasProximas(3).length : 0;
@@ -37,12 +34,9 @@ export function Topo({ rotulo, popover, aoAlternarPopover, aoFecharPopover, aoAb
           <span><Icone nome="sino" /></span>
           {urgentes > 0 && <i className="absolute top-2 right-2.25 size-2 rounded-full bg-laranja-600 shadow-[0_0_0_2px_#fff]" />}
         </button>
-        <Avatar data-popover aria-haspopup="menu" aria-expanded={popover === 'usuario'} aria-label="Sua conta"
-                onClick={() => aoAlternarPopover('usuario')} />
       </div>
 
-      {popover === 'avisos'  && <PopoverAvisos aoFechar={aoFecharPopover} />}
-      {popover === 'usuario' && <PopoverUsuario aoFechar={aoFecharPopover} />}
+      {popover === 'avisos' && <PopoverAvisos aoFechar={aoFecharPopover} />}
     </header>
   );
 }
@@ -113,24 +107,6 @@ function PopoverAvisos({ aoFechar }) {
         onClick={() => { aoFechar(); navegar('projecoes'); rolarAte('pendentes'); }}
       >
         Ver todas as pendentes<Icone nome="seta-dir" />
-      </button>
-    </Popover>
-  );
-}
-
-function PopoverUsuario({ aoFechar }) {
-  const { demo, usuario } = useEstado();
-  return (
-    <Popover largura="sm:w-67.5" papel="menu">
-      <TopoPopover
-        titulo={demo ? 'Modo demonstração' : (usuario?.nome || '')}
-        sub={demo ? 'Nada aqui é salvo' : (usuario?.email || '')}
-      />
-      <button className={cx(itemPopover, '[&_svg]:text-texto-2')} onClick={() => { aoFechar(); abrirModal('ajuda'); }}>
-        <Icone nome="ajuda" />Ajuda e orientações
-      </button>
-      <button className={cx(itemPopover, 'text-vermelho-600')} onClick={() => { aoFechar(); if (demo) sairDemo(); else sair(); }}>
-        <Icone nome="sair" />{demo ? 'Entrar com minha conta' : 'Sair da conta'}
       </button>
     </Popover>
   );
