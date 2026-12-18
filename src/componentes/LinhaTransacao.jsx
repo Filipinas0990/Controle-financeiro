@@ -31,7 +31,7 @@ export function LinhaTransacao({ t, acoes = true }) {
     <li className="group flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-borda px-2 py-3 last:border-b-0 sm:flex-nowrap">
       <span
         className="grid size-9.5 shrink-0 place-items-center rounded-icone bg-[color-mix(in_srgb,var(--cor)_14%,white)] text-[color-mix(in_srgb,var(--cor)_78%,black)] [&_svg]:size-4.25"
-        style={{ '--cor': info.cor }}
+        style={{ '--cor': entrada ? 'var(--color-verde-600)' : 'var(--color-vermelho-600)' }}
       >
         <Icone nome={entrada ? 'seta-entrada' : 'seta-saida'} />
       </span>
@@ -83,7 +83,7 @@ export function LinhaTransacao({ t, acoes = true }) {
         )}
         <span className={cx(
           'whitespace-nowrap text-md font-bold tabular-nums',
-          pendente ? 'text-texto-2' : entrada && 'text-marca-700',
+          entrada ? (pendente ? 'text-verde-600/75' : 'text-verde-700') : (pendente ? 'text-vermelho-600/75' : 'text-vermelho-600'),
         )}>
           {entrada ? '+' : '−'} {fmt(valor)}
         </span>

@@ -41,6 +41,11 @@
   --color-celeste:       #93c5fd;   /* azul claro sobre fundo escuro */
   --color-celeste-clara: #bfdbfe;
 
+  /* Verde só para entrada (receita) nas transações; a marca é azul. */
+  --color-verde-100: #e3f6ea;
+  --color-verde-600: #1f9d55;
+  --color-verde-700: #16803f;
+
   --color-violeta-100: #efeafd;     /* compromissos da agenda */
   --color-violeta-600: #7a5ce6;
   --color-violeta-700: #5b3fc4;
