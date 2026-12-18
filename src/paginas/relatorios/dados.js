@@ -1,58 +1,59 @@
-import { estado } from '../../lib/estado.js';
-import { doContexto, valorEfetivo, metaDoMes } from '../../lib/calculos.js';
-import { pct, semAcento } from '../../lib/formato.js';
-import { rotuloMes, mesCurto, anoDe, chaveHoje } from '../../lib/datas.js';
+import { doContexto, valorEfetivo } from '../../lib/calculos.js';
+import { infoCategoria } from '../../lib/categorias.js';
+import { indiceDoIntervalo } from './periodo.js';
 
 /* ------------------------------------------------------------------ *
- *  Dados: meses do calendário com o que foi pago/recebido
+ *  Dados dos relatórios
  * ------------------------------------------------------------------ */
 
-export function todosOsMeses() {
+/** Lançamentos do período; sem `naoPagas`, só o que já foi pago/recebido. */
+export function lancamentosDoPeriodo(p, naoPagas) {
+  return doContexto().filter(t => t.dataEf >= p.de && t.dataEf <= p.ate && (naoPagas || t.status === 'pago'));
+}
+
+/**
+ * Total por categoria, da maior para a menor: [{ id, rotulo, cor, icone, valor, valores }].
+ * Com `faixas`, `valores` traz o total de cada intervalo.
+ */
+export function porCategoria(lista, tipo, contexto, faixas = null) {
   const mapa = new Map();
-  doContexto().filter(t => t.status === 'pago').forEach(t => {
-    let m = mapa.get(t.chave);
-    if (!m) mapa.set(t.chave, m = { chave: t.chave, entradas: 0, saidas: 0, transacoes: [] });
-    if (t.tipo === 'entrada') m.entradas += valorEfetivo(t); else m.saidas += valorEfetivo(t);
-    m.transacoes.push(t);
+  lista.filter(t => t.tipo === tipo).forEach(t => {
+    const id = t.categoria || '';
+    let c = mapa.get(id);
+    if (!c) {
+      const info = infoCategoria(id, contexto, tipo);
+      mapa.set(id, c = { id, rotulo: info.rotulo, cor: info.cor, icone: info.icone, valor: 0, valores: faixas ? faixas.map(() => 0) : null });
+    }
+    const v = valorEfetivo(t);
+    c.valor += v;
+    if (faixas) c.valores[indiceDoIntervalo(faixas, t.dataEf)] += v;
   });
-  if (!mapa.size) return [];
-
-  // Eixo de tempo honesto: meses sem movimento aparecem zerados, não somem.
-  const chaves = [...mapa.keys()];
-  const meses = [];
-  for (let c = Math.min(...chaves); c <= Math.max(chaveHoje(), ...chaves); c++) {
-    const m = mapa.get(c) || { chave: c, entradas: 0, saidas: 0, transacoes: [] };
-    meses.push({ ...m, saldo: m.entradas - m.saidas, nome: rotuloMes(m.chave), metaRenda: metaDoMes(c) });
-  }
-  return meses;
+  return [...mapa.values()].sort((a, b) => b.valor - a.valor);
 }
 
-/** Período escolhido (6, 12 ou todos os meses) e o período anterior de mesmo tamanho. */
-export function recortar(meses) {
-  const periodo = estado.periodoRel;
-  if (!periodo) return { atual: meses, anterior: [] };
-  return { atual: meses.slice(-periodo), anterior: meses.slice(-2 * periodo, -periodo) };
+/**
+ * Entradas, saídas, resultado e saldo de cada intervalo. O saldo soma os
+ * resultados desde o início do período. `acumulado` soma também entradas e saídas.
+ */
+export function fluxoPorIntervalo(lista, faixas, acumulado = false) {
+  const linhas = faixas.map(f => ({ ...f, entradas: 0, saidas: 0 }));
+  lista.forEach(t => {
+    const l = linhas[indiceDoIntervalo(faixas, t.dataEf)];
+    if (t.tipo === 'entrada') l.entradas += valorEfetivo(t); else l.saidas += valorEfetivo(t);
+  });
+  let e = 0, s = 0, saldo = 0;
+  return linhas.map(l => {
+    if (acumulado) { e += l.entradas; s += l.saidas; l.entradas = e; l.saidas = s; }
+    l.resultado = l.entradas - l.saidas;
+    saldo = acumulado ? l.resultado : saldo + l.resultado;
+    l.saldo = saldo;
+    return l;
+  });
 }
 
-export function agregar(meses) {
-  const entradas = meses.reduce((a, m) => a + m.entradas, 0);
-  const saidas   = meses.reduce((a, m) => a + m.saidas, 0);
-  const comMovimento = meses.filter(m => m.entradas || m.saidas).length;
-  return {
-    entradas, saidas, saldo: entradas - saidas, qtdMeses: comMovimento,
-    positivos:     meses.filter(m => m.saldo > 0).length,
-    negativos:     meses.filter(m => m.saldo < 0).length,
-    mediaEntradas: comMovimento ? entradas / comMovimento : 0,
-    mediaSaidas:   comMovimento ? saidas / comMovimento : 0,
-    taxaPoupanca:  pct(entradas - saidas, entradas),
-    comprometido:  pct(saidas, entradas),
-  };
-}
-
-export const rotuloCurto = (c, i, lista) => {
-  const virada = i === 0 || anoDe(c) !== anoDe(lista[i - 1].chave);
-  return virada ? `${mesCurto(c)}/${String(anoDe(c)).slice(2)}` : mesCurto(c);
-};
-
-/** Agrupa despesas pela descrição, sem diferenciar maiúsculas e acentos. */
-export const chaveDescricao = d => semAcento(String(d || 'Sem descrição').trim().toLowerCase());
+/* "1.111,11" (sem R$, como nas tabelas) e "100,00%" */
+const DUAS_CASAS = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+const limpar = v => Math.round(v * 100) / 100 || 0;   // || 0 tira o "-0,00"
+export const num = v => limpar(v).toLocaleString('pt-BR', DUAS_CASAS);
+export const porcento = (v, total) => `${(total ? (v / total) * 100 : 0).toLocaleString('pt-BR', DUAS_CASAS)}%`;
+export const reais = v => `R$ ${num(v)}`;

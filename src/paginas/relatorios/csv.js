@@ -1,21 +1,17 @@
 import { estado } from '../../lib/estado.js';
-import { doContexto, valorEfetivo } from '../../lib/calculos.js';
+import { valorEfetivo } from '../../lib/calculos.js';
 import { infoCategoria } from '../../lib/categorias.js';
 import { plural } from '../../lib/formato.js';
 import { rotuloMes, chaveDoIso } from '../../lib/datas.js';
 import { toast } from '../../lib/toasts.js';
-import { recortar, todosOsMeses } from './dados.js';
+import { lancamentosDoPeriodo } from './dados.js';
 
 /* ------------------------------------------------------------------ *
  *  CSV — separador ";" e vírgula decimal: o Excel em português abre direto
  * ------------------------------------------------------------------ */
 
-export function exportarCsv() {
-  const { atual } = recortar(todosOsMeses());
-  if (!atual.length) { toast('Não há lançamentos no período para exportar.', 'erro'); return; }
-  const de = atual[0].chave, ate = atual[atual.length - 1].chave;
-  const lancamentos = doContexto().filter(t => t.chave >= de && t.chave <= ate)
-    .sort((a, b) => a.dataEf.localeCompare(b.dataEf));
+export function exportarCsv(p, naoPagas) {
+  const lancamentos = lancamentosDoPeriodo(p, naoPagas).sort((a, b) => a.dataEf.localeCompare(b.dataEf));
   if (!lancamentos.length) { toast('Não há lançamentos no período para exportar.', 'erro'); return; }
 
   const campo = v => { const t = String(v ?? ''); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -33,11 +29,11 @@ export function exportarCsv() {
     numero(valorEfetivo(t)),
   ]));
 
-  const csv  = '﻿' + linhas.map(l => l.map(campo).join(';')).join('\r\n');
+  const csv  = '\uFEFF' + linhas.map(l => l.map(campo).join(';')).join('\r\n');
   const url  = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   const link = Object.assign(document.createElement('a'), {
     href: url,
-    download: `controle-financeiro-${estado.contexto}-${estado.periodoRel ? `ultimos-${estado.periodoRel}-meses` : 'tudo'}.csv`,
+    download: `controle-financeiro-${estado.contexto}-${p.de}-a-${p.ate}.csv`,
   });
   document.body.appendChild(link);
   link.click();

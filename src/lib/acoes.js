@@ -67,16 +67,6 @@ export function mudarModoFluxo(modo) {
   avisarMudanca();
 }
 
-export function mudarPeriodoRelatorio(meses) {
-  estado.periodoRel = meses;
-  avisarMudanca();
-}
-
-export function alternarTabela(id) {
-  estado.tabelasAbertas = { ...estado.tabelasAbertas, [id]: !estado.tabelasAbertas[id] };
-  avisarMudanca();
-}
-
 /* ---------- Limite de gastos ---------- */
 
 export function alternarPrevistosLimites() {

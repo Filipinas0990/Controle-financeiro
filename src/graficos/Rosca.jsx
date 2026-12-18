@@ -34,12 +34,14 @@ export function Rosca({ fatias, tamanho = 188, espessura = 26, centro, rotuloAri
   });
 
   return (
-    <div ref={ref} className="relative mx-auto" style={{ width: tamanho, height: tamanho }}>
-      <svg className="block" viewBox={`0 0 ${tamanho} ${tamanho}`} width={tamanho} height={tamanho} role="img" aria-label={rotuloAria}>{arcos}</svg>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-2xs text-texto-2">{centro.rotulo}</span>
-        <strong className="mt-0.5 text-xl font-extrabold tracking-tight tabular-nums">{centro.valor}</strong>
-      </div>
+    <div ref={ref} className="relative mx-auto aspect-square max-w-full" style={{ width: tamanho }}>
+      <svg className="block size-full" viewBox={`0 0 ${tamanho} ${tamanho}`} role="img" aria-label={rotuloAria}>{arcos}</svg>
+      {centro && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-2xs text-texto-2">{centro.rotulo}</span>
+          <strong className="mt-0.5 text-xl font-extrabold tracking-tight tabular-nums">{centro.valor}</strong>
+        </div>
+      )}
       <Dica dica={dica} />
     </div>
   );

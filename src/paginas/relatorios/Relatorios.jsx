@@ -1,77 +1,54 @@
 import { useEstado } from '../../hooks/useEstado.js';
-import { mudarPeriodoRelatorio } from '../../lib/acoes.js';
-import { btn, card, cx, grade } from '../../estilos/classes.js';
-import { Icone } from '../../componentes/Icone.jsx';
-import { Filtro } from '../../componentes/Filtro.jsx';
-import { CabecalhoPagina } from '../../componentes/CabecalhoPagina.jsx';
-import { BarraContexto } from '../../componentes/BarraContexto.jsx';
-import { EstadoVazio } from '../../componentes/EstadoVazio.jsx';
-import { todosOsMeses, recortar, agregar } from './dados.js';
-import { exportarCsv } from './csv.js';
-import { Resumo } from './Resumo.jsx';
-import { Regra } from './Regra.jsx';
-import { EntradasSaidas } from './EntradasSaidas.jsx';
-import { Resultado } from './Resultado.jsx';
-import { SaldoAcumulado } from './SaldoAcumulado.jsx';
-import { DespesasPorCategoria } from './DespesasPorCategoria.jsx';
-import { MaioresDespesas } from './MaioresDespesas.jsx';
+import { cx } from '../../estilos/classes.js';
+import { rel, mudarRel, periodoAtual } from './periodo.js';
+import { lancamentosDoPeriodo } from './dados.js';
+import { SeletorPeriodo } from './SeletorPeriodo.jsx';
+import { AbaCategorias } from './AbaCategorias.jsx';
+import { AbaFluxo } from './AbaFluxo.jsx';
 
-const PERIODOS = [[6, '6 meses'], [12, '12 meses'], [0, 'Tudo']];
+/* ------------------------------------------------------------------ *
+ *  Relatórios
+ *
+ *  Um cartão só: título, período no meio e as abas Categorias (rosca ou
+ *  linhas) e Entradas x Saídas (colunas + saldo).
+ * ------------------------------------------------------------------ */
+
+const ABAS = [['categorias', 'Categorias'], ['fluxo', 'Entradas x Saídas']];
 
 export function Relatorios() {
-  const { periodoRel } = useEstado();
-  const todos = todosOsMeses();
-  const { atual, anterior } = recortar(todos);
-
-  const periodos = (
-    <div className="flex flex-wrap items-center gap-1.5 py-2" role="group" aria-label="Período">
-      {PERIODOS.map(([v, rotulo]) => (
-        <Filtro key={v} ativo={periodoRel === v} rotulo={rotulo} onClick={() => mudarPeriodoRelatorio(v)} />
-      ))}
-      <button className={cx(btn('secundario', { tamanho: 'sm' }), 'ml-1.5')} onClick={exportarCsv}><Icone nome="download" />Exportar CSV</button>
-    </div>
-  );
-
-  const topo = (
-    <>
-      <CabecalhoPagina eyebrow="Relatórios" titulo="Sua história financeira." sub="Compare meses, veja tendências e exporte seus dados." acao={false} />
-      <BarraContexto direita={periodos} />
-    </>
-  );
-
-  if (!todos.length) {
-    return (
-      <>
-        {topo}
-        <section className={card()}>
-          <EstadoVazio
-            titulo="Ainda não há o que comparar"
-            texto="Os relatórios usam receitas e despesas pagas. Lance algumas e volte aqui."
-            botao="Nova transação"
-          />
-        </section>
-      </>
-    );
-  }
-
-  const a = agregar(atual);
-  const ant = anterior.some(m => m.entradas || m.saidas) ? agregar(anterior) : null;
+  const { contexto } = useEstado();
+  const p = periodoAtual();
+  const lista = lancamentosDoPeriodo(p, rel.naoPagas);
 
   return (
-    <>
-      {topo}
-      <Resumo a={a} ant={ant} />
-      <Regra meses={atual} />
-      <div className={grade.metade}>
-        <EntradasSaidas meses={atual} />
-        <Resultado meses={atual} />
+    <section className="flex flex-col rounded-3xl border border-borda/80 bg-superficie shadow-card [print-color-adjust:exact] print:border-0 print:shadow-none">
+      <header className="grid grid-cols-1 items-center gap-3 border-b border-borda px-4 py-4 sm:grid-cols-[1fr_auto_1fr] sm:px-7 sm:py-5">
+        <h1 className="text-xl font-bold max-sm:text-center">Relatórios</h1>
+        <SeletorPeriodo />
+      </header>
+
+      <nav className="flex gap-7 border-b border-borda px-4 sm:gap-10 sm:px-10 print:hidden" role="tablist" aria-label="Relatórios">
+        {ABAS.map(([v, rotulo]) => {
+          const ativa = rel.aba === v;
+          return (
+            <button
+              key={v} role="tab" aria-selected={ativa} onClick={() => mudarRel({ aba: v })}
+              className={cx(
+                '-mb-px whitespace-nowrap border-b-2 bg-transparent py-3.5 text-md cursor-pointer',
+                ativa ? 'border-verde-600 font-medium text-verde-600' : 'border-transparent text-texto-2 hover:text-texto',
+              )}
+            >
+              {rotulo}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="px-4 pt-7 pb-6 sm:px-10 sm:pt-9" role="tabpanel">
+        {rel.aba === 'fluxo'
+          ? <AbaFluxo p={p} lista={lista} />
+          : <AbaCategorias p={p} lista={lista} contexto={contexto} />}
       </div>
-      <SaldoAcumulado meses={atual} />
-      <div className={grade.metade}>
-        <DespesasPorCategoria meses={atual} />
-        <MaioresDespesas meses={atual} />
-      </div>
-      <p className="text-center text-xs text-texto-3">by Laura — tentando não falir desde 2024 💅</p>
-    </>
+    </section>
   );
 }
