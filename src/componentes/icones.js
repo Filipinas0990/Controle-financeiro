@@ -33,6 +33,8 @@ export const ICONES = {
   busca:         '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   fechar:        '<path d="M18 6 6 18M6 6l12 12"/>',
   menu:          '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  recolher:      '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
+  expandir:      '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>',
   sair:          '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
   ajustes:       '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   repetir:       '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',

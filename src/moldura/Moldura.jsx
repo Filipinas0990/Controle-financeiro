@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { cx } from '../estilos/classes.js';
 import { Lateral } from './Lateral.jsx';
 import { Topo } from './Topo.jsx';
 import { BarraInferior } from './BarraInferior.jsx';
@@ -15,13 +16,24 @@ import { BarraInferior } from './BarraInferior.jsx';
  * ------------------------------------------------------------------ */
 
 const TELA_LG = '(min-width: 60rem)';
+const CHAVE_RECOLHIDA = 'cf_sidebar_recolhida';
+
+function lerRecolhida() {
+  try { return localStorage.getItem(CHAVE_RECOLHIDA) === '1'; } catch { return false; }
+}
 
 export function Moldura({ pagina, rotulo, children }) {
   const [menuAberto, setMenuAberto] = useState(false);   // menu lateral no celular
-  const [popover, setPopover] = useState(null);          // 'avisos' | 'usuario' | null
+  const [popover, setPopover] = useState(null);          // 'avisos' | 'usuario' | 'usuario-lateral' | null
+  const [recolhida, setRecolhida] = useState(lerRecolhida);
 
   const alternarPopover = qual => setPopover(atual => (atual === qual ? null : qual));
   const fecharPopover = () => setPopover(null);
+  const alternarRecolher = () => setRecolhida((atual) => {
+    const prox = !atual;
+    try { localStorage.setItem(CHAVE_RECOLHIDA, prox ? '1' : '0'); } catch {}
+    return prox;
+  });
 
   // Trocar de página fecha o menu e os popovers.
   useEffect(() => { setMenuAberto(false); setPopover(null); }, [pagina]);
@@ -65,13 +77,21 @@ export function Moldura({ pagina, rotulo, children }) {
   }, [menuAberto]);
 
   return (
-    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div
+      className={cx(
+        'grid min-h-dvh grid-cols-1 lg:transition-[grid-template-columns] lg:duration-200 lg:ease-out',
+        recolhida ? 'lg:grid-cols-[76px_minmax(0,1fr)]' : 'lg:grid-cols-[260px_minmax(0,1fr)]',
+      )}
+    >
       <Lateral
         pagina={pagina}
         aberta={menuAberto}
+        recolhida={recolhida}
         popover={popover}
         aoAlternarPopover={alternarPopover}
         aoFecharPopover={fecharPopover}
+        aoAlternarRecolher={alternarRecolher}
+        aoFecharMenu={() => setMenuAberto(false)}
       />
       {menuAberto && <div className="fixed inset-0 z-80 bg-veu/40 lg:hidden" onClick={() => setMenuAberto(false)} />}
 
