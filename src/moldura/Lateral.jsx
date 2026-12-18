@@ -19,10 +19,10 @@ const ESPACOS = {
   empresa: { rotulo: 'Empresa', icone: 'predio',  descricao: 'Caixa, clientes e despesas do negócio', conta: 'Conta de empresa' },
 };
 
-const itemPopover = 'flex w-full items-center gap-2.5 rounded-lg bg-transparent px-3 py-2 text-left text-sm font-semibold cursor-pointer hover:bg-superficie-2 [&_svg]:size-4.5';
+const itemPopover = 'flex w-full items-center gap-2.5 rounded-lg bg-transparent px-3 py-2 text-left text-sm font-semibold cursor-pointer hover:bg-superficie-2 [&_svg]:size-5';
 
 export const itemMenu = (ativo = false, recolhida = false) => cx(
-  'group relative flex h-10.5 w-full items-center gap-3 rounded-full px-3.5 text-left text-sm no-underline cursor-pointer transition-colors duration-150 [&_svg]:size-5.5 [&_svg]:shrink-0',
+  'group relative flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-left text-sm no-underline cursor-pointer transition-colors duration-150 [&_svg]:size-6 [&_svg]:shrink-0',
   recolhida && 'lg:mx-auto lg:size-11 lg:justify-center lg:px-0',
   ativo
     ? 'bg-[#ddf7e8] font-semibold text-verde-900 [&_svg]:text-verde-600'
@@ -80,7 +80,7 @@ export function Lateral({
           onClick={aoAlternarRecolher}
           title={recolhida ? 'Expandir menu' : 'Recolher menu'}
           aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}
-          className="hidden size-8.5 shrink-0 place-items-center rounded-full border border-borda/90 bg-superficie text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:inline-grid [&_svg]:size-4.5"
+          className="hidden size-9 shrink-0 place-items-center rounded-full border border-borda/90 bg-superficie text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:inline-grid [&_svg]:size-5"
         >
           <Icone nome={recolhida ? 'expandir' : 'recolher'} />
         </button>
@@ -89,7 +89,7 @@ export function Lateral({
           type="button"
           onClick={aoFecharMenu}
           aria-label="Fechar menu"
-          className="inline-grid size-8.5 shrink-0 place-items-center rounded-full border border-borda/80 text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:hidden [&_svg]:size-4.5"
+          className="inline-grid size-9 shrink-0 place-items-center rounded-full border border-borda/80 text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:hidden [&_svg]:size-5"
         >
           <Icone nome="fechar" />
         </button>
@@ -211,7 +211,7 @@ export function Lateral({
           )}
           title={`Espaço ${espaco.rotulo} — ${espaco.descricao}`}
         >
-          <span className="inline-flex text-verde-600 [&_svg]:size-4.5"><Icone nome={espaco.icone} /></span>
+          <span className="inline-flex text-verde-600 [&_svg]:size-5"><Icone nome={espaco.icone} /></span>
           <span className={cx('truncate', recolhida && 'lg:hidden')}>Espaço {espaco.rotulo}</span>
         </div>
 
@@ -226,7 +226,7 @@ export function Lateral({
           title={recolhida ? 'Nova transação' : undefined}
           aria-label="Nova transação"
           className={cx(
-            'mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-verde-600 px-3 text-sm font-bold text-white shadow-xs cursor-pointer transition-colors duration-150 hover:bg-verde-700 active:translate-y-px [&_svg]:size-4.5 [&_svg]:stroke-[2.3]',
+            'mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-verde-600 px-3 text-sm font-bold text-white shadow-xs cursor-pointer transition-colors duration-150 hover:bg-verde-700 active:translate-y-px [&_svg]:size-5 [&_svg]:stroke-[2.3]',
             recolhida && 'lg:mx-auto lg:size-10.5 lg:px-0',
           )}
         >
