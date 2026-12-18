@@ -10,25 +10,52 @@ import { traduzirErro } from '../lib/erros.js';
 import { fecharModal } from '../lib/modais.js';
 import { toast } from '../lib/toasts.js';
 import {
-  btn, campo, campoInput, campoMoeda, campoMoedaPrefixo, campoRotulo, campos2, erro as classeErro,
+  campo, campoMoeda, campoMoedaPrefixo, campoRotulo, campos2, cx, erro as classeErro,
 } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
-import { Seletor } from '../componentes/Seletor.jsx';
 import { Alternador, OpcaoAlternador } from '../componentes/Alternador.jsx';
 import { Modal } from './Modal.jsx';
 
 /* ------------------------------------------------------------------ *
- *  Janela: nova / editar transação
+ *  Janela: nova / editar transação (visual clean)
  * ------------------------------------------------------------------ */
 
 const nomeEspaco = ctx => (ctx === 'empresa' ? 'Minha empresa' : 'Minha vida financeira');
 const statusPelaData = data => (data > hojeIso() ? 'pendente' : 'pago');
+
+const INPUT_CLEAN = 'block h-11 w-full rounded-xl border border-borda bg-superficie text-base transition-[border-color,box-shadow] duration-150 placeholder:text-texto-3 hover:border-borda-forte sem-hover:text-[16px] focus:outline-none focus:border-verde-600 focus:ring-3 focus:ring-verde-600/15';
+
+const CIRCULO_BASE = 'grid size-11 place-items-center rounded-full border transition-all duration-150 cursor-pointer [&_svg]:size-5';
 
 /** Dia de hoje no mês aberto (ou o último dia, se o mês for mais curto). */
 function dataPadrao(chave) {
   const hoje = new Date();
   if (chave === chaveDe(hoje)) return isoLocal(hoje);
   return isoLocal(new Date(anoDe(chave), mesDe(chave), Math.min(hoje.getDate(), diasNoMes(chave))));
+}
+
+function BotaoCirculo({ ativo, tom = 'verde', icone, rotulo, aoClicar }) {
+  const estilo = ativo
+    ? tom === 'amarelo'
+      ? 'border-amarelo-600/40 bg-amarelo-100 text-amarelo-700 shadow-[0_0_0_3px_rgb(210_148_0/0.10)]'
+      : 'border-verde-600/35 bg-[#ddf7e8] text-verde-700 shadow-[0_0_0_3px_rgb(35_129_90/0.10)]'
+    : 'border-borda bg-superficie text-texto-2 hover:border-borda-forte hover:bg-superficie-2 hover:text-texto';
+
+  return (
+    <button
+      type="button"
+      aria-pressed={ativo}
+      onClick={aoClicar}
+      className="group flex flex-col items-center gap-1.5 bg-transparent cursor-pointer"
+    >
+      <span className={cx(CIRCULO_BASE, estilo)}>
+        <Icone nome={icone} />
+      </span>
+      <span className={cx('text-[11px] font-semibold transition-colors', ativo ? 'text-texto' : 'text-texto-2 group-hover:text-texto')}>
+        {rotulo}
+      </span>
+    </button>
+  );
 }
 
 export function ModalTransacao({ id, t = null }) {
@@ -54,6 +81,7 @@ export function ModalTransacao({ id, t = null }) {
 
   const lista = categoriasDe(contexto, tipo);
   const extra = categoria && !lista.some(c => c.id === categoria) ? infoCategoria(categoria, contexto, tipo) : null;
+  const catAtual = categoria ? infoCategoria(categoria, contexto, tipo) : null;
   const entrada = tipo === 'entrada';
 
   function trocarTipo(novo) {
@@ -77,7 +105,7 @@ export function ModalTransacao({ id, t = null }) {
     setErro('');
     const dados = { tipo, descricao: descricao.trim(), valor: lerValor(valor), data, categoria: categoria || null, status };
     const repeticoes = !editando && repetir ? Math.round(Number(qtd)) : 1;
-    const falhar = (mensagem, campo) => { setErro(mensagem); campo.current?.focus(); };
+    const falhar = (mensagem, campoAlvo) => { setErro(mensagem); campoAlvo.current?.focus(); };
 
     if (!dados.descricao)                        return falhar('Informe a descrição.', campos.descricao);
     if (!(dados.valor > 0))                      return falhar('Informe um valor maior que zero.', campos.valor);
@@ -100,37 +128,70 @@ export function ModalTransacao({ id, t = null }) {
       return;
     }
     fecharModal(id);
-    toast(editando               ? 'Transação atualizada.'
-        : repeticoes > 1         ? `Transação lançada em ${repeticoes} meses.`
+    toast(editando                ? 'Transação atualizada.'
+        : repeticoes > 1          ? `Transação lançada em ${repeticoes} meses.`
         : chave !== estado.mesSel ? `Transação salva em ${rotuloMes(chave).toLowerCase()}.`
         : 'Transação adicionada.');
     const aviso = comLimite ? avisoDeLimite(dados.categoria, chave, antes) : null;
     if (aviso) toast(aviso.mensagem, aviso.tipo);
   }
 
+  const rotuloEnviar = salvando ? 'Salvando…' : editando ? 'Salvar alterações' : 'Adicionar transação';
+
   return (
     <Modal
       id={id}
       titulo={editando ? 'Editar transação' : 'Nova transação'}
+      subtitulo={nomeEspaco(contexto)}
+      rodapeCentral
       aoEnviar={salvar}
       rodape={<>
-        <button type="button" className={btn('secundario')} onClick={() => fecharModal(id)}>Cancelar</button>
-        <button type="submit" className={btn('primario')} disabled={salvando}>
-          {salvando ? 'Salvando…' : editando ? 'Salvar alterações' : 'Adicionar transação'}
+        <button
+          type="button"
+          onClick={() => fecharModal(id)}
+          title="Cancelar"
+          aria-label="Cancelar"
+          className="grid size-10 place-items-center rounded-full bg-superficie-2 text-texto-2 cursor-pointer transition-colors duration-150 hover:bg-borda/60 hover:text-texto [&_svg]:size-4.5"
+        >
+          <Icone nome="fechar" />
         </button>
+
+        <button
+          type="submit"
+          disabled={salvando}
+          title={rotuloEnviar}
+          aria-label={rotuloEnviar}
+          className="grid size-13 place-items-center rounded-full bg-verde-600 text-white shadow-[0_6px_18px_rgb(35_129_90/0.30)] cursor-pointer transition-all duration-150 hover:bg-verde-700 active:scale-95 disabled:opacity-60 disabled:cursor-progress"
+        >
+          <Icone nome={salvando ? 'relogio' : 'check'} className={cx('size-6 stroke-[2.4]', salvando && 'animate-pulsar')} />
+        </button>
+
+        <span className="size-10" aria-hidden="true" />
       </>}
     >
-      <Alternador aria-label="Tipo">
-        <OpcaoAlternador cor="saida" icone="seta-saida" rotulo="Despesa"
-                         name="ft-tipo" value="saida" checked={!entrada} onChange={() => trocarTipo('saida')} />
-        <OpcaoAlternador cor="entrada" icone="seta-entrada" rotulo="Receita"
-                         name="ft-tipo" value="entrada" checked={entrada} onChange={() => trocarTipo('entrada')} />
+      <Alternador limpo aria-label="Tipo">
+        <OpcaoAlternador
+          limpo cor="saida" icone="seta-saida" rotulo="Despesa"
+          name="ft-tipo" value="saida" checked={!entrada} onChange={() => trocarTipo('saida')}
+        />
+        <OpcaoAlternador
+          limpo cor="entrada" icone="seta-entrada" rotulo="Receita"
+          name="ft-tipo" value="entrada" checked={entrada} onChange={() => trocarTipo('entrada')}
+        />
       </Alternador>
 
       <label className={campo}>
         <span className={campoRotulo}>Descrição</span>
-        <input className={campoInput()} ref={campos.descricao} maxLength={120} autoComplete="off" required
-               placeholder="Ex.: Supermercado, Salário, Aluguel…" value={descricao} onChange={e => digitarDescricao(e.target.value)} />
+        <input
+          className={cx(INPUT_CLEAN, 'px-3.5')}
+          ref={campos.descricao}
+          maxLength={120}
+          autoComplete="off"
+          required
+          placeholder="Adicione uma descrição (ex.: Supermercado, Salário…)"
+          value={descricao}
+          onChange={e => digitarDescricao(e.target.value)}
+        />
       </label>
 
       <div className={campos2}>
@@ -138,54 +199,107 @@ export function ModalTransacao({ id, t = null }) {
           <span className={campoRotulo}>Valor</span>
           <span className={campoMoeda}>
             <span className={campoMoedaPrefixo} aria-hidden="true">R$</span>
-            <input className={campoInput('moeda')} ref={campos.valor} inputMode="decimal" autoComplete="off" placeholder="0,00" required
-                   value={valor} onChange={e => setValor(e.target.value)} />
+            <input
+              className={cx(INPUT_CLEAN, 'pl-10.5 pr-3.5 tabular-nums')}
+              ref={campos.valor}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0,00"
+              required
+              value={valor}
+              onChange={e => setValor(e.target.value)}
+            />
           </span>
         </label>
+
         <label className={campo}>
           <span className={campoRotulo}>Data</span>
-          <input className={campoInput()} ref={campos.data} type="date" required value={data} onChange={e => mudarData(e.target.value)} />
+          <input
+            className={cx(INPUT_CLEAN, 'px-3.5 [&::-webkit-date-and-time-value]:text-left')}
+            ref={campos.data}
+            type="date"
+            required
+            value={data}
+            onChange={e => mudarData(e.target.value)}
+          />
         </label>
       </div>
 
       <label className={campo}>
-        <span className={campoRotulo}>Categoria <small>· sugerida pela descrição</small></span>
-        <Seletor tamanho="campo" value={categoria} onChange={e => { categoriaManual.current = true; setCategoria(e.target.value); }}>
-          <option value="">Sem categoria</option>
-          {lista.map(c => <option key={c.id} value={c.id}>{c.rotulo}</option>)}
-          {extra && <option value={extra.id}>{extra.rotulo}</option>}
-        </Seletor>
+        <span className="flex items-center gap-2 text-xs font-semibold text-texto-2">
+          Categoria
+          <span className="inline-flex items-center gap-1 rounded-full border border-borda bg-superficie-2/80 px-2 py-0.5 text-[10px] font-semibold text-texto-2 [&_svg]:size-3 [&_svg]:text-verde-600">
+            <Icone nome="brilho" />
+            {categoriaManual.current ? 'Manual' : 'Sugerida'}
+          </span>
+        </span>
+        <span className="relative flex items-center">
+          {catAtual && (
+            <span
+              className="pointer-events-none absolute left-3 z-1 grid size-5.5 place-items-center rounded-full text-white [&_svg]:size-3"
+              style={{ background: catAtual.cor }}
+              aria-hidden="true"
+            >
+              <Icone nome={catAtual.icone} />
+            </span>
+          )}
+          <select
+            className={cx(INPUT_CLEAN, 'appearance-none cursor-pointer pr-9', catAtual ? 'pl-10.5' : 'pl-3.5')}
+            value={categoria}
+            onChange={e => { categoriaManual.current = true; setCategoria(e.target.value); }}
+          >
+            <option value="">Sem categoria</option>
+            {lista.map(c => <option key={c.id} value={c.id}>{c.rotulo}</option>)}
+            {extra && <option value={extra.id}>{extra.rotulo}</option>}
+          </select>
+          <Icone nome="chev-baixo" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-texto-3" />
+        </span>
       </label>
 
-      <div className={campo}>
-        <span className={campoRotulo} id={`${id}-status`}>Situação</span>
-        <Alternador aria-labelledby={`${id}-status`}>
-          {[['pago', 'check', entrada ? 'Recebido' : 'Pago'], ['pendente', 'relogio', entrada ? 'A receber' : 'A pagar']].map(([valorStatus, icone, rotulo]) => (
-            <OpcaoAlternador key={valorStatus} suave icone={icone} rotulo={rotulo}
-                             name="ft-status" value={valorStatus} checked={status === valorStatus}
-                             onChange={() => { statusManual.current = true; setStatus(valorStatus); }} />
-          ))}
-        </Alternador>
+      {/* Ações rápidas circulares: situação + repetir */}
+      <div className="flex items-start justify-center gap-7 pt-1">
+        <BotaoCirculo
+          ativo={status === 'pago'}
+          tom="verde"
+          icone="check"
+          rotulo={entrada ? 'Recebido' : 'Pago'}
+          aoClicar={() => { statusManual.current = true; setStatus('pago'); }}
+        />
+        <BotaoCirculo
+          ativo={status === 'pendente'}
+          tom="amarelo"
+          icone="relogio"
+          rotulo={entrada ? 'A receber' : 'A pagar'}
+          aoClicar={() => { statusManual.current = true; setStatus('pendente'); }}
+        />
+        {!editando && (
+          <BotaoCirculo
+            ativo={repetir}
+            tom="verde"
+            icone="repetir"
+            rotulo="Repetir"
+            aoClicar={() => setRepetir(atual => !atual)}
+          />
+        )}
       </div>
 
-      {!editando && (
-        <div className="flex flex-col gap-2.5 rounded-xl border border-dashed border-borda-forte p-3.5">
-          <label className="inline-flex cursor-pointer items-center gap-2.5 text-md font-semibold">
-            <input type="checkbox" className="size-4.5 accent-verde-700" checked={repetir} onChange={e => setRepetir(e.target.checked)} />
-            <span className="inline-flex items-center gap-2 [&_svg]:size-4 [&_svg]:text-texto-2"><Icone nome="repetir" />Repetir nos próximos meses</span>
-          </label>
-          <label className="flex flex-wrap items-center gap-2 text-sm text-texto-2" hidden={!repetir}>
-            por <input className={campoInput('mini')} ref={campos.qtd} type="number" min="2" max="24"
-                       value={qtd} onChange={e => setQtd(e.target.value)} /> meses
-            <small className="basis-full text-xs text-texto-3">As cópias em meses futuros entram como pendentes.</small>
-          </label>
-        </div>
+      {!editando && repetir && (
+        <label className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-superficie-2/80 px-3.5 py-2.5 text-xs text-texto-2 animate-surgir">
+          <span>Repetir por</span>
+          <input
+            className="h-8 w-14 rounded-lg border border-borda bg-superficie px-2 text-center text-sm font-semibold text-texto focus:border-verde-600 focus:outline-none focus:ring-2 focus:ring-verde-600/15"
+            ref={campos.qtd}
+            type="number"
+            min="2"
+            max="24"
+            value={qtd}
+            onChange={e => setQtd(e.target.value)}
+          />
+          <span>meses <span className="text-texto-3">· futuros entram pendentes</span></span>
+        </label>
       )}
 
-      <p className="flex items-center gap-2 text-xs text-texto-2 [&_svg]:size-4">
-        <Icone nome={contexto === 'empresa' ? 'predio' : 'usuario'} />Lançando em <strong className="text-texto">{nomeEspaco(contexto)}</strong>
-      </p>
-      <p className={classeErro} role="alert">{erro}</p>
+      {erro && <p className={cx(classeErro, 'text-center')} role="alert">{erro}</p>}
     </Modal>
   );
 }

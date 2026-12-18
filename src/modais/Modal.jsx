@@ -33,7 +33,20 @@ export const modalRecado = 'p-6 text-center text-md text-texto-2';
  * Com `semTopo`, o título vai para dentro do corpo (janela de confirmação).
  * corpo: 'padrao' | 'lista' | 'ajuda'
  */
-export function Modal({ id, titulo, descricao, tamanho = 'padrao', papel = 'dialog', semTopo = false, corpo = 'padrao', rodape, aoEnviar, children }) {
+export function Modal({
+  id,
+  titulo,
+  subtitulo,
+  descricao,
+  tamanho = 'padrao',
+  papel = 'dialog',
+  semTopo = false,
+  corpo = 'padrao',
+  rodape,
+  rodapeCentral = false,
+  aoEnviar,
+  children,
+}) {
   const caixa = useRef(null);
   const entrou = useEntrada();
   const tituloId = useId();
@@ -55,7 +68,14 @@ export function Modal({ id, titulo, descricao, tamanho = 'padrao', papel = 'dial
   // No celular o rodapé gruda embaixo da janela (o botão de salvar não some ao
   // rolar um formulário comprido) e os botões dividem a largura.
   const pe = rodape && (
-    <footer className="flex justify-end gap-2.5 px-5 pt-4 pb-5 max-sm:sticky max-sm:bottom-0 max-sm:bg-superficie max-sm:[&>*]:flex-1 sm:px-6">
+    <footer
+      className={cx(
+        'px-5 pt-4 pb-5 max-sm:sticky max-sm:bottom-0 max-sm:bg-superficie sm:px-6',
+        rodapeCentral
+          ? 'mt-1 flex items-center justify-center gap-4 border-t border-borda/60'
+          : 'flex justify-end gap-2.5 max-sm:[&>*]:flex-1',
+      )}
+    >
       {rodape}
     </footer>
   );
@@ -83,8 +103,11 @@ export function Modal({ id, titulo, descricao, tamanho = 'padrao', papel = 'dial
         )}
       >
         {!semTopo && (
-          <header className="flex items-center justify-between gap-3 px-5 pt-5 pb-3 sm:px-6">
-            <h3 id={tituloId} className={tituloClasse}>{titulo}</h3>
+          <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-2.5 sm:px-6">
+            <div>
+              <h3 id={tituloId} className={tituloClasse}>{titulo}</h3>
+              {subtitulo && <p className="mt-0.5 text-xs text-texto-3">{subtitulo}</p>}
+            </div>
             <button type="button" className={iconeBtn()} onClick={fechar} aria-label="Fechar"><Icone nome="fechar" /></button>
           </header>
         )}
