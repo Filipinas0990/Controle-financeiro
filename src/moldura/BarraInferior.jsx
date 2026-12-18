@@ -23,12 +23,12 @@ function Item({ id, rotulo, ativo }) {
       aria-current={ativo ? 'page' : undefined}
       className={cx(
         'flex h-full min-w-0 flex-col items-center justify-center gap-1 text-2xs no-underline transition-colors duration-150',
-        ativo ? 'font-bold text-verde-800' : 'font-semibold text-texto-2',
+        ativo ? 'font-bold text-marca-800' : 'font-semibold text-texto-2',
       )}
     >
       <span className={cx(
         'grid h-7 w-12 place-items-center rounded-full transition-colors duration-150 [&_svg]:size-5',
-        ativo && 'bg-verde-100 text-verde-700',
+        ativo && 'bg-marca-100 text-marca-700',
       )}>
         <Icone nome={id} />
       </span>
@@ -50,7 +50,7 @@ export function BarraInferior({ pagina }) {
         {ANTES.map(item => <Item key={item.id} {...item} ativo={item.id === pagina} />)}
         <button
           type="button"
-          className="mx-auto grid size-12 place-items-center rounded-full bg-verde-700 text-white shadow-[0_6px_16px_rgb(31_107_76/0.35)] cursor-pointer transition-[background-color,transform] duration-150 active:scale-95 hover:bg-verde-800"
+          className="mx-auto grid size-12 place-items-center rounded-full bg-marca-700 text-white shadow-[0_6px_16px_rgb(0_59_156/0.35)] cursor-pointer transition-[background-color,transform] duration-150 active:scale-95 hover:bg-marca-800"
           onClick={() => abrirModal('transacao')}
           aria-label="Nova transação"
           title="Nova transação"

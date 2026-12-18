@@ -23,7 +23,7 @@ import { Modal } from './Modal.jsx';
 const nomeEspaco = ctx => (ctx === 'empresa' ? 'Minha empresa' : 'Minha vida financeira');
 const statusPelaData = data => (data > hojeIso() ? 'pendente' : 'pago');
 
-const INPUT_CLEAN = 'block h-11 w-full rounded-xl border border-borda bg-superficie text-base transition-[border-color,box-shadow] duration-150 placeholder:text-texto-3 hover:border-borda-forte sem-hover:text-[16px] focus:outline-none focus:border-verde-600 focus:ring-3 focus:ring-verde-600/15';
+const INPUT_CLEAN = 'block h-11 w-full rounded-xl border border-borda bg-superficie text-base transition-[border-color,box-shadow] duration-150 placeholder:text-texto-3 hover:border-borda-forte sem-hover:text-[16px] focus:outline-none focus:border-marca-600 focus:ring-3 focus:ring-marca-600/15';
 
 const CIRCULO_BASE = 'grid size-11 place-items-center rounded-full border transition-all duration-150 cursor-pointer [&_svg]:size-5';
 
@@ -38,7 +38,7 @@ function BotaoCirculo({ ativo, tom = 'verde', icone, rotulo, aoClicar }) {
   const estilo = ativo
     ? tom === 'amarelo'
       ? 'border-amarelo-600/40 bg-amarelo-100 text-amarelo-700 shadow-[0_0_0_3px_rgb(210_148_0/0.10)]'
-      : 'border-verde-600/35 bg-[#ddf7e8] text-verde-700 shadow-[0_0_0_3px_rgb(35_129_90/0.10)]'
+      : 'border-marca-600/35 bg-[#dce8fc] text-marca-700 shadow-[0_0_0_3px_rgb(0_71_186/0.10)]'
     : 'border-borda bg-superficie text-texto-2 hover:border-borda-forte hover:bg-superficie-2 hover:text-texto';
 
   return (
@@ -185,7 +185,7 @@ export function ModalTransacao({ id, t = null }) {
           disabled={salvando}
           title={rotuloEnviar}
           aria-label={rotuloEnviar}
-          className="grid size-13 place-items-center rounded-full bg-verde-600 text-white shadow-[0_6px_18px_rgb(35_129_90/0.30)] cursor-pointer transition-all duration-150 hover:bg-verde-700 active:scale-95 disabled:opacity-60 disabled:cursor-progress"
+          className="grid size-13 place-items-center rounded-full bg-marca-600 text-white shadow-[0_6px_18px_rgb(0_71_186/0.30)] cursor-pointer transition-all duration-150 hover:bg-marca-700 active:scale-95 disabled:opacity-60 disabled:cursor-progress"
         >
           <Icone nome={salvando ? 'relogio' : 'check'} className={cx('size-6 stroke-[2.4]', salvando && 'animate-pulsar')} />
         </button>
@@ -252,7 +252,7 @@ export function ModalTransacao({ id, t = null }) {
       <label className={campo}>
         <span className="flex items-center gap-2 text-xs font-semibold text-texto-2">
           Categoria
-          <span className="inline-flex items-center gap-1 rounded-full border border-borda bg-superficie-2/80 px-2 py-0.5 text-[10px] font-semibold text-texto-2 [&_svg]:size-3 [&_svg]:text-verde-600">
+          <span className="inline-flex items-center gap-1 rounded-full border border-borda bg-superficie-2/80 px-2 py-0.5 text-[10px] font-semibold text-texto-2 [&_svg]:size-3 [&_svg]:text-marca-600">
             <Icone nome="brilho" />
             {categoriaManual.current ? 'Manual' : 'Sugerida'}
           </span>
@@ -318,7 +318,7 @@ export function ModalTransacao({ id, t = null }) {
         <label className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-superficie-2/80 px-3.5 py-2.5 text-xs text-texto-2 animate-surgir">
           <span>Repetir por</span>
           <input
-            className="h-8 w-14 rounded-lg border border-borda bg-superficie px-2 text-center text-sm font-semibold text-texto focus:border-verde-600 focus:outline-none focus:ring-2 focus:ring-verde-600/15"
+            className="h-8 w-14 rounded-lg border border-borda bg-superficie px-2 text-center text-sm font-semibold text-texto focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/15"
             ref={campos.qtd}
             type="number"
             min="2"
@@ -342,7 +342,7 @@ export function ModalTransacao({ id, t = null }) {
               placeholder="Adicione uma observação…"
               value={observacao}
               onChange={e => setObservacao(e.target.value)}
-              className="w-full resize-y rounded-xl border border-borda bg-superficie px-3.5 py-2.5 text-sm leading-relaxed text-texto placeholder:text-texto-3 transition-[border-color,box-shadow] duration-150 hover:border-borda-forte sem-hover:text-[16px] focus:border-verde-600 focus:outline-none focus:ring-3 focus:ring-verde-600/15"
+              className="w-full resize-y rounded-xl border border-borda bg-superficie px-3.5 py-2.5 text-sm leading-relaxed text-texto placeholder:text-texto-3 transition-[border-color,box-shadow] duration-150 hover:border-borda-forte sem-hover:text-[16px] focus:border-marca-600 focus:outline-none focus:ring-3 focus:ring-marca-600/15"
             />
           </label>
         </div>

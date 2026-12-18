@@ -18,9 +18,9 @@ import { deIso, isoLocal, somarMeses, diasEntre, hojeIso, dataLonga, anoDe, mesD
  * ------------------------------------------------------------------ */
 
 export const GRUPOS = {
-  compromissos: { rotulo: 'Compromissos',       ponto: 'bg-azul-600',     chip: 'bg-azul-100 text-azul-700' },
+  compromissos: { rotulo: 'Compromissos',       ponto: 'bg-violeta-600',  chip: 'bg-violeta-100 text-violeta-700' },
   contas:       { rotulo: 'Contas e faturas',   ponto: 'bg-laranja-600',  chip: 'bg-laranja-100 text-laranja-700' },
-  receitas:     { rotulo: 'Receitas previstas', ponto: 'bg-verde-600',    chip: 'bg-verde-100 text-verde-800' },
+  receitas:     { rotulo: 'Receitas previstas', ponto: 'bg-marca-600',    chip: 'bg-marca-100 text-marca-800' },
   concluidos:   { rotulo: 'Concluídos',         ponto: 'bg-texto-3',      chip: 'bg-borda/70 text-texto-3' },
 };
 

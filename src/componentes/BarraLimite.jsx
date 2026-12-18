@@ -2,7 +2,7 @@ import { cx } from '../estilos/classes.js';
 
 /* Cor pela situação (a mesma das barras da regra 50-30-20). O previsto é o mesmo tom, mais claro. */
 const COR = {
-  bom:     ['bg-verde-600',    'bg-verde-600/35'],
+  bom:     ['bg-marca-600',    'bg-marca-600/35'],
   atencao: ['bg-amarelo-600',  'bg-amarelo-600/35'],
   critico: ['bg-vermelho-600', 'bg-vermelho-600/35'],
 };

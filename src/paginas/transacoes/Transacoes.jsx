@@ -46,9 +46,9 @@ export function Transacoes() {
       <BarraContexto />
       {/* Celular: grade de 2; com número ímpar de totais, o último ocupa a linha inteira. */}
       <section className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap [&>:last-child:nth-child(odd)]:col-span-2" aria-label="Totais do mês">
-        <ChipResumo rotulo="Receitas" valor={fmt(r.receitas)} cor="var(--color-verde-600)" />
+        <ChipResumo rotulo="Receitas" valor={fmt(r.receitas)} cor="var(--color-marca-600)" />
         <ChipResumo rotulo="Despesas" valor={fmt(r.despesas)} cor="var(--color-laranja-600)" />
-        <ChipResumo rotulo="Saldo"    valor={fmt(r.saldo)}    cor="var(--color-verde-800)" />
+        <ChipResumo rotulo="Saldo"    valor={fmt(r.saldo)}    cor="var(--color-marca-800)" />
         <ChipResumo rotulo="A pagar"  valor={fmt(r.aPagar)}   cor="var(--color-amarelo-600)" />
         {r.aReceber > 0 && <ChipResumo rotulo="A receber" valor={fmt(r.aReceber)} cor="var(--color-azul-600)" />}
       </section>

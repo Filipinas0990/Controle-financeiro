@@ -35,7 +35,7 @@ export function Relatorios() {
               key={v} role="tab" aria-selected={ativa} onClick={() => mudarRel({ aba: v })}
               className={cx(
                 '-mb-px whitespace-nowrap border-b-2 bg-transparent py-3.5 text-md cursor-pointer',
-                ativa ? 'border-verde-600 font-medium text-verde-600' : 'border-transparent text-texto-2 hover:text-texto',
+                ativa ? 'border-marca-600 font-medium text-marca-600' : 'border-transparent text-texto-2 hover:text-texto',
               )}
             >
               {rotulo}

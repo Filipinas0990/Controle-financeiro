@@ -23,7 +23,7 @@ export const G = {
 
 /** Faixa invisível que mostra a dica no hover/foco; fica levemente cinza quando ativa. */
 export const alvo = (ativo = false, clicavel = false) => cx(
-  'outline-none focus-visible:fill-verde-600/8 focus-visible:stroke-verde-600 focus-visible:stroke-[1.5]',
+  'outline-none focus-visible:fill-marca-600/8 focus-visible:stroke-marca-600 focus-visible:stroke-[1.5]',
   ativo ? 'fill-texto/4' : 'fill-transparent hover:fill-texto/4',
   clicavel && 'cursor-pointer',
 );

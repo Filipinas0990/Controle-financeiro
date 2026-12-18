@@ -6,7 +6,7 @@ import { Icone } from './Icone.jsx';
 export function Vazio({ icone = 'brilho', titulo, children, pagina = false }) {
   return (
     <div className={cx('flex flex-col items-center gap-2 px-5 py-12 text-center text-texto-2', pagina && 'min-h-[50vh] justify-center')}>
-      <span className="mb-1.5 grid size-12 place-items-center rounded-2xl bg-verde-50 text-verde-700 [&_svg]:size-6"><Icone nome={icone} /></span>
+      <span className="mb-1.5 grid size-12 place-items-center rounded-2xl bg-marca-50 text-marca-700 [&_svg]:size-6"><Icone nome={icone} /></span>
       <strong className="text-lg text-texto">{titulo}</strong>
       {children}
     </div>

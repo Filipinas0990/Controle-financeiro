@@ -8,13 +8,13 @@ export function Avatar({ tamanho = 'md', destaque = false, className = '', ...pr
   const { usuario } = useEstado();
   const inicial = (nomeDoUsuario(usuario).trim()[0] || '?').toUpperCase();
   const cor = destaque
-    ? 'bg-white text-verde-700 shadow-[0_1px_2px_rgb(23_32_27/0.08)]'
-    : 'bg-verde-100 text-verde-700';
+    ? 'bg-white text-marca-700 shadow-[0_1px_2px_rgb(13_30_61/0.08)]'
+    : 'bg-marca-100 text-marca-700';
   const base = cx('grid shrink-0 place-items-center rounded-full font-bold', cor);
   if (props.onClick) {
     return (
       <button
-        className={cx(base, 'size-11 text-base cursor-pointer transition-shadow duration-150 hover:shadow-[0_0_0_3px_var(--color-verde-100),0_0_0_4px_rgb(35_129_90/0.25)]', className)}
+        className={cx(base, 'size-11 text-base cursor-pointer transition-shadow duration-150 hover:shadow-[0_0_0_3px_var(--color-marca-100),0_0_0_4px_rgb(0_71_186/0.25)]', className)}
         {...props}
       >
         {inicial}

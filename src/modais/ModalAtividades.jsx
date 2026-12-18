@@ -14,7 +14,7 @@ import { Modal, modalRecado } from './Modal.jsx';
 const ICONE_ACAO = { adicionou: 'mais', removeu: 'lixeira', editou: 'editar', abateu: 'abater' };
 
 const TOM_ACAO = {
-  adicionou: 'bg-verde-100 text-verde-700',
+  adicionou: 'bg-marca-100 text-marca-700',
   removeu:   'bg-vermelho-100 text-vermelho-700',
   abateu:    'bg-amarelo-100 text-amarelo-700',
   editou:    'bg-azul-100 text-azul-700',

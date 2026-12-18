@@ -1,7 +1,7 @@
 import { fmtPct } from '../lib/formato.js';
 
 const COR_BARRA = {
-  bom:     'bg-verde-600',
+  bom:     'bg-marca-600',
   atencao: 'bg-amarelo-600',
   critico: 'bg-vermelho-600',
 };

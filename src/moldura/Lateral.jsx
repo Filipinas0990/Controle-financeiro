@@ -26,7 +26,7 @@ export const itemMenu = (ativo = false, recolhida = false) => cx(
   'group relative flex h-11 w-full items-center gap-3 rounded-full px-3.5 text-left text-sm no-underline cursor-pointer transition-colors duration-150 [&_svg]:size-6 [&_svg]:shrink-0',
   recolhida && 'lg:mx-auto lg:size-11 lg:justify-center lg:px-0',
   ativo
-    ? 'bg-[#ddf7e8] font-semibold text-verde-900 [&_svg]:text-verde-600'
+    ? 'bg-[#dce8fc] font-semibold text-marca-900 [&_svg]:text-marca-600'
     : 'bg-transparent font-medium text-texto-2 hover:bg-superficie-2 hover:text-texto [&_svg]:text-texto-2 hover:[&_svg]:text-texto',
 );
 
@@ -71,7 +71,7 @@ export function Lateral({
         <a
           className={cx(logo(), 'min-w-0 gap-2.5', recolhida && 'lg:justify-center')}
           href="#/visao-geral"
-          aria-label="Controle Financeiro — visão geral"
+          aria-label="Kelmor Finanças — visão geral"
         >
           <Logo compacto classeTexto={recolhida ? 'lg:hidden' : ''} />
         </a>
@@ -115,8 +115,8 @@ export function Lateral({
                   <>
                     <span
                       className={cx(
-                        'ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-verde-700',
-                        ativo ? 'bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06)]' : 'bg-verde-100',
+                        'ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-marca-700',
+                        ativo ? 'bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06)]' : 'bg-marca-100',
                         recolhida && 'lg:hidden',
                       )}
                     >
@@ -124,7 +124,7 @@ export function Lateral({
                     </span>
                     {recolhida && (
                       <span
-                        className="hidden lg:block absolute top-2 right-2 size-1.75 rounded-full bg-verde-600 ring-2 ring-superficie"
+                        className="hidden lg:block absolute top-2 right-2 size-1.75 rounded-full bg-marca-600 ring-2 ring-superficie"
                         aria-hidden="true"
                       />
                     )}
@@ -186,7 +186,7 @@ export function Lateral({
           <button
             type="button"
             className={cx(
-              'flex w-full items-center gap-2.5 rounded-full bg-[#f1f3f2] p-1.5 pr-3.5 text-left cursor-pointer transition-colors duration-150 hover:bg-[#e7eae8]',
+              'flex w-full items-center gap-2.5 rounded-full bg-[#f1f3f7] p-1.5 pr-3.5 text-left cursor-pointer transition-colors duration-150 hover:bg-[#e6e9f0]',
               recolhida && 'lg:mx-auto lg:size-11 lg:justify-center lg:p-0',
             )}
             data-popover
@@ -207,12 +207,12 @@ export function Lateral({
         {/* Selo suave do espaço (Pessoal / Empresa) */}
         <div
           className={cx(
-            'mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#ddf7e8] px-3 text-xs font-semibold text-verde-800',
+            'mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#dce8fc] px-3 text-xs font-semibold text-marca-800',
             recolhida && 'lg:mx-auto lg:size-10 lg:px-0',
           )}
           title={`Espaço ${espaco.rotulo} — ${espaco.descricao}`}
         >
-          <span className="inline-flex text-verde-600 [&_svg]:size-5"><Icone nome={espaco.icone} /></span>
+          <span className="inline-flex text-marca-600 [&_svg]:size-5"><Icone nome={espaco.icone} /></span>
           <span className={cx('truncate', recolhida && 'lg:hidden')}>Espaço {espaco.rotulo}</span>
         </div>
 
@@ -227,7 +227,7 @@ export function Lateral({
           title={recolhida ? 'Nova transação' : undefined}
           aria-label="Nova transação"
           className={cx(
-            'mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-verde-600 px-3 text-sm font-bold text-white shadow-xs cursor-pointer transition-colors duration-150 hover:bg-verde-700 active:translate-y-px [&_svg]:size-5 [&_svg]:stroke-[2.3]',
+            'mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-marca-600 px-3 text-sm font-bold text-white shadow-xs cursor-pointer transition-colors duration-150 hover:bg-marca-700 active:translate-y-px [&_svg]:size-5 [&_svg]:stroke-[2.3]',
             recolhida && 'lg:mx-auto lg:size-10.5 lg:px-0',
           )}
         >

@@ -113,7 +113,7 @@ export function ModalLimite({ id, categoria: inicial = '' }) {
         {media && (
           <span>
             Média dos últimos meses: <b>{fmt(media)}</b>.{' '}
-            <button type="button" className="cursor-pointer bg-transparent font-bold text-verde-700 hover:underline" onClick={() => setValor(emReais(media))}>
+            <button type="button" className="cursor-pointer bg-transparent font-bold text-marca-700 hover:underline" onClick={() => setValor(emReais(media))}>
               Usar a média
             </button>
           </span>

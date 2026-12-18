@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cx } from '../estilos/classes.js';
+import { NOME_APP } from '../componentes/Logo.jsx';
 import { Lateral } from './Lateral.jsx';
 import { Topo } from './Topo.jsx';
 import { BarraInferior } from './BarraInferior.jsx';
@@ -38,7 +39,7 @@ export function Moldura({ pagina, rotulo, children }) {
   // Trocar de página fecha o menu e os popovers.
   useEffect(() => { setMenuAberto(false); setPopover(null); }, [pagina]);
 
-  useEffect(() => { document.title = `${rotulo} · Controle Financeiro`; }, [rotulo]);
+  useEffect(() => { document.title = `${rotulo} · ${NOME_APP}`; }, [rotulo]);
 
   // Clique fora ou Esc fecham o popover. [data-popover] marca o popover e
   // os botões que o abrem (o clique neles já alterna sozinho).

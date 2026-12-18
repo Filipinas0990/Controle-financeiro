@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { entrar } from '../lib/sessao.js';
 import { btn, campo, campoInput, campoRotulo, cx, erro as classeErro, eyebrow } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
-import { Logo, logo } from '../componentes/Logo.jsx';
+import { Logo, logo, NOME_APP } from '../componentes/Logo.jsx';
 
 /* Cada conta é pessoal ou de empresa: o login lê o tipo dela e abre o
    espaço certo, sem escolha nesta tela. */
@@ -13,8 +13,8 @@ const VANTAGENS = [
   'Projeções e relatórios para decidir antes do fim do mês',
 ];
 
-// Brilhos suaves sobre o verde-escuro do painel da marca.
-const FUNDO_MARCA = 'bg-verde-800 bg-[radial-gradient(circle_at_85%_110%,rgb(143_220_178/0.16),transparent_45%),radial-gradient(circle_at_0%_0%,rgb(255_255_255/0.06),transparent_40%)]';
+// Do azul do logo ao azul-marinho, com brilhos suaves por cima.
+const FUNDO_MARCA = 'bg-marca-900 bg-[radial-gradient(circle_at_85%_110%,rgb(147_197_253/0.18),transparent_45%),radial-gradient(circle_at_0%_0%,rgb(0_71_186/0.85),transparent_65%)]';
 
 export function Login() {
   const [email, setEmail] = useState('');
@@ -22,7 +22,7 @@ export function Login() {
   const [erro, setErro] = useState('');
   const [entrando, setEntrando] = useState(false);
 
-  useEffect(() => { document.title = 'Controle Financeiro'; }, []);
+  useEffect(() => { document.title = NOME_APP; }, []);
 
   async function enviar(e) {
     e.preventDefault();
@@ -43,7 +43,7 @@ export function Login() {
           <ul className="flex flex-col gap-3.5">
             {VANTAGENS.map(v => (
               <li key={v} className="flex items-center gap-3 text-white/86">
-                <span className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-full bg-menta/16 text-menta [&_svg]:size-3.75 [&_svg]:stroke-[2.4]">
+                <span className="inline-flex size-6.5 shrink-0 items-center justify-center rounded-full bg-celeste/16 text-celeste [&_svg]:size-3.75 [&_svg]:stroke-[2.4]">
                   <Icone nome="check" />
                 </span>
                 {v}

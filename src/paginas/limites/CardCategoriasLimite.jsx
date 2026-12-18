@@ -142,8 +142,8 @@ function Legenda({ hoje, previstos }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borda pt-3.5">
       <div className="flex flex-wrap gap-x-4.5 gap-y-2">
-        <span className={item}><i className="h-3 w-5 shrink-0 rounded-full bg-verde-600" />Pago</span>
-        {previstos && <span className={item}><i className="h-3 w-5 shrink-0 rounded-full bg-verde-600/35" />Previsto (pendente)</span>}
+        <span className={item}><i className="h-3 w-5 shrink-0 rounded-full bg-marca-600" />Pago</span>
+        {previstos && <span className={item}><i className="h-3 w-5 shrink-0 rounded-full bg-marca-600/35" />Previsto (pendente)</span>}
         {hoje && <span className={item}><i className="h-4 w-0.5 shrink-0 rounded-xs bg-texto-2" />Hoje: onde o gasto estaria num ritmo constante</span>}
       </div>
       <button className={btn('fantasma', { tamanho: 'sm' })} aria-pressed={!previstos} onClick={alternarPrevistosLimites}>

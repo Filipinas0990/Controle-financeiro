@@ -23,7 +23,7 @@ export function Alternador({ limpo = false, children, ...props }) {
 
 const COR_MARCADA = {
   saida:   'peer-checked:text-laranja-700',
-  entrada: 'peer-checked:text-verde-700',
+  entrada: 'peer-checked:text-marca-700',
   neutra:  'peer-checked:text-texto',
 };
 
@@ -34,8 +34,8 @@ export function OpcaoAlternador({ cor = 'neutra', suave = false, limpo = false, 
       <span className={cx(
         'flex items-center justify-center gap-2 rounded-chip font-bold text-texto-2 [&>span]:inline-flex [&_svg]:size-4.25',
         'transition-[background-color,color,box-shadow] duration-150',
-        limpo ? 'peer-checked:bg-superficie peer-checked:shadow-[0_1px_3px_rgb(23_32_27/0.08)]' : 'peer-checked:bg-superficie peer-checked:shadow-opcao',
-        'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-verde-600',
+        limpo ? 'peer-checked:bg-superficie peer-checked:shadow-[0_1px_3px_rgb(13_30_61/0.08)]' : 'peer-checked:bg-superficie peer-checked:shadow-opcao',
+        'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-marca-600',
         suave ? 'h-9 text-sm' : 'h-10 text-md',
         COR_MARCADA[cor],
       )}>

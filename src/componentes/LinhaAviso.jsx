@@ -4,7 +4,7 @@ import { Ponto } from './Ponto.jsx';
 
 const COR_PONTO = {
   laranja: 'var(--color-laranja-600)',
-  verde:   'var(--color-verde-600)',
+  verde:   'var(--color-marca-600)',
   alerta:  'var(--color-vermelho-600)',
 };
 

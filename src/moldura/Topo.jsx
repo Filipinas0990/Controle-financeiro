@@ -98,12 +98,12 @@ function PopoverAvisos({ aoFechar }) {
           })}
         </ul>
       ) : (
-        <p className="flex items-center gap-2 px-3 py-4 text-sm text-texto-2 [&_svg]:text-verde-600">
+        <p className="flex items-center gap-2 px-3 py-4 text-sm text-texto-2 [&_svg]:text-marca-600">
           <Icone nome="check" />Nenhuma conta vencendo nos próximos 7 dias.
         </p>
       )}
       <button
-        className={cx(itemPopover, 'mt-1.5 justify-between rounded-t-none rounded-b-lg border-t border-borda text-verde-700 [&_svg]:size-3.75')}
+        className={cx(itemPopover, 'mt-1.5 justify-between rounded-t-none rounded-b-lg border-t border-borda text-marca-700 [&_svg]:size-3.75')}
         onClick={() => { aoFechar(); navegar('projecoes'); rolarAte('pendentes'); }}
       >
         Ver todas as pendentes<Icone nome="seta-dir" />

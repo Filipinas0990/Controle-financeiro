@@ -28,9 +28,9 @@ export function BarraRapida() {
     <div className="flex flex-col gap-1.5 print:hidden">
       <form
         onSubmit={enviar}
-        className="flex items-center gap-3 rounded-2xl border border-verde-600/15 bg-verde-50 py-2 pr-2 pl-4 transition-colors focus-within:border-verde-600/50"
+        className="flex items-center gap-3 rounded-2xl border border-marca-600/15 bg-marca-50 py-2 pr-2 pl-4 transition-colors focus-within:border-marca-600/50"
       >
-        <Icone nome="mais" className="size-5 shrink-0 stroke-[2.2] text-verde-600" />
+        <Icone nome="mais" className="size-5 shrink-0 stroke-[2.2] text-marca-600" />
         <input
           className="h-9 min-w-0 flex-1 text-ellipsis bg-transparent text-sm text-texto placeholder:text-texto-2 focus:outline-none sem-hover:text-[16px]"
           placeholder={'Adicionar rápido… ex.: “Dentista sexta 14h” ou “Reunião amanhã às 9”'}
@@ -40,7 +40,7 @@ export function BarraRapida() {
           value={texto}
           onChange={e => { setTexto(e.target.value); setErro(''); }}
         />
-        <button type="submit" className={btn('verde', { tamanho: 'md' })} disabled={salvando || !texto.trim()}>
+        <button type="submit" className={btn('marca', { tamanho: 'md' })} disabled={salvando || !texto.trim()}>
           {salvando ? 'Salvando…' : 'Adicionar'}
         </button>
       </form>

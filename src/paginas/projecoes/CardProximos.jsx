@@ -18,7 +18,7 @@ import { G, graficoVazio } from '../../graficos/classes.js';
  *  usa a média recente; despesas nunca ficam abaixo da média.
  * ------------------------------------------------------------------ */
 
-const COR_ESTIMADA = '#8a958f';
+const COR_ESTIMADA = '#8a93a3';
 
 function preverMeses(c, media) {
   let acumulado = 0;

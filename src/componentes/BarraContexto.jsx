@@ -12,7 +12,7 @@ export function BarraContexto({ direita }) {
     <div className="mt-1.5 flex flex-col items-stretch border-b border-borda sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
       {/* Só mostra: cada conta tem um espaço só, que vem do tipo dela. */}
       <div className="flex">
-        <span className="-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-verde-700 px-0.5 py-3.5 text-sm font-semibold text-verde-700 sm:text-md">
+        <span className="-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-marca-700 px-0.5 py-3.5 text-sm font-semibold text-marca-700 sm:text-md">
           <Icone nome={empresa ? 'predio' : 'usuario'} />{empresa ? 'Minha empresa' : 'Minha vida financeira'}
         </span>
       </div>

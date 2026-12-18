@@ -45,7 +45,7 @@ export function ListaDoMes({ lista }) {
     return (
       <section className="pt-3.5" aria-label={dataLonga(dia)} key={dia}>
         <header className="flex justify-between gap-3 px-2 pb-1.5 text-2xs font-bold uppercase tracking-wide text-texto-3">
-          <span>{dataLonga(dia)}{dia === hoje && <> <em className="not-italic text-verde-700">· hoje</em></>}</span>
+          <span>{dataLonga(dia)}{dia === hoje && <> <em className="not-italic text-marca-700">· hoje</em></>}</span>
           <span className="normal-case tracking-[0] tabular-nums">{total >= 0 ? '+' : '−'} {fmt(Math.abs(total))}</span>
         </header>
         <ul className="flex flex-col">{itens.map(t => <LinhaTransacao key={t.id} t={t} />)}</ul>

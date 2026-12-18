@@ -13,7 +13,7 @@ export function ResumoDoMes({ r }) {
     <>
       <Kpi destaque negativo={r.saldo < 0} rotulo="Saldo disponível" icone="carteira"
            valor={fmt(r.saldo)} nota="Receitas menos despesas pagas" />
-      <Kpi rotulo="Receitas do mês" icone="seta-entrada" tom="verde" corPonto="var(--color-verde-600)"
+      <Kpi rotulo="Receitas do mês" icone="seta-entrada" tom="verde" corPonto="var(--color-marca-600)"
            valor={fmt(r.receitas)} nota={`${plural(r.qtdReceitas, 'entrada confirmada', 'entradas confirmadas')}${notaReceber}`} />
       <Kpi rotulo="Despesas do mês" icone="seta-saida" tom="laranja" corPonto="var(--color-laranja-600)"
            valor={fmt(r.despesas)} nota={plural(r.qtdDespesas, 'saída confirmada', 'saídas confirmadas')} />

@@ -3,7 +3,7 @@ import { Icone } from './Icone.jsx';
 import { Ponto } from './Ponto.jsx';
 
 const TOM_ICONE = {
-  verde:   'bg-verde-100 text-verde-700',
+  verde:   'bg-marca-100 text-marca-700',
   laranja: 'bg-laranja-100 text-laranja-700',
   amarelo: 'bg-amarelo-100 text-amarelo-700',
 };
@@ -19,7 +19,7 @@ export function Kpi({ rotulo, icone, tom, valor, nota, corPonto, destaque, negat
     'relative flex flex-col gap-2 overflow-hidden rounded-2xl border px-5 pt-4.5 pb-4.5 shadow-card no-underline sm:min-h-37.5 sm:gap-2.5 sm:px-5.5 sm:pt-5.5 sm:pb-5',
     '*:relative', // o conteúdo fica acima do arco decorativo
     destaque
-      ? cx('text-white', negativo ? 'bg-vinho border-vinho' : 'bg-verde-800 border-verde-800')
+      ? cx('text-white', negativo ? 'bg-vinho border-vinho' : 'bg-marca-800 border-marca-800')
       : 'bg-superficie border-borda text-texto',
     href && 'transition-[border-color,box-shadow] duration-150 hover:border-borda-forte hover:shadow-hover',
   );

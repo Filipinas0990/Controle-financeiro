@@ -18,13 +18,13 @@ const BTN = 'inline-flex items-center justify-center whitespace-nowrap border fo
   + 'disabled:opacity-60 disabled:cursor-progress [&>span]:inline-flex';
 
 const BTN_VARIANTE = {
-  primario:   'bg-verde-700 border-transparent text-white not-disabled:hover:bg-verde-800',
-  verde:      'bg-verde-600 border-transparent text-white shadow-xs not-disabled:hover:bg-verde-700',
+  primario:   'bg-marca-700 border-transparent text-white not-disabled:hover:bg-marca-800',
+  marca:      'bg-marca-600 border-transparent text-white shadow-xs not-disabled:hover:bg-marca-700',
   secundario: 'bg-superficie border-borda-forte text-texto not-disabled:hover:bg-superficie-2',
   fantasma:   'bg-transparent border-transparent text-texto-2 not-disabled:hover:bg-superficie-2 not-disabled:hover:text-texto',
   perigo:     'bg-vermelho-600 border-transparent text-white not-disabled:hover:bg-vermelho-700',
-  claro:      'bg-white border-verde-700/20 text-verde-700 hover:border-verde-600',
-  contorno:   'bg-superficie border-verde-600 text-verde-700 not-disabled:hover:bg-verde-50',
+  claro:      'bg-white border-marca-700/20 text-marca-700 hover:border-marca-600',
+  contorno:   'bg-superficie border-marca-600 text-marca-700 not-disabled:hover:bg-marca-50',
 };
 
 const BTN_TAMANHO = {
@@ -45,7 +45,7 @@ const ICONE_BTN = 'relative inline-grid place-items-center shrink-0 bg-transpare
 const ICONE_BTN_VARIANTE = {
   padrao:    'text-texto-2 hover:bg-superficie-2 hover:text-texto',
   perigo:    'text-texto-2 hover:bg-vermelho-100 hover:text-vermelho-700',
-  confirmar: 'text-verde-700 hover:bg-verde-100 hover:text-verde-800',
+  confirmar: 'text-marca-700 hover:bg-marca-100 hover:text-marca-800',
 };
 
 const ICONE_BTN_TAMANHO = {
@@ -57,7 +57,7 @@ export const iconeBtn = (variante = 'padrao', { tamanho = 'md' } = {}) =>
   cx(ICONE_BTN, ICONE_BTN_VARIANTE[variante], ICONE_BTN_TAMANHO[tamanho]);
 
 /** Link de texto com seta: "Ver todas →" */
-export const linkSeta = 'inline-flex items-center gap-1.5 text-sm font-bold text-verde-700 no-underline whitespace-nowrap cursor-pointer '
+export const linkSeta = 'inline-flex items-center gap-1.5 text-sm font-bold text-marca-700 no-underline whitespace-nowrap cursor-pointer '
   + '[&_svg]:size-3.75 [&_svg]:transition-transform [&_svg]:duration-150 hover:[&_svg]:translate-x-0.5';
 
 /* Cards ------------------------------------------------------------------ */
@@ -69,7 +69,7 @@ const CARD_VARIANTE = {
   padrao:     'gap-4 p-5 sm:p-6 bg-superficie border-borda',
   lista:      'gap-0 p-0 bg-superficie border-borda',
   categorias: 'gap-4.5 p-5 sm:p-6 bg-superficie border-borda',
-  futuro:     'gap-4 p-5 sm:p-6 bg-linear-135 from-[#e8f5ed] to-[#f4faf6] border-verde-600/18',
+  futuro:     'gap-4 p-5 sm:p-6 bg-linear-135 from-[#e8f0fd] to-[#f5f8ff] border-marca-600/18',
 };
 
 export const card = (variante = 'padrao') => cx(CARD, CARD_VARIANTE[variante]);
@@ -96,7 +96,7 @@ export const campoRotulo = 'text-xs font-semibold text-texto-2 [&_small]:font-me
 export const campos2     = 'grid gap-3 grid-cols-1 sm:grid-cols-2';
 export const erro        = 'text-vermelho-600 text-sm min-h-[1.15em] empty:min-h-0';
 
-const FOCO = 'focus:outline-none focus:border-verde-600 focus:ring-3 focus:ring-verde-600/18';
+const FOCO = 'focus:outline-none focus:border-marca-600 focus:ring-3 focus:ring-marca-600/18';
 
 /** Em tela de toque, campo com letra menor que 16px faz o iPhone dar zoom ao tocar nele. */
 const TOQUE_16 = 'sem-hover:text-[16px]';
@@ -136,10 +136,10 @@ export const busca = `h-9 w-full sm:w-52.5 pl-8.5 pr-3 border border-borda round
 export const eyebrow = (variante = 'padrao') => cx(
   'inline-flex items-center text-2xs font-bold tracking-widest uppercase',
   variante === 'icone'
-    ? 'gap-2.5 text-verde-700'
+    ? 'gap-2.5 text-marca-700'
     : cx(
       "gap-2 before:content-[''] before:size-1.5 before:rounded-full",
-      variante === 'claro' ? 'text-menta-clara before:bg-menta-clara' : 'text-verde-700 before:bg-verde-600',
+      variante === 'claro' ? 'text-celeste-clara before:bg-celeste-clara' : 'text-marca-700 before:bg-marca-600',
     ),
 );
 
@@ -176,11 +176,11 @@ export const neg = 'text-vermelho-600';
 /* Selos ------------------------------------------------------------------ */
 
 const SELO_TOM = {
-  bom:      'bg-verde-100 text-verde-800',
+  bom:      'bg-marca-100 text-marca-800',
   atencao:  'bg-amarelo-100 text-amarelo-700',
   critico:  'bg-vermelho-100 text-vermelho-700',
   neutro:   'bg-superficie-2 text-texto-2',
-  destaque: 'bg-white/12 text-white',     // sobre o card verde-escuro
+  destaque: 'bg-white/12 text-white',     // sobre o card azul-escuro
 };
 
 /** Pílula de variação ("↑ 12%") */
@@ -194,5 +194,5 @@ export const seloSaude = (tom = 'bom') =>
 /** Quadradinho com ícone ao lado de títulos */
 export const seloIcone = (suave = false) => cx(
   'inline-grid place-items-center shrink-0 rounded-chip [&_svg]:size-4.25',
-  suave ? 'size-9 bg-superficie-2 text-texto-2' : 'size-7.5 bg-white text-verde-700 shadow-[0_0_0_1px_rgb(35_129_90/0.16)]',
+  suave ? 'size-9 bg-superficie-2 text-texto-2' : 'size-7.5 bg-white text-marca-700 shadow-[0_0_0_1px_rgb(0_71_186/0.16)]',
 );

@@ -56,7 +56,7 @@ function Dia({ data, doMes, ehHoje, passou, itens }) {
       className={cx(
         'flex min-h-16 min-w-0 flex-col gap-1 border-t border-l border-borda/80 p-1 cursor-pointer transition-colors duration-150 [&:nth-child(7n+1)]:border-l-0',
         'sm:min-h-31 sm:gap-1.5 sm:p-2 print:min-h-24',
-        ehHoje ? 'bg-verde-100/80' : 'hover:bg-white/70',
+        ehHoje ? 'bg-marca-100/80' : 'hover:bg-white/70',
       )}
     >
       <div className="flex items-center gap-1.5">
@@ -66,7 +66,7 @@ function Dia({ data, doMes, ehHoje, passou, itens }) {
           aria-label={`${dataLonga(data)}${ehHoje ? ' (hoje)' : ''}: ${itens.length ? `${itens.length} na agenda` : 'nada marcado'}`}
           className={cx(
             'grid size-6.5 place-items-center rounded-full text-xs tabular-nums cursor-pointer sm:size-7.5 sm:text-sm',
-            ehHoje ? 'bg-verde-600 font-bold text-white'
+            ehHoje ? 'bg-marca-600 font-bold text-white'
               : !doMes ? 'font-medium text-texto-3/60'
               : passou ? 'font-medium text-texto-3'
               : 'font-semibold text-texto',
@@ -74,7 +74,7 @@ function Dia({ data, doMes, ehHoje, passou, itens }) {
         >
           {diaDoIso(data)}
         </button>
-        {ehHoje && <span className="hidden text-2xs font-bold text-verde-700 sm:inline">Hoje</span>}
+        {ehHoje && <span className="hidden text-2xs font-bold text-marca-700 sm:inline">Hoje</span>}
       </div>
 
       <div className={cx('hidden min-w-0 flex-col gap-1 sm:flex', !doMes && 'opacity-60')}>

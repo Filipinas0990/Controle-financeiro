@@ -73,7 +73,7 @@ function AlternarGrafico() {
             key={v} aria-pressed={ativo} title={rotulo} aria-label={rotulo} onClick={() => mudarRel({ grafico: v })}
             className={cx(
               'grid h-8.5 w-12 place-items-center rounded-lg cursor-pointer transition-colors',
-              ativo ? 'bg-superficie text-verde-600 shadow-aba' : 'text-texto-3 hover:text-texto-2',
+              ativo ? 'bg-superficie text-marca-600 shadow-aba' : 'text-texto-3 hover:text-texto-2',
             )}
           >
             <IconeRel nome={v} className="size-5" />
@@ -185,14 +185,14 @@ function Vazio({ nome, emLinhas }) {
       {emLinhas ? (
         <svg width="170" height="90" viewBox="0 0 170 90" aria-hidden="true">
           {[52, 72, 40, 64, 46, 84, 30].map((h, i) => (
-            <rect key={i} x={i * 23} y={90 - h} width="15" height={h} rx="2" fill={i % 2 ? '#e7eae8' : '#8c928f'} />
+            <rect key={i} x={i * 23} y={90 - h} width="15" height={h} rx="2" fill={i % 2 ? '#e6e9f0' : '#8c93a0'} />
           ))}
         </svg>
       ) : (
         <svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true">
-          <circle cx="55" cy="55" r="42" fill="none" stroke="#eef1ef" strokeWidth="22" />
-          <path d="M55 13a42 42 0 0 1 36.4 63" fill="none" stroke="#8c928f" strokeWidth="22" />
-          <path d="M91.4 76A42 42 0 0 1 40 94.2" fill="none" stroke="#b9bfbc" strokeWidth="22" />
+          <circle cx="55" cy="55" r="42" fill="none" stroke="#eef1f6" strokeWidth="22" />
+          <path d="M55 13a42 42 0 0 1 36.4 63" fill="none" stroke="#8c93a0" strokeWidth="22" />
+          <path d="M91.4 76A42 42 0 0 1 40 94.2" fill="none" stroke="#b9c0cc" strokeWidth="22" />
         </svg>
       )}
       <div>

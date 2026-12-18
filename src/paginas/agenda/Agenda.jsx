@@ -44,7 +44,7 @@ export function Agenda() {
             <Icone nome="chev-dir" />
           </button>
         </div>
-        <button className={cx(btn('verde', { tamanho: 'grande' }), 'ml-auto print:hidden max-sm:w-full')} onClick={() => abrirModal('compromisso')}>
+        <button className={cx(btn('marca', { tamanho: 'grande' }), 'ml-auto print:hidden max-sm:w-full')} onClick={() => abrirModal('compromisso')}>
           Novo compromisso
         </button>
       </header>

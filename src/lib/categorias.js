@@ -8,9 +8,9 @@ import { semAcento, capitalizar } from './formato.js';
  *  O que fica de fora vai para "Outros", em cinza.
  * ------------------------------------------------------------------ */
 
-const P = ['#23815a', '#ec7a3c', '#3f7fe0', '#e0a100', '#7a5ce6', '#00a5a8', '#a8561c', '#e0609a'];
-export const COR_NEUTRA     = '#a3b3aa';
-export const COR_SEM_CATEG  = '#cfd7d2';
+const P = ['#0047ba', '#ec7a3c', '#38bdf8', '#e0a100', '#7a5ce6', '#9f1239', '#a8561c', '#e0609a'];
+export const COR_NEUTRA     = '#a3abb8';
+export const COR_SEM_CATEG  = '#cfd5df';
 // Par receitas/despesas: os mesmos dois primeiros tons, que passam juntos no teste de daltonismo.
 export const COR_RECEITA    = P[0];
 export const COR_DESPESA    = P[1];

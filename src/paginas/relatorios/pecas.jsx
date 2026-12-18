@@ -40,7 +40,7 @@ export function useFecharFora(ref, aberto, fechar) {
   }, [ref, aberto, fechar]);
 }
 
-/** "diário semanal mensal": a ativa fica verde com um triângulo embaixo; a que não cabe fica apagada. */
+/** "diário semanal mensal": a ativa fica azul com um triângulo embaixo; a que não cabe fica apagada. */
 export function Escalas({ opcoes, valor, disponiveis, aoMudar }) {
   return (
     <div className="flex items-center gap-3" role="group" aria-label="Agrupar por">
@@ -51,7 +51,7 @@ export function Escalas({ opcoes, valor, disponiveis, aoMudar }) {
             key={v} type="button" disabled={!ok} aria-pressed={ativa} onClick={() => aoMudar(v)}
             className={cx(
               'relative bg-transparent text-sm cursor-pointer disabled:cursor-default',
-              ativa ? "font-semibold text-verde-600 after:absolute after:top-full after:left-1/2 after:mt-0.5 after:-translate-x-1/2 after:border-x-4 after:border-t-4 after:border-x-transparent after:border-t-verde-600 after:content-['']"
+              ativa ? "font-semibold text-marca-600 after:absolute after:top-full after:left-1/2 after:mt-0.5 after:-translate-x-1/2 after:border-x-4 after:border-t-4 after:border-x-transparent after:border-t-marca-600 after:content-['']"
                 : ok ? 'font-medium text-texto-2 hover:text-texto' : 'text-texto-3/60',
             )}
           >
@@ -67,7 +67,7 @@ export function CaixaNaoPagas() {
   return (
     <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-medium text-texto">
       <input
-        type="checkbox" className="size-4.5 cursor-pointer accent-verde-600"
+        type="checkbox" className="size-4.5 cursor-pointer accent-marca-600"
         checked={rel.naoPagas} onChange={e => mudarRel({ naoPagas: e.target.checked })}
       />
       Considerar movimentações não pagas

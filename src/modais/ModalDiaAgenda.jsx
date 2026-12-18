@@ -80,7 +80,7 @@ export function ModalDiaAgenda({ id, data }) {
       corpo="lista"
       rodape={<>
         <button type="button" className={btn('secundario')} onClick={() => fecharModal(id)}>Fechar</button>
-        <button type="button" className={btn('verde')} onClick={() => abrirModal('compromisso', { data })}>
+        <button type="button" className={btn('marca')} onClick={() => abrirModal('compromisso', { data })}>
           <Icone nome="mais" /> Novo compromisso
         </button>
       </>}

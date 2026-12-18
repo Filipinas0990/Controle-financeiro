@@ -83,7 +83,7 @@ export function LinhaTransacao({ t, acoes = true }) {
         )}
         <span className={cx(
           'whitespace-nowrap text-md font-bold tabular-nums',
-          pendente ? 'text-texto-2' : entrada && 'text-verde-700',
+          pendente ? 'text-texto-2' : entrada && 'text-marca-700',
         )}>
           {entrada ? '+' : '−'} {fmt(valor)}
         </span>

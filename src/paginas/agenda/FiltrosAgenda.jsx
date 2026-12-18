@@ -4,7 +4,7 @@ import { alternarFiltroAgenda } from '../../lib/acoes-agenda.js';
 import { abrirModal } from '../../lib/modais.js';
 import { cx } from '../../estilos/classes.js';
 
-const link = 'bg-transparent text-sm font-bold text-verde-700 cursor-pointer hover:underline';
+const link = 'bg-transparent text-sm font-bold text-marca-700 cursor-pointer hover:underline';
 
 /** Pílulas que ligam/desligam cada grupo no calendário, com quantos há no mês. */
 export function FiltrosAgenda({ itensDoMes }) {

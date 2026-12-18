@@ -10,7 +10,7 @@ import { useFecharFora } from './pecas.jsx';
  * ------------------------------------------------------------------ */
 
 const itemMenu = 'block w-full rounded-md bg-transparent px-4 py-1.5 text-center text-sm text-texto cursor-pointer hover:bg-black/5';
-const campoData = 'h-9 w-full rounded-lg border border-borda-forte bg-superficie px-2 text-sm sem-hover:text-[16px] focus:border-verde-600 focus:outline-none';
+const campoData = 'h-9 w-full rounded-lg border border-borda-forte bg-superficie px-2 text-sm sem-hover:text-[16px] focus:border-marca-600 focus:outline-none';
 
 export function SeletorPeriodo() {
   const p = periodoAtual();
@@ -68,7 +68,7 @@ export function SeletorPeriodo() {
               <label className="flex flex-col gap-1 text-2xs font-semibold text-texto-2">
                 Até<input type="date" className={campoData} value={ate} onChange={e => setAte(e.target.value)} required />
               </label>
-              <button type="submit" className="mt-1 h-8.5 rounded-lg bg-verde-600 text-sm font-semibold text-white cursor-pointer hover:bg-verde-700">
+              <button type="submit" className="mt-1 h-8.5 rounded-lg bg-marca-600 text-sm font-semibold text-white cursor-pointer hover:bg-marca-700">
                 Aplicar
               </button>
             </form>

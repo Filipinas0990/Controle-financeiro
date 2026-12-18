@@ -16,7 +16,7 @@ export function ModalAjuda({ id }) {
     <Modal id={id} titulo="Ajuda e orientações" tamanho="larga" corpo="ajuda">
       {TOPICOS.map(([icone, titulo, texto]) => (
         <section key={titulo}>
-          <h4 className="mb-1.5 flex items-center gap-2 text-md font-bold [&_svg]:text-verde-700">
+          <h4 className="mb-1.5 flex items-center gap-2 text-md font-bold [&_svg]:text-marca-700">
             <span><Icone nome={icone} /></span>{titulo}
           </h4>
           <p className="text-sm leading-[1.55] text-texto-2">{texto}</p>

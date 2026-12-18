@@ -6,11 +6,11 @@ import { reais, num } from './dados.js';
 import { dmy } from './periodo.js';
 
 /* ------------------------------------------------------------------ *
- *  Entradas x Saídas: colunas verdes e vermelhas por intervalo e o
+ *  Entradas x Saídas: colunas azuis e vermelhas por intervalo e o
  *  saldo como uma área azul-clara (abaixo de zero quando fica negativo)
  * ------------------------------------------------------------------ */
 
-export const COR_ENTRADA = '#22b35e';
+export const COR_ENTRADA = '#0047ba';
 export const COR_SAIDA   = '#e5383b';
 const SALDO_AREA  = '#e8eef9';
 const SALDO_LINHA = '#c3d3ee';
@@ -61,7 +61,7 @@ export function BarrasFluxo({ linhas }) {
           {areaSaldo && <path d={areaSaldo} fill={SALDO_AREA} />}
           <line x1={mE} x2={W - mD} y1={y0} y2={y0} stroke={SALDO_LINHA} />
           {n > 1 && <path d={linhaSaldo} fill="none" stroke={SALDO_LINHA} strokeWidth="1.5" />}
-          {foco != null && <rect x={mE + banda * foco} y={mT} width={banda} height={alt} fill="#17201b" opacity="0.035" />}
+          {foco != null && <rect x={mE + banda * foco} y={mT} width={banda} height={alt} fill="#111b2e" opacity="0.035" />}
           {linhas.map((l, i) => (
             <g key={l.de}>
               <path d={colunaCima(cx(i) - bw - 1, y(l.entradas), bw, y0 - y(l.entradas), 2)} fill={COR_ENTRADA} />
