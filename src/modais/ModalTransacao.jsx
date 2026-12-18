@@ -71,13 +71,21 @@ export function ModalTransacao({ id, t = null }) {
   const [status, setStatus]       = useState(() => t?.status || statusPelaData(data));
   const [repetir, setRepetir]     = useState(false);
   const [qtd, setQtd]             = useState('12');
+  const [observacao, setObservacao]               = useState(t?.observacao || '');
+  const [mostrarComentario, setMostrarComentario] = useState(!!t?.observacao);
   const [erro, setErro]           = useState('');
   const [salvando, setSalvando]   = useState(false);
 
   // A pessoa escolheu: a sugestão automática não sobrescreve mais.
   const categoriaManual = useRef(!!t?.categoria);
   const statusManual    = useRef(editando);
-  const campos = { descricao: useRef(null), valor: useRef(null), data: useRef(null), qtd: useRef(null) };
+  const campos = {
+    descricao: useRef(null),
+    valor: useRef(null),
+    data: useRef(null),
+    qtd: useRef(null),
+    observacao: useRef(null),
+  };
 
   const lista = categoriasDe(contexto, tipo);
   const extra = categoria && !lista.some(c => c.id === categoria) ? infoCategoria(categoria, contexto, tipo) : null;
@@ -101,9 +109,25 @@ export function ModalTransacao({ id, t = null }) {
     if (!statusManual.current && nova) setStatus(statusPelaData(nova));
   }
 
+  function alternarComentario() {
+    setMostrarComentario((atual) => {
+      const prox = !atual;
+      if (prox) requestAnimationFrame(() => campos.observacao.current?.focus());
+      return prox;
+    });
+  }
+
   async function salvar() {
     setErro('');
-    const dados = { tipo, descricao: descricao.trim(), valor: lerValor(valor), data, categoria: categoria || null, status };
+    const dados = {
+      tipo,
+      descricao: descricao.trim(),
+      observacao: observacao.trim() || null,
+      valor: lerValor(valor),
+      data,
+      categoria: categoria || null,
+      status,
+    };
     const repeticoes = !editando && repetir ? Math.round(Number(qtd)) : 1;
     const falhar = (mensagem, campoAlvo) => { setErro(mensagem); campoAlvo.current?.focus(); };
 
@@ -256,8 +280,8 @@ export function ModalTransacao({ id, t = null }) {
         </span>
       </label>
 
-      {/* Ações rápidas circulares: situação + repetir */}
-      <div className="flex items-start justify-center gap-7 pt-1">
+      {/* Ações rápidas circulares: situação, repetir e comentário */}
+      <div className="flex items-start justify-center gap-5 pt-1 sm:gap-6">
         <BotaoCirculo
           ativo={status === 'pago'}
           tom="verde"
@@ -281,6 +305,13 @@ export function ModalTransacao({ id, t = null }) {
             aoClicar={() => setRepetir(atual => !atual)}
           />
         )}
+        <BotaoCirculo
+          ativo={mostrarComentario || !!observacao.trim()}
+          tom="verde"
+          icone="comentario"
+          rotulo="Comentário"
+          aoClicar={alternarComentario}
+        />
       </div>
 
       {!editando && repetir && (
@@ -297,6 +328,24 @@ export function ModalTransacao({ id, t = null }) {
           />
           <span>meses <span className="text-texto-3">· futuros entram pendentes</span></span>
         </label>
+      )}
+
+      {mostrarComentario && (
+        <div className="flex flex-col gap-2 animate-surgir">
+          <p className="text-sm font-bold text-texto">Adicionar comentário</p>
+          <label className={campo}>
+            <span className={campoRotulo}>Observação</span>
+            <textarea
+              ref={campos.observacao}
+              rows={3}
+              maxLength={500}
+              placeholder="Adicione uma observação…"
+              value={observacao}
+              onChange={e => setObservacao(e.target.value)}
+              className="w-full resize-y rounded-xl border border-borda bg-superficie px-3.5 py-2.5 text-sm leading-relaxed text-texto placeholder:text-texto-3 transition-[border-color,box-shadow] duration-150 hover:border-borda-forte sem-hover:text-[16px] focus:border-verde-600 focus:outline-none focus:ring-3 focus:ring-verde-600/15"
+            />
+          </label>
+        </div>
       )}
 
       {erro && <p className={cx(classeErro, 'text-center')} role="alert">{erro}</p>}

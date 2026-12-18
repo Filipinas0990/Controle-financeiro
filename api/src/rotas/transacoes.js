@@ -8,11 +8,12 @@ import {
  *  /api/transacoes e /api/abatimentos
  * ------------------------------------------------------------------ */
 
-const COLUNAS = ['mes_id', 'descricao', 'valor', 'valor_restante', 'tipo', 'categoria', 'data', 'status'];
+const COLUNAS = ['mes_id', 'descricao', 'observacao', 'valor', 'valor_restante', 'tipo', 'categoria', 'data', 'status'];
 
 const CAMPOS = {
   mes_id:         UUID,
   descricao:      TEXTO(200),
+  observacao:     TEXTO_OPCIONAL(500),
   valor:          DINHEIRO,
   valor_restante: { type: 'number', minimum: 0, maximum: 9_999_999_999.99 },
   tipo:           { type: 'string', enum: ['entrada', 'saida'] },

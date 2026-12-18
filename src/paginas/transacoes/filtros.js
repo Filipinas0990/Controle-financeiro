@@ -19,6 +19,6 @@ export function filtrar(lista, filtros) {
     if (!filtroTipo.conta(t)) return false;
     if (filtros.categoria === '__sem') { if (t.categoria) return false; }
     else if (filtros.categoria && t.categoria !== filtros.categoria) return false;
-    return !busca || semAcento(t.descricao.toLowerCase()).includes(busca);
+    return !busca || semAcento(`${t.descricao} ${t.observacao || ''}`.toLowerCase()).includes(busca);
   });
 }

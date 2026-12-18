@@ -38,6 +38,12 @@ export function LinhaTransacao({ t, acoes = true }) {
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-md font-semibold">{t.descricao}</span>
         <span className="text-xs text-texto-2">{info.rotulo} · {dataCurta(t.dataEf)}{abatido && ` · abatido de ${fmt(t.valor)}`}</span>
+        {t.observacao && (
+          <span className="inline-flex items-center gap-1.5 text-xs text-texto-3 [&_svg]:size-3.25 [&_svg]:shrink-0" title={t.observacao}>
+            <Icone nome="comentario" />
+            <span className="truncate">{t.observacao}</span>
+          </span>
+        )}
       </div>
 
       {/* Ações ficam antes do valor: os valores se alinham à direita, com o total do dia.
