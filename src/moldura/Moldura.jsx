@@ -80,7 +80,7 @@ export function Moldura({ pagina, rotulo, children }) {
     <div
       className={cx(
         'grid min-h-dvh grid-cols-1 lg:transition-[grid-template-columns] lg:duration-200 lg:ease-out',
-        recolhida ? 'lg:grid-cols-[76px_minmax(0,1fr)]' : 'lg:grid-cols-[260px_minmax(0,1fr)]',
+        recolhida ? 'lg:grid-cols-[88px_minmax(0,1fr)]' : 'lg:grid-cols-[264px_minmax(0,1fr)]',
       )}
     >
       <Lateral

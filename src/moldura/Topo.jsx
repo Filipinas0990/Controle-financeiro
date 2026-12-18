@@ -22,7 +22,7 @@ export function Topo({ rotulo, popover, aoAlternarPopover, aoFecharPopover, aoAb
   const urgentes = estado.carregado ? contasProximas(3).length : 0;
 
   return (
-    <header className="sticky top-0 z-50 flex h-17 items-center gap-3 border-b border-borda bg-white/92 px-4 backdrop-blur-[8px] sm:gap-4 sm:px-5 lg:h-20 lg:px-10">
+    <header className="sticky top-0 z-50 flex h-17 items-center gap-3 border-b border-borda bg-white/92 px-4 backdrop-blur-[8px] sm:gap-4 sm:px-5 lg:h-18 lg:border-borda/60 lg:bg-fundo/90 lg:px-10">
       <button className={cx(iconeBtn(), 'lg:hidden')} onClick={aoAbrirMenu} aria-label="Abrir menu"><span><Icone nome="menu" /></span></button>
       <nav className="flex min-w-0 items-center gap-2.5 text-md text-texto-2 [&_svg]:size-4" aria-label="Você está em">
         <span className="max-sm:hidden">{estado.contexto === 'empresa' ? 'Finanças da empresa' : 'Finanças pessoais'}</span>

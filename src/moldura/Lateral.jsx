@@ -18,15 +18,15 @@ const ESPACOS = {
 };
 
 export const itemMenu = (ativo = false, recolhida = false) => cx(
-  'group relative flex h-10 w-full items-center gap-3 rounded-full px-3.5 text-left text-sm no-underline cursor-pointer transition-colors duration-150 [&_svg]:size-4.5 [&_svg]:shrink-0',
+  'group relative flex h-9.5 w-full items-center gap-3 rounded-full px-3.5 text-left text-sm no-underline cursor-pointer transition-colors duration-150 [&_svg]:size-4.5 [&_svg]:shrink-0',
   recolhida && 'lg:mx-auto lg:size-10 lg:justify-center lg:px-0',
   ativo
-    ? 'bg-verde-100 font-semibold text-verde-900 [&_svg]:text-verde-600'
-    : 'bg-transparent font-medium text-texto-2 hover:bg-superficie-2 hover:text-texto [&_svg]:text-texto-3 hover:[&_svg]:text-texto-2',
+    ? 'bg-[#ddf7e8] font-semibold text-verde-900 [&_svg]:text-verde-600'
+    : 'bg-transparent font-medium text-texto-2 hover:bg-superficie-2 hover:text-texto [&_svg]:text-texto-2 hover:[&_svg]:text-texto',
 );
 
 /**
- * Menu lateral: navegação e espaço da conta. No celular, gaveta.
+ * Menu lateral: cartão flutuante no desktop, gaveta no celular.
  * A conta (nome, ajuda, sair) fica só no avatar do topo.
  */
 export function Lateral({
@@ -43,19 +43,20 @@ export function Lateral({
   return (
     <aside
       className={cx(
-        // h-dvh: altura da tela visível no celular (h-screen passa da barra do navegador).
+        // No celular é gaveta em tela cheia; no desktop vira um cartão flutuante preso à janela (sticky top-3).
         'fixed top-0 left-0 z-90 flex h-dvh w-72 max-w-[85vw] flex-col border-r border-borda bg-superficie',
         'pl-[env(safe-area-inset-left)] shadow-alta transition-[translate,visibility] duration-250 ease-out',
-        'lg:visible lg:sticky lg:z-40 lg:w-auto lg:max-w-none lg:translate-x-0 lg:pl-0 lg:shadow-none lg:transition-none',
+        'lg:visible lg:sticky lg:top-3 lg:z-40 lg:my-3 lg:ml-3 lg:h-[calc(100dvh-24px)] lg:w-auto lg:max-w-none lg:translate-x-0',
+        'lg:rounded-2xl lg:border lg:border-borda/80 lg:pl-0 lg:shadow-card lg:transition-none',
         aberta ? 'visible translate-x-0' : 'invisible -translate-x-full',
       )}
       aria-label="Menu principal"
     >
-      {/* Topo da sidebar: marca + botão recolher (desktop) / fechar (celular) */}
+      {/* Topo da sidebar: marca + botão circular de recolher (desktop) / fechar (celular) */}
       <div
         className={cx(
-          'flex shrink-0 items-center justify-between gap-2 border-b border-borda/70 px-4 pt-4 pb-3.5',
-          recolhida && 'lg:flex-col lg:gap-2.5 lg:px-2 lg:py-3.5',
+          'flex shrink-0 items-center justify-between gap-2 px-4 pt-4.5 pb-2.5',
+          recolhida && 'lg:flex-col lg:gap-2.5 lg:px-2 lg:pt-4 lg:pb-2',
         )}
       >
         <a
@@ -71,7 +72,7 @@ export function Lateral({
           onClick={aoAlternarRecolher}
           title={recolhida ? 'Expandir menu' : 'Recolher menu'}
           aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}
-          className="hidden size-8 shrink-0 place-items-center rounded-lg text-texto-3 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:inline-grid [&_svg]:size-4.5"
+          className="hidden size-7.5 shrink-0 place-items-center rounded-full border border-borda/90 bg-superficie text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:inline-grid [&_svg]:size-4"
         >
           <Icone nome={recolhida ? 'expandir' : 'recolher'} />
         </button>
@@ -80,15 +81,15 @@ export function Lateral({
           type="button"
           onClick={aoFecharMenu}
           aria-label="Fechar menu"
-          className="inline-grid size-8 shrink-0 place-items-center rounded-lg text-texto-3 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:hidden [&_svg]:size-4.5"
+          className="inline-grid size-8 shrink-0 place-items-center rounded-full border border-borda/80 text-texto-2 transition-colors duration-150 hover:bg-superficie-2 hover:text-texto cursor-pointer lg:hidden [&_svg]:size-4"
         >
           <Icone nome="fechar" />
         </button>
       </div>
 
       {/* Área rolável de navegação */}
-      <div className={cx('flex-1 overflow-y-auto overscroll-contain py-3.5', recolhida ? 'px-3 lg:px-2' : 'px-3')}>
-        <nav className="flex flex-col gap-1" aria-label="Páginas">
+      <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain py-2', recolhida ? 'px-3 lg:px-2' : 'px-3')}>
+        <nav className="flex flex-col gap-0.5" aria-label="Páginas">
           {ITENS.map((item) => {
             const ativo = item.id === pagina;
             return (
@@ -124,44 +125,45 @@ export function Lateral({
             );
           })}
         </nav>
+      </div>
 
-        <div className={cx('my-3 border-t border-borda/75', recolhida ? 'mx-2 lg:mx-1.5' : 'mx-2')} />
-
+      {/* Rodapé fixo da sidebar: selo do espaço + botão principal */}
+      <div
+        className={cx(
+          'mt-auto shrink-0 border-t border-borda/60 px-3 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]',
+          recolhida && 'lg:px-2 lg:pb-3',
+        )}
+      >
+        {/* Selo suave do espaço (Pessoal / Empresa) */}
         <div
           className={cx(
-            'flex h-10 items-center gap-3 rounded-full px-3.5 text-sm text-texto-2',
-            recolhida && 'lg:mx-auto lg:size-10 lg:justify-center lg:px-0',
+            'flex h-8.5 w-full items-center justify-center gap-1.5 rounded-lg bg-[#ddf7e8] px-3 text-xs font-semibold text-verde-800',
+            recolhida && 'lg:mx-auto lg:size-9 lg:px-0',
           )}
           title={`Espaço ${espaco.rotulo} — ${espaco.descricao}`}
         >
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-verde-50 text-verde-700 [&_svg]:size-3.5">
-            <Icone nome={espaco.icone} />
-          </span>
-          <span className={cx('truncate font-medium', recolhida && 'lg:hidden')}>
-            Espaço {espaco.rotulo}
-          </span>
+          <span className="inline-flex text-verde-600 [&_svg]:size-3.75"><Icone nome={espaco.icone} /></span>
+          <span className={cx('truncate', recolhida && 'lg:hidden')}>Espaço {espaco.rotulo}</span>
         </div>
-      </div>
 
-      {/* Rodapé da sidebar: atalho rápido */}
-      <div className={cx('mt-auto shrink-0 px-3 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]', recolhida && 'lg:px-2')}>
+        <p className={cx('mt-1.5 text-center text-[11px] text-texto-2', recolhida && 'lg:hidden')}>
+          {estado.demo ? 'Modo demonstração' : espaco.conta}
+        </p>
+
+        {/* Botão de ação principal no rodapé */}
         <button
           type="button"
           onClick={() => { aoFecharPopover(); aoFecharMenu?.(); abrirModal('transacao'); }}
           title={recolhida ? 'Nova transação' : undefined}
           aria-label="Nova transação"
           className={cx(
-            'flex h-9.5 w-full items-center justify-center gap-1.5 rounded-xl border border-verde-600/25 bg-verde-50 px-3 text-xs font-bold text-verde-700 cursor-pointer transition-colors duration-150 hover:border-verde-600/40 hover:bg-verde-100 [&_svg]:size-3.75 [&_svg]:stroke-[2.3]',
+            'mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-verde-600 px-3 text-sm font-bold text-white shadow-xs cursor-pointer transition-colors duration-150 hover:bg-verde-700 active:translate-y-px [&_svg]:size-4 [&_svg]:stroke-[2.3]',
             recolhida && 'lg:mx-auto lg:size-10 lg:px-0',
           )}
         >
           <Icone nome="mais" />
           <span className={cx(recolhida && 'lg:hidden')}>Nova transação</span>
         </button>
-
-        <p className={cx('mt-2 text-center text-[11px] font-medium text-texto-3', recolhida && 'lg:hidden')}>
-          {estado.demo ? 'Modo demonstração' : espaco.conta}
-        </p>
       </div>
     </aside>
   );
