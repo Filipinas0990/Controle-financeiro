@@ -15,7 +15,21 @@ export const COR_SEM_CATEG  = '#cfd7d2';
 export const COR_RECEITA    = P[0];
 export const COR_DESPESA    = P[1];
 
-const cat = (id, rotulo, cor, palavras = []) => ({ id, rotulo, cor, palavras });
+/* Ícone de cada categoria pelo id (desenhos em componentes/icones.js). */
+const ICONE_CATEGORIA = {
+  // despesas pessoais
+  moradia: 'casa', alimentacao: 'talheres', compras: 'sacola', saude: 'saude', transporte: 'carro',
+  contas: 'fatura', lazer: 'ingresso', educacao: 'livro', outros: 'etiqueta',
+  // despesas da empresa
+  fornecedores: 'caixa', impostos: 'percentual', folha: 'pessoas', estrutura: 'predio',
+  marketing: 'megafone', software: 'monitor', servicos: 'maleta', taxas: 'banco',
+  // receitas
+  salario: 'carteira', freelance: 'maleta', investimentos: 'projecoes', reembolso: 'repetir',
+  vendas: 'sacola', aportes: 'banco',
+};
+const ICONE_PADRAO = 'etiqueta';
+
+const cat = (id, rotulo, cor, palavras = []) => ({ id, rotulo, cor, palavras, icone: ICONE_CATEGORIA[id] || ICONE_PADRAO });
 
 export const CATEGORIAS = {
   pessoal: {
@@ -59,7 +73,7 @@ export const CATEGORIAS = {
   },
 };
 
-const SEM_CATEGORIA = { id: '', rotulo: 'Sem categoria', cor: COR_SEM_CATEG, palavras: [] };
+const SEM_CATEGORIA = { id: '', rotulo: 'Sem categoria', cor: COR_SEM_CATEG, palavras: [], icone: ICONE_PADRAO };
 
 export function categoriasDe(contexto, tipo) {
   return CATEGORIAS[contexto]?.[tipo] || [];
@@ -70,7 +84,7 @@ export function infoCategoria(id, contexto, tipo) {
   const achar = lista => lista.find(c => c.id === id);
   return achar(categoriasDe(contexto, tipo))
       || achar([...categoriasDe(contexto, 'saida'), ...categoriasDe(contexto, 'entrada')])
-      || { id, rotulo: capitalizar(id), cor: COR_NEUTRA, palavras: [] };
+      || { id, rotulo: capitalizar(id), cor: COR_NEUTRA, palavras: [], icone: ICONE_PADRAO };
 }
 
 /** Sugere a categoria pela descrição ("Supermercado" → Alimentação). */

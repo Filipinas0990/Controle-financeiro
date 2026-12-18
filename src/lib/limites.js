@@ -73,7 +73,7 @@ export function usoDosLimites(chave, { comPrevistos = true } = {}) {
     const usado = centavos(pago + (comPrevistos ? pendente : 0));
     const percentual = limite ? (usado / limite) * 100 : null;
     return {
-      id, rotulo: info.rotulo, cor: info.cor,
+      id, rotulo: info.rotulo, cor: info.cor, icone: info.icone,
       limite, pago, pendente, usado, percentual,
       resta: limite ? centavos(limite - usado) : null,
       situacao: limite ? situacaoDo(percentual) : null,

@@ -6,7 +6,7 @@ import { alternarPrevistosLimites, removerLimite, verCategoria, verRitmoDaCatego
 import { abrirModal } from '../../lib/modais.js';
 import { btn, card, iconeBtn, rotuloSecao, seloSaude } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
-import { Ponto } from '../../componentes/Ponto.jsx';
+import { IconeCategoria } from '../../componentes/IconeCategoria.jsx';
 import { TopoCard } from '../../componentes/TopoCard.jsx';
 import { BarraLimite } from '../../componentes/BarraLimite.jsx';
 
@@ -82,39 +82,41 @@ function LinhaComLimite({ u, hoje, previstos }) {
   const rotulo = `${u.rotulo}: ${fmt(u.pago)} pagos${previsto ? ` e ${fmt(previsto)} previstos` : ''} `
     + `de um limite de ${fmt(u.limite)} (${fmtPct(Math.round(u.percentual))})`;
   return (
-    <li className="flex flex-col gap-2.5 border-b border-borda py-4 last:border-b-0">
-      <div className="flex items-center gap-2.5">
-        <Ponto cor={u.cor} />
-        <button
-          className="min-w-0 flex-1 truncate bg-transparent text-left text-md font-semibold cursor-pointer hover:underline"
-          onClick={() => verCategoria(u.id)} title={`Ver lançamentos de ${u.rotulo}`}
-        >
-          {u.rotulo}
-        </button>
-        <div className="flex shrink-0 items-center">
-          <button className={iconeBtn('padrao', { tamanho: 'sm' })} onClick={() => verRitmoDaCategoria(u.id)}
-                  title="Ver no gráfico" aria-label={`Ver ${u.rotulo} no gráfico de ritmo`}>
-            <Icone nome="projecoes" />
+    <li className="flex gap-3.5 border-b border-borda py-4 last:border-b-0">
+      <IconeCategoria cat={u} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <div className="flex min-h-9 items-center gap-2.5">
+          <button
+            className="min-w-0 flex-1 truncate bg-transparent text-left text-md font-semibold cursor-pointer hover:underline"
+            onClick={() => verCategoria(u.id)} title={`Ver lançamentos de ${u.rotulo}`}
+          >
+            {u.rotulo}
           </button>
-          <button className={iconeBtn('padrao', { tamanho: 'sm' })} onClick={() => abrirModal('limite', { categoria: u.id })}
-                  title="Editar limite" aria-label={`Editar o limite de ${u.rotulo}`}>
-            <Icone nome="editar" />
-          </button>
-          <button className={iconeBtn('perigo', { tamanho: 'sm' })} onClick={() => removerLimite(u.id)}
-                  title="Remover limite" aria-label={`Remover o limite de ${u.rotulo}`}>
-            <Icone nome="lixeira" />
-          </button>
+          <div className="flex shrink-0 items-center">
+            <button className={iconeBtn('padrao', { tamanho: 'sm' })} onClick={() => verRitmoDaCategoria(u.id)}
+                    title="Ver no gráfico" aria-label={`Ver ${u.rotulo} no gráfico de ritmo`}>
+              <Icone nome="projecoes" />
+            </button>
+            <button className={iconeBtn('padrao', { tamanho: 'sm' })} onClick={() => abrirModal('limite', { categoria: u.id })}
+                    title="Editar limite" aria-label={`Editar o limite de ${u.rotulo}`}>
+              <Icone nome="editar" />
+            </button>
+            <button className={iconeBtn('perigo', { tamanho: 'sm' })} onClick={() => removerLimite(u.id)}
+                    title="Remover limite" aria-label={`Remover o limite de ${u.rotulo}`}>
+              <Icone nome="lixeira" />
+            </button>
+          </div>
         </div>
-      </div>
-      <BarraLimite pago={u.pago} previsto={previsto} limite={u.limite} hoje={hoje} situacao={u.situacao} rotulo={rotulo} />
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-sm text-texto-2">
-        <span className="tabular-nums">
-          <b className="text-texto">{fmt(u.usado)}</b> de {fmt(u.limite)} · {fmtPct(Math.round(u.percentual))}
-          {previsto > 0 && <span className="text-xs text-texto-3"> · {fmt(previsto)} previsto</span>}
-        </span>
-        <span className={seloSaude(u.situacao)}>
-          <Icone nome={u.situacao === 'bom' ? 'check' : 'alerta'} />{textoSituacao(u)}
-        </span>
+        <BarraLimite pago={u.pago} previsto={previsto} limite={u.limite} hoje={hoje} situacao={u.situacao} rotulo={rotulo} />
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-sm text-texto-2">
+          <span className="tabular-nums">
+            <b className="text-texto">{fmt(u.usado)}</b> de {fmt(u.limite)} · {fmtPct(Math.round(u.percentual))}
+            {previsto > 0 && <span className="text-xs text-texto-3"> · {fmt(previsto)} previsto</span>}
+          </span>
+          <span className={seloSaude(u.situacao)}>
+            <Icone nome={u.situacao === 'bom' ? 'check' : 'alerta'} />{textoSituacao(u)}
+          </span>
+        </div>
       </div>
     </li>
   );
@@ -122,8 +124,8 @@ function LinhaComLimite({ u, hoje, previstos }) {
 
 function LinhaSemLimite({ u }) {
   return (
-    <li className="flex items-center gap-2.5 border-b border-borda py-1.5 last:border-b-0">
-      <Ponto cor={u.cor} />
+    <li className="flex items-center gap-3 border-b border-borda py-2 last:border-b-0">
+      <IconeCategoria cat={u} pequeno />
       <span className="min-w-0 flex-1 truncate text-md">{u.rotulo}</span>
       {u.usado > 0 && <span className="text-sm text-texto-2 tabular-nums">{fmt(u.usado)}</span>}
       <button className={btn('fantasma', { tamanho: 'sm' })} onClick={() => abrirModal('limite', { categoria: u.id })}
@@ -140,9 +142,9 @@ function Legenda({ hoje, previstos }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borda pt-3.5">
       <div className="flex flex-wrap gap-x-4.5 gap-y-2">
-        <span className={item}><i className="h-2 w-4 shrink-0 rounded-full bg-verde-600" />Pago</span>
-        {previstos && <span className={item}><i className="h-2 w-4 shrink-0 rounded-full bg-verde-600/35" />Previsto (pendente)</span>}
-        {hoje && <span className={item}><i className="h-3 w-0.5 shrink-0 rounded-xs bg-texto-2" />Hoje: onde o gasto estaria num ritmo constante</span>}
+        <span className={item}><i className="h-3 w-5 shrink-0 rounded-full bg-verde-600" />Pago</span>
+        {previstos && <span className={item}><i className="h-3 w-5 shrink-0 rounded-full bg-verde-600/35" />Previsto (pendente)</span>}
+        {hoje && <span className={item}><i className="h-4 w-0.5 shrink-0 rounded-xs bg-texto-2" />Hoje: onde o gasto estaria num ritmo constante</span>}
       </div>
       <button className={btn('fantasma', { tamanho: 'sm' })} aria-pressed={!previstos} onClick={alternarPrevistosLimites}>
         <Icone nome={previstos ? 'olho-fechado' : 'olho'} />{previstos ? 'Esconder previstos' : 'Mostrar previstos'}
