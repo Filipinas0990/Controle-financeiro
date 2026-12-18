@@ -41,7 +41,7 @@ export function BarraInferior({ pagina }) {
   return (
     <nav
       className={cx(
-        'fixed inset-x-0 bottom-0 z-70 border-t border-borda bg-white/95 backdrop-blur-[8px] lg:hidden',
+        'fixed inset-x-0 bottom-0 z-70 border-t border-borda bg-white/95 backdrop-blur-[8px] lg:hidden print:hidden',
         'pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]',
       )}
       aria-label="Navegação rápida"

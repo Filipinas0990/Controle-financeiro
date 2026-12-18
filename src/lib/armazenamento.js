@@ -39,9 +39,13 @@ const remoto = {
     const busca = new URLSearchParams({ mes, so_este_mes: String(soEsteMes) });
     return api(`/limites/${encodeURIComponent(categoria)}?${busca}`, { metodo: 'DELETE' });
   },
+  /** Marca (ou desmarca) uma data do compromisso como concluída. */
+  concluirCompromisso(id, data, concluido) {
+    return api(`/compromissos/${id}/concluir`, { metodo: 'POST', corpo: { data, concluido } });
+  },
 };
 
-const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [] });
+const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [] });
 
 const memoria = {
   banco: BANCO_VAZIO(),
@@ -78,6 +82,12 @@ const memoria = {
   },
   async removerLimite(categoria, mes, soEsteMes) {
     await this.definirLimite(categoria, mes, null, soEsteMes);
+  },
+  async concluirCompromisso(id, data, concluido) {
+    const c = this.banco.compromissos.find(l => l.id === id);
+    if (!c) return;
+    const outras = (c.concluidas || []).filter(d => d !== data);
+    c.concluidas = concluido ? [...outras, data] : outras;
   },
 };
 

@@ -9,6 +9,9 @@ import { ModalLimite } from './ModalLimite.jsx';
 import { ModalLancamentos } from './ModalLancamentos.jsx';
 import { ModalConfirmar } from './ModalConfirmar.jsx';
 import { ModalAjuda } from './ModalAjuda.jsx';
+import { ModalCompromisso } from './ModalCompromisso.jsx';
+import { ModalDiaAgenda } from './ModalDiaAgenda.jsx';
+import { ModalAgendaAjuda } from './ModalAgendaAjuda.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Desenha as janelas abertas com abrirModal(tipo, props).
@@ -24,6 +27,9 @@ const TIPOS = {
   lancamentos: ModalLancamentos,
   confirmar:   ModalConfirmar,
   ajuda:       ModalAjuda,
+  compromisso:    ModalCompromisso,
+  'dia-agenda':   ModalDiaAgenda,
+  'agenda-ajuda': ModalAgendaAjuda,
 };
 
 export function CamadaModais() {

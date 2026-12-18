@@ -8,6 +8,7 @@ import { rotasMeses } from './rotas/meses.js';
 import { rotasTransacoes } from './rotas/transacoes.js';
 import { rotasLogs } from './rotas/logs.js';
 import { rotasLimites } from './rotas/limites.js';
+import { rotasCompromissos } from './rotas/compromissos.js';
 import { rotasEventos } from './rotas/eventos.js';
 import { rotasSaude } from './rotas/saude.js';
 
@@ -74,6 +75,7 @@ export async function construirApp({ config, pool, central }) {
     await api.register(rotasTransacoes);
     await api.register(rotasLogs);
     await api.register(rotasLimites);
+    await api.register(rotasCompromissos);
     await api.register(rotasEventos);
   }, { prefix: '/api' });
 

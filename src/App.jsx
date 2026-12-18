@@ -3,6 +3,7 @@ import { useEstado } from './hooks/useEstado.js';
 import { useRota } from './hooks/useRota.js';
 import { acompanharSessao } from './lib/sessao.js';
 import { carregarTudo } from './lib/carga.js';
+import { ligarLembretes, desligarLembretes } from './lib/lembretes.js';
 import { traduzirErro } from './lib/erros.js';
 import { btn, cx, grade, kpis } from './estilos/classes.js';
 import { LogoIcone } from './componentes/Logo.jsx';
@@ -14,6 +15,7 @@ import { Login } from './paginas/Login.jsx';
 import { VisaoGeral } from './paginas/visao-geral/VisaoGeral.jsx';
 import { Transacoes } from './paginas/transacoes/Transacoes.jsx';
 import { Limites } from './paginas/limites/Limites.jsx';
+import { Agenda } from './paginas/agenda/Agenda.jsx';
 import { Projecoes } from './paginas/projecoes/Projecoes.jsx';
 import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
 
@@ -27,6 +29,7 @@ import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
 const PAGINAS = {
   'visao-geral': { rotulo: 'Visão geral', Pagina: VisaoGeral },
   transacoes:    { rotulo: 'Transações',  Pagina: Transacoes },
+  agenda:        { rotulo: 'Agenda',      Pagina: Agenda },
   limites:       { rotulo: 'Limite de gastos', Pagina: Limites },
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
@@ -54,6 +57,9 @@ function Painel() {
   const rota = useRota();
   const id = PAGINAS[rota] ? rota : 'visao-geral';
   const { rotulo, Pagina } = PAGINAS[id];
+
+  // Lembretes dos compromissos enquanto o app está aberto.
+  useEffect(() => { ligarLembretes(); return desligarLembretes; }, []);
 
   // Página nova começa do topo.
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [id]);

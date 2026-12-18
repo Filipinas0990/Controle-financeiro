@@ -19,7 +19,25 @@ export function gerarDadosDemo() {
   const hojeIso    = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}`;
   const chaveAtual = hoje.getFullYear() * 12 + hoje.getMonth();
 
-  const banco = { meses: [], transacoes: [], abatimentos: [], logs: [], limites: [] };
+  const banco = { meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [] };
+
+  // Agenda: uma reunião daqui a dois dias e uma revisão que repete todo dia 1.
+  const emDias = n => {
+    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + n);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const diaUm = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-01`;
+  banco.compromissos.push(
+    {
+      id: crypto.randomUUID(), user_id: 'demo', titulo: 'Reunião com o contador', local: 'Escritório',
+      data: emDias(2), hora: '14:00', repetir: 'nao', lembrete: 60, concluidas: [], criado_em: hoje.toISOString(),
+    },
+    {
+      id: crypto.randomUUID(), user_id: 'demo', titulo: 'Revisar o orçamento do mês', local: null,
+      data: diaUm, hora: '09:00', repetir: 'mes', lembrete: null,
+      concluidas: diaUm < hojeIso ? [diaUm] : [], criado_em: hoje.toISOString(),
+    },
+  );
 
   function container(contexto, chave) {
     const ano = Math.floor(chave / 12), mes = chave % 12;

@@ -40,16 +40,30 @@ function prepararLimite(l) {
   return { ...l, valor: l.valor == null ? null : Number(l.valor), chave: chaveDoIso(l.mes) };
 }
 
+/** data 'AAAA-MM-DD', hora 'HH:MM' (null = o dia todo) e as datas concluídas no mesmo formato. */
+function prepararCompromisso(c) {
+  return {
+    ...c,
+    data:       String(c.data).slice(0, 10),
+    hora:       c.hora ? String(c.hora).slice(0, 5) : null,
+    repetir:    c.repetir || 'nao',
+    lembrete:   c.lembrete == null ? null : Number(c.lembrete),
+    concluidas: (c.concluidas || []).map(d => String(d).slice(0, 10)),
+  };
+}
+
 export async function carregarDados() {
-  const [meses, transacoes, limites] = await Promise.all([
+  const [meses, transacoes, limites, compromissos] = await Promise.all([
     backend().listarTudo('meses'),
     backend().listarTudo('transacoes'),
     backend().listarTudo('limites'),
+    backend().listarTudo('compromissos'),
   ]);
   estado.meses = meses.map(prepararMes);
   const porId  = new Map(estado.meses.map(m => [m.id, m]));
   estado.transacoes = transacoes.map(t => prepararTransacao(t, porId.get(t.mes_id)));
   estado.limites    = limites.map(prepararLimite);
+  estado.compromissos = compromissos.map(prepararCompromisso);
   estado.carregado  = true;
 }
 

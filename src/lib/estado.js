@@ -19,6 +19,7 @@ export const estado = {
   meses:         [],            // linhas de "meses" + { chave }
   transacoes:    [],            // linhas de "transacoes" + { dataEf, chave, contexto }
   limites:       [],            // linhas de "limites" + { chave } (lib/limites.js)
+  compromissos:  [],            // linhas de "compromissos" (lib/agenda.js)
   carregado:     false,
   erro:          null,          // falha na última carga (mostra a tela de erro)
   filtros:       { tipo: 'todas', busca: '', categoria: '' },
@@ -29,6 +30,8 @@ export const estado = {
   tabelasAbertas: {},           // relatórios: id do card -> tabela aberta?
   previstosLimites: true,       // limites: o que está pendente conta como gasto?
   categoriaRitmo:   '',         // limites: categoria do gráfico de ritmo ('' = todas com limite)
+  // agenda: quais grupos aparecem no calendário
+  filtrosAgenda:    { compromissos: true, contas: true, receitas: true, concluidos: true },
 };
 
 export function limparEstado() {
@@ -36,6 +39,7 @@ export function limparEstado() {
   estado.meses      = [];
   estado.transacoes = [];
   estado.limites    = [];
+  estado.compromissos = [];
   estado.categoriaRitmo = '';
   estado.carregado  = false;
   estado.erro       = null;

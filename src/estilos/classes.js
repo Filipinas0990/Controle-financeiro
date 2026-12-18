@@ -19,6 +19,7 @@ const BTN = 'inline-flex items-center justify-center whitespace-nowrap border fo
 
 const BTN_VARIANTE = {
   primario:   'bg-verde-700 border-transparent text-white not-disabled:hover:bg-verde-800',
+  verde:      'bg-verde-600 border-transparent text-white shadow-xs not-disabled:hover:bg-verde-700',
   secundario: 'bg-superficie border-borda-forte text-texto not-disabled:hover:bg-superficie-2',
   fantasma:   'bg-transparent border-transparent text-texto-2 not-disabled:hover:bg-superficie-2 not-disabled:hover:text-texto',
   perigo:     'bg-vermelho-600 border-transparent text-white not-disabled:hover:bg-vermelho-700',

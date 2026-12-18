@@ -9,6 +9,7 @@ import { Avatar, nomeDoUsuario } from './Avatar.jsx';
 const ITENS = [
   { id: 'visao-geral', rotulo: 'Visão geral' },
   { id: 'transacoes',  rotulo: 'Transações' },
+  { id: 'agenda',      rotulo: 'Agenda', icone: 'calendario', novo: true },
   { id: 'limites',     rotulo: 'Limites', novo: true },
   { id: 'projecoes',   rotulo: 'Projeções' },
   { id: 'relatorios',  rotulo: 'Relatórios' },
@@ -55,7 +56,7 @@ export function Lateral({
         'fixed top-0 left-0 z-90 flex h-dvh w-72 max-w-[85vw] flex-col border-r border-borda bg-superficie',
         'pl-[env(safe-area-inset-left)] shadow-alta transition-[translate,visibility] duration-250 ease-out',
         'lg:visible lg:sticky lg:top-3 lg:z-40 lg:my-3 lg:ml-3 lg:h-[calc(100dvh-24px)] lg:w-auto lg:max-w-none lg:translate-x-0',
-        'lg:rounded-2xl lg:border lg:border-borda/80 lg:pl-0 lg:shadow-card lg:transition-none',
+        'lg:rounded-2xl lg:border lg:border-borda/80 lg:pl-0 lg:shadow-card lg:transition-none print:hidden',
         aberta ? 'visible translate-x-0' : 'invisible -translate-x-full',
       )}
       aria-label="Menu principal"
@@ -108,7 +109,7 @@ export function Lateral({
                 aria-current={ativo ? 'page' : undefined}
                 title={recolhida ? item.rotulo : undefined}
               >
-                <span className="inline-flex"><Icone nome={item.id} /></span>
+                <span className="inline-flex"><Icone nome={item.icone || item.id} /></span>
                 <span className={cx('truncate', recolhida && 'lg:hidden')}>{item.rotulo}</span>
                 {item.novo && (
                   <>

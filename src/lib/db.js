@@ -117,4 +117,25 @@ export const db = {
   removerLimite(categoria, chave, soEsteMes = false) {
     return backend().removerLimite(categoria, mesDaChave(chave), soEsteMes);
   },
+
+  /* ---------- Agenda ---------- */
+
+  /** dados: { titulo, local, data, hora, repetir, lembrete } */
+  criarCompromisso(dados) {
+    return backend().inserir('compromissos', { concluidas: [], ...dados });
+  },
+
+  atualizarCompromisso(id, campos) {
+    return backend().atualizar('compromissos', id, campos);
+  },
+
+  /** Apaga o compromisso com todas as repetições. */
+  removerCompromisso(id) {
+    return backend().remover('compromissos', id);
+  },
+
+  /** Marca (ou desmarca) a data `data` do compromisso como concluída. */
+  concluirCompromisso(id, data, concluido) {
+    return backend().concluirCompromisso(id, data, concluido);
+  },
 };

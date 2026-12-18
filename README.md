@@ -10,6 +10,7 @@ Aplicação web para acompanhar receitas, despesas e contas a pagar, com contas 
 - **Contas pendentes:** contam no "A pagar" e no saldo previsto, mas não no saldo. O sino avisa o que vence nos próximos dias.
 - **Repetir nos próximos meses:** lança aluguel, salário ou assinaturas de uma vez. As cópias futuras entram como pendentes.
 - **Abatimentos e histórico** de atividades de cada mês.
+- **Agenda:** calendário do mês com compromissos (hora, local, repetir toda semana/mês/ano e lembrete 15 min, 1 hora ou 1 dia antes) e, sozinhos, os lançamentos com data: contas a pagar, receitas previstas e o que já foi pago. "Adicionar rápido" entende frases como "Dentista sexta 14h".
 - **Limite de gastos:** quanto gastar em cada categoria, valendo de um mês em diante (ou só nele). As barras somam as despesas conforme entram, com o previsto (pendente) à parte, a marca de hoje e o ritmo do mês contra o limite. Avisa quando uma categoria chega a 80% e quando passa do limite.
 - **Projeções:** ritmo de gastos do mês e estimativa dos próximos 6 meses.
 - **Relatórios:** 6 meses, 12 meses ou tudo; entradas e saídas, resultado mensal, saldo acumulado, categorias, maiores despesas e exportação em CSV.
@@ -162,7 +163,7 @@ api/                      todo o back-end (é a única pasta que vai para o serv
 └── src/
     ├── servidor.js         sobe, migra, escuta e desliga com calma (SIGTERM)
     ├── app.js              Fastify: cookie, JWT, limite de tentativas, erros
-    ├── rotas/              auth, meses, transacoes (+ abater), logs, eventos (SSE), saude
+    ├── rotas/              auth, meses, transacoes (+ abater), limites, compromissos, logs, eventos (SSE), saude
     ├── eventos.js          LISTEN no Postgres → SSE para as abas de cada usuário
     ├── migrar.js           aplica as migrações (com trava, seguro com várias cópias)
     └── cli/                criar-usuario e migrar

@@ -12,7 +12,7 @@ export function Toasts() {
     <div
       className={cx(
         // inset-x-4: mensagem longa quebra a linha em vez de passar da tela do celular.
-        'pointer-events-none fixed inset-x-4 z-200 flex flex-col items-center gap-2',
+        'pointer-events-none fixed inset-x-4 z-200 flex flex-col items-center gap-2 print:hidden',
         // No app, abaixo de lg, fica acima da barra inferior (64px).
         tela === 'app'
           ? 'bottom-[calc(80px+env(safe-area-inset-bottom))] lg:bottom-6'

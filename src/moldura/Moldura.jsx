@@ -79,7 +79,7 @@ export function Moldura({ pagina, rotulo, children }) {
   return (
     <div
       className={cx(
-        'grid min-h-dvh grid-cols-1 lg:transition-[grid-template-columns] lg:duration-200 lg:ease-out',
+        'grid min-h-dvh grid-cols-1 lg:transition-[grid-template-columns] lg:duration-200 lg:ease-out print:block',
         recolhida ? 'lg:grid-cols-[88px_minmax(0,1fr)]' : 'lg:grid-cols-[264px_minmax(0,1fr)]',
       )}
     >
@@ -96,7 +96,7 @@ export function Moldura({ pagina, rotulo, children }) {
       {menuAberto && <div className="fixed inset-0 z-80 bg-veu/40 lg:hidden" onClick={() => setMenuAberto(false)} />}
 
       {/* pb no celular: altura da barra inferior (h-16 = 64px) + barra de início do iPhone. */}
-      <div className="flex min-w-0 flex-col max-lg:pb-[calc(64px+env(safe-area-inset-bottom))]">
+      <div className="flex min-w-0 flex-col max-lg:pb-[calc(64px+env(safe-area-inset-bottom))] print:pb-0">
         <Topo
           rotulo={rotulo}
           popover={popover}
@@ -107,7 +107,7 @@ export function Moldura({ pagina, rotulo, children }) {
         <main className="flex w-full max-w-360 flex-col gap-5 px-4 pt-5 pb-8 outline-none sm:gap-6 sm:px-5 sm:pt-6 sm:pb-10 lg:px-10 lg:pt-9 lg:pb-12" id="conteudo" tabIndex={-1}>
           {children}
         </main>
-        <footer className="px-4 pb-6 text-xs text-texto-3 sm:px-5 lg:px-10 lg:pb-7">Feito por Filipe Oliveira · João 16:33</footer>
+        <footer className="px-4 pb-6 text-xs text-texto-3 sm:px-5 lg:px-10 lg:pb-7 print:hidden">Feito por Filipe Oliveira · João 16:33</footer>
       </div>
 
       <BarraInferior pagina={pagina} />
