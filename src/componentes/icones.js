@@ -32,6 +32,7 @@ export const ICONES = {
   abater:        '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
   historico:     '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
   download:      '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  upload:        '<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>',
   busca:         '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   fechar:        '<path d="M18 6 6 18M6 6l12 12"/>',
   menu:          '<path d="M4 6h16M4 12h16M4 18h16"/>',

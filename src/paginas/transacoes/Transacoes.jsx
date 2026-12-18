@@ -74,6 +74,9 @@ export function Transacoes() {
               {categorias.map(c => <option key={c.id} value={c.id}>{c.rotulo}</option>)}
               <option value="__sem">Sem categoria</option>
             </Seletor>
+            <button className={btn('fantasma')} onClick={() => abrirModal('importar')}>
+              <Icone nome="upload" />Importar extrato
+            </button>
             <button className={btn('fantasma')} onClick={() => abrirModal('atividades', { chave: estado.mesSel, contexto })}>
               <Icone nome="historico" />Atividades
             </button>

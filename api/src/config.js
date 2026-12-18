@@ -37,6 +37,9 @@ export function lerConfig() {
     cookieSeguro: booleano('COOKIE_SECURE', true),
     duracaoSessaoDias: Number(process.env.SESSAO_DIAS) || 7,
     nivelLog:     process.env.LOG_LEVEL || 'info',
+    // Leitura de extratos com IA (opcional: sem chave, só o OFX funciona).
+    xaiChave:     process.env.XAI_API_KEY || null,
+    xaiModelo:    process.env.XAI_MODELO || 'grok-4.3',
   };
 }
 

@@ -38,9 +38,9 @@ export async function rotasTransacoes(app) {
     return rows.map(semDono);
   });
 
-  // Aceita várias de uma vez (lançamento repetido em N meses): entram
-  // todas ou nenhuma, num INSERT só.
-  app.post('/transacoes', { schema: { body: umOuVarios(NOVA) } }, async (request, reply) => {
+  // Aceita várias de uma vez (lançamento repetido em N meses, extrato
+  // importado): entram todas ou nenhuma, num INSERT só.
+  app.post('/transacoes', { schema: { body: umOuVarios(NOVA, 500) } }, async (request, reply) => {
     const linhas = [].concat(request.body).map(l => ({ ...l, valor_restante: l.valor_restante ?? l.valor }));
     const { texto, valores } = montarInsert('transacoes', COLUNAS, linhas, { user_id: request.user.sub });
     const { rows } = await app.pool.query(texto, valores);

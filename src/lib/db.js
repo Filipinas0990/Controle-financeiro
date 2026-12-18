@@ -54,6 +54,35 @@ export const db = {
     await Promise.all(linhas.map(l => registrarLog(l.mes_id, 'adicionou', { descricao: l.descricao, valor: l.valor, extra })));
   },
 
+  /**
+   * Lançamentos de um extrato importado: cada um vai para o mês da própria
+   * data, todos num pedido só (entram todos ou nenhum). Data futura entra
+   * como pendente. Na atividade, uma linha por mês, não uma por lançamento.
+   */
+  async importarTransacoes(lancamentos) {
+    const hoje = hojeIso();
+    const linhas = [];
+    for (const l of lancamentos) {
+      const mes = await db.garantirMes(chaveDoIso(l.data), estado.contexto);
+      linhas.push({
+        mes_id:         mes.id,
+        descricao:      l.descricao,
+        valor:          l.valor,
+        valor_restante: l.valor,
+        tipo:           l.tipo,
+        categoria:      l.categoria || null,
+        data:           l.data,
+        status:         l.data > hoje ? 'pendente' : 'pago',
+      });
+    }
+    await backend().inserir('transacoes', linhas);
+    const porMes = new Map();
+    for (const l of linhas) porMes.set(l.mes_id, (porMes.get(l.mes_id) || 0) + 1);
+    await Promise.all([...porMes].map(([mesId, n]) =>
+      registrarLog(mesId, 'adicionou', { descricao: 'Extrato importado', extra: n === 1 ? '1 lançamento' : `${n} lançamentos` })));
+    return { total: linhas.length, meses: porMes.size };
+  },
+
   async atualizarTransacao(t, novos) {
     // Preserva o quanto já foi abatido quando o valor original muda.
     const jaAbatido = Number(t.valor) - valorEfetivo(t);

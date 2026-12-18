@@ -11,6 +11,7 @@ import { rotasLimites } from './rotas/limites.js';
 import { rotasCompromissos } from './rotas/compromissos.js';
 import { rotasEventos } from './rotas/eventos.js';
 import { rotasSaude } from './rotas/saude.js';
+import { rotasExtratos } from './rotas/extratos.js';
 
 /* ------------------------------------------------------------------ *
  *  Monta a aplicação Fastify
@@ -77,6 +78,7 @@ export async function construirApp({ config, pool, central }) {
     await api.register(rotasLimites);
     await api.register(rotasCompromissos);
     await api.register(rotasEventos);
+    await api.register(rotasExtratos, { config });
   }, { prefix: '/api' });
 
   return app;
@@ -108,7 +110,9 @@ function traduzirErro(erro) {
     case 'FST_ERR_CTP_INVALID_JSON_BODY':
       return { status: erro.statusCode || 400, corpo: { erro: 'Corpo do pedido inválido.', codigo: 'corpo_invalido' } };
   }
-  if (erro.statusCode && erro.statusCode < 500) {
+  // Erros criados de propósito com erroHttp (têm "codigo") mostram a própria
+  // mensagem, mesmo os 5xx (ex.: a IA fora do ar); os outros 5xx ficam genéricos.
+  if (erro.statusCode && (erro.statusCode < 500 || erro.codigo)) {
     return { status: erro.statusCode, corpo: { erro: erro.message, codigo: erro.codigo || 'pedido_invalido' } };
   }
   return { status: 500, corpo: { erro: 'Erro interno no servidor. Tente de novo em instantes.', codigo: 'erro_interno' } };
