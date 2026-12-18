@@ -8,8 +8,8 @@ import { BarraInferior } from './BarraInferior.jsx';
  *  Moldura: menu lateral, topo, barra inferior e rodapé em volta da
  *  página aberta
  *
- *  O popover aberto fica aqui porque o botão de perfil do menu lateral
- *  e o avatar do topo abrem o mesmo menu do usuário.
+ *  O popover aberto (avisos ou conta, no topo) fica aqui para fechar
+ *  ao trocar de página e ao clicar fora.
  *
  *  Abaixo de lg (960px) o menu lateral vira gaveta e aparece a barra
  *  inferior; o conteúdo ganha folga embaixo para não ficar atrás dela.
@@ -24,7 +24,7 @@ function lerRecolhida() {
 
 export function Moldura({ pagina, rotulo, children }) {
   const [menuAberto, setMenuAberto] = useState(false);   // menu lateral no celular
-  const [popover, setPopover] = useState(null);          // 'avisos' | 'usuario' | 'usuario-lateral' | null
+  const [popover, setPopover] = useState(null);          // 'avisos' | 'usuario' | null
   const [recolhida, setRecolhida] = useState(lerRecolhida);
 
   const alternarPopover = qual => setPopover(atual => (atual === qual ? null : qual));
@@ -87,8 +87,6 @@ export function Moldura({ pagina, rotulo, children }) {
         pagina={pagina}
         aberta={menuAberto}
         recolhida={recolhida}
-        popover={popover}
-        aoAlternarPopover={alternarPopover}
         aoFecharPopover={fecharPopover}
         aoAlternarRecolher={alternarRecolher}
         aoFecharMenu={() => setMenuAberto(false)}
