@@ -10,6 +10,17 @@ const API = process.env.API_URL || 'http://localhost:3000';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: './',
+  build: {
+    rollupOptions: {
+      output: {
+        // O worker do pdf.js vem como .mjs, extensão que nem todo servidor entrega
+        // como JavaScript (e aí o navegador recusa). Publicado como .js, sempre funciona.
+        assetFileNames: asset => ((asset.names?.[0] ?? asset.name ?? '').endsWith('.mjs')
+          ? 'assets/[name]-[hash].js'
+          : 'assets/[name]-[hash][extname]'),
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': { target: API, changeOrigin: false },
