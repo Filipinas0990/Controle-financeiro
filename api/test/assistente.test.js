@@ -26,13 +26,14 @@ function grokFalso() {
 }
 
 /** Banco falso com o que o núcleo consulta; `gasto` = uso de IA do mês. */
-function poolFalso({ gasto = 0, categorias = [] } = {}) {
+function poolFalso({ gasto = 0, categorias = [], existentes = [] } = {}) {
   let conversa = null;
   const query = async (sql, p = []) => {
     const s = sql.replace(/\s+/g, ' ').trim();
     if (s.includes('from usuarios')) return { rows: [{ tipo: 'pessoal' }] };
     if (s.includes('from categorias')) return { rows: categorias };
     if (s.includes('from uso_ia')) return { rows: [{ total: gasto }] };
+    if (s.includes('from transacoes')) return { rows: existentes };
     if (s.startsWith('select id from conversas')) return { rows: conversa ? [conversa] : [] };
     if (s.startsWith('insert into conversas')) { conversa = { id: randomUUID() }; return { rows: [] }; }
     if (s.startsWith('insert into mensagens')) return { rows: [{ id: randomUUID(), papel: p[2], proposta: p[7] && JSON.parse(p[7]) }] };
@@ -87,5 +88,15 @@ test('conta no limite do mês: 429 limite_ia e a IA nem é chamada', async () =>
   assert.equal(r.json().codigo, 'limite_ia');
   assert.match(r.json().erro, /limite de uso da IA/);
   assert.equal(grok.chamadas, 0);
+  await app.close();
+});
+
+test("repetidos já nascem desmarcados (num cartão de vários itens)", async () => {
+  const grok = grokFalso();
+  grok.resposta = [chamada("a", [lanc("Mercado", 45), lanc("Padaria", 12)])];
+  const app = await appSoDoAssistente(poolFalso({ existentes: [{ tipo: "saida", data: "2026-12-19", valor: 45 }] }));
+  const r = await app.inject({ method: "POST", url: "/api/assistente/mensagens", payload: { texto: "fatura" } });
+  const itens = r.json().mensagens[1].proposta.itens;
+  assert.deepEqual(itens.map(i => [i.descricao, i.marcado, !!i.duplicado]), [["Mercado", false, true], ["Padaria", true, false]]);
   await app.close();
 });

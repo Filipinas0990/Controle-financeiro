@@ -2,6 +2,7 @@ import { erroHttp, PARAM_ID } from '../util.js';
 import { IMAGEM, MAX_LANCAMENTOS, CORPO_CATEGORIAS } from '../ia.js';
 import { responder, conversaAberta, SAIDA } from '../assistente/nucleo.js';
 import { usoDoMes } from '../uso-ia.js';
+import { lancarProposta } from '../assistente/lancar.js';
 
 /* ------------------------------------------------------------------ *
  *  /api/assistente: o chat do app
@@ -108,6 +109,21 @@ export async function rotasAssistente(app, { config }) {
       texto, imagens, textoAnexo, anexos, origem: 'app',
     });
   });
+
+  // "Lançar" do cartão: grava no servidor, numa transação (o mesmo caminho do Telegram).
+  app.post('/assistente/propostas/:id/lancar', {
+    schema: {
+      params: PARAM_ID,
+      body: {
+        type: 'object',
+        required: ['itens'],
+        additionalProperties: false,
+        properties: { itens: { type: 'array', minItems: 1, maxItems: MAX_LANCAMENTOS, items: ITEM_PROPOSTA } },
+      },
+    },
+  }, async request => lancarProposta({
+    pool: app.pool, userId: request.user.sub, mensagemId: request.params.id, itens: request.body.itens, origem: 'app',
+  }));
 
   app.get('/assistente/uso', async request => ({
     gastoUsd: await usoDoMes(app.pool, request.user.sub),

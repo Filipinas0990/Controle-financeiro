@@ -6,6 +6,7 @@ import {
 } from '../ia.js';
 import { categoriasParaIa } from '../categorias-conta.js';
 import { conferirLimite, registrarUso } from '../uso-ia.js';
+import { marcarRepetidos } from './repetidos.js';
 
 /* ------------------------------------------------------------------ *
  *  Núcleo do Assistente IA: o "cérebro", usado pelo app e pelo Telegram
@@ -320,6 +321,10 @@ export async function responder({
             proposta: null,
           };
         } else {
+          // Repetidos (mesmo tipo, data e valor de um lançamento existente) já nascem desmarcados.
+          // Num cartão de um item só, ele continua marcado e só ganha o aviso, como na tela.
+          let comMarca = await marcarRepetidos(pool, userId, itens.map((item, chave) => ({ chave, ...item, marcado: true })));
+          if (comMarca.length === 1) comMarca = comMarca.map(i => ({ ...i, marcado: true }));
           final = {
             texto: resposta || 'Confere antes de lançar:',
             chamadas: terminais.map(c => chamadaCompacta(c, { quantidade: itens.length })),
@@ -327,7 +332,7 @@ export async function responder({
               estado: 'aberta',
               aviso,
               substitui,
-              itens: itens.map((item, chave) => ({ chave, ...item, marcado: true })),
+              itens: comMarca,
               lancados: 0,
             },
           };

@@ -1,10 +1,8 @@
 import { api } from './api.js';
 import { estado } from './estado.js';
 import { criarLoja } from './loja.js';
-import { db } from './db.js';
 import { recarregar } from './carga.js';
 import { traduzirErro } from './erros.js';
-import { toast } from './toasts.js';
 import { pareceOfx } from './ofx.js';
 import { tipoDoArquivo, reduzirImagem, lerTexto, categoriasParaIa, MAX_IMAGENS } from './extrato.js';
 
@@ -184,21 +182,16 @@ export async function lancarProposta(mensagem, itens) {
   const atual = chat.ler().mensagens.find(m => m.id === mensagem.id);
   if (atual?.proposta?.estado !== 'aberta') throw new Error('Este cartão já foi fechado.');
 
-  const { total } = await db.importarTransacoes(marcados, { origem: 'Lançado pelo assistente' });
-  trocarMensagem(mensagem.id, m => comEstado(m, 'lancada', { itens: itens.map(itemParaApi), lancados: total }));
-  await recarregar().catch(e => console.warn('Falha ao recarregar:', e));
-
+  // O servidor grava os itens e fecha o cartão numa transação só (o mesmo caminho do Telegram).
+  let r;
   try {
-    const salva = await api(`/assistente/propostas/${mensagem.id}`, {
-      metodo: 'PATCH',
-      corpo: { estado: 'lancada', itens: itens.map(itemParaApi), lancados: total },
-    });
-    trocarMensagem(mensagem.id, () => salva);
+    r = await api(`/assistente/propostas/${mensagem.id}/lancar`, { metodo: 'POST', corpo: { itens: itens.map(itemParaApi) } });
   } catch (falha) {
-    console.warn('Lançado, mas o cartão não foi marcado:', falha);
-    toast('Lançado, mas não consegui marcar o cartão. Se ele voltar aberto, os itens aparecem como "Já lançado?".', 'aviso');
+    await seFechado(falha);
   }
-  return total;
+  trocarMensagem(mensagem.id, () => r.mensagem);
+  await recarregar().catch(e => console.warn('Falha ao recarregar:', e));
+  return r.lancados;
 }
 
 export async function descartarProposta(mensagem) {
