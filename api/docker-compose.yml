@@ -47,6 +47,9 @@ services:
       XAI_MODELO: ${XAI_MODELO:-grok-4.3}
       XAI_LIMITE_MENSAL_USD: ${XAI_LIMITE_MENSAL_USD:-3}
       XAI_STT_USD_HORA: ${XAI_STT_USD_HORA:-0.10}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_SEGREDO: ${TELEGRAM_SEGREDO:-}
+      DOMINIO: ${DOMINIO:-}
     # Sem "ports": quem recebe os pedidos é o balanceador, numa porta fixa.
     depends_on:
       db:

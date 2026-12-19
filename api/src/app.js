@@ -14,6 +14,8 @@ import { rotasSaude } from './rotas/saude.js';
 import { rotasExtratos } from './rotas/extratos.js';
 import { rotasAssistente } from './rotas/assistente.js';
 import { rotasCategorias } from './rotas/categorias.js';
+import { rotasTelegram } from './rotas/telegram.js';
+import { criarClienteTelegram } from './telegram/api.js';
 
 /* ------------------------------------------------------------------ *
  *  Monta a aplicação Fastify
@@ -34,6 +36,10 @@ export async function construirApp({ config, pool, central }) {
 
   app.decorate('pool', pool);
   app.decorate('central', central);
+
+  // Robô do Telegram: só existe com token (src/telegram/). O robô de verdade entra no Task 5.
+  const telegram = config.telegramToken ? criarClienteTelegram(config.telegramToken) : null;
+  const robo = { tratar: async () => {} };
 
   await app.register(fastifyCookie);
   await app.register(fastifyJwt, {
@@ -83,7 +89,16 @@ export async function construirApp({ config, pool, central }) {
     await api.register(rotasExtratos, { config });
     await api.register(rotasAssistente, { config });
     await api.register(rotasCategorias);
+    await api.register(rotasTelegram, { config, telegram, tratarAviso: aviso => robo.tratar(aviso) });
   }, { prefix: '/api' });
+
+  // Registra (ou confirma) o endereço do webhook no Telegram a cada subida.
+  app.addHook('onReady', async () => {
+    if (!telegram || !config.telegramSegredo || !config.dominio) return;
+    telegram.definirWebhook(`https://${config.dominio}/api/telegram/webhook`, config.telegramSegredo)
+      .then(() => app.log.info('Webhook do Telegram registrado'))
+      .catch(falha => app.log.warn({ erro: falha.message }, 'Não deu para registrar o webhook do Telegram'));
+  });
 
   return app;
 }

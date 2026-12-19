@@ -51,6 +51,10 @@ export function lerConfig() {
     limiteMensalUsd: numero('XAI_LIMITE_MENSAL_USD', 3),
     // Preço da transcrição de áudio por hora (a resposta da xAI não traz custo).
     sttUsdHora:   numero('XAI_STT_USD_HORA', 0.10),
+    // Robô do Telegram (opcional: sem token, nada de Telegram liga).
+    telegramToken:   process.env.TELEGRAM_BOT_TOKEN || null,
+    telegramSegredo: process.env.TELEGRAM_SEGREDO || null,
+    dominio:         process.env.DOMINIO || null,
   };
 }
 
