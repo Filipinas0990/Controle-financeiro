@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { lancarProposta, descartarProposta } from '../../lib/assistente.js';
-import { sugerirCategoria } from '../../lib/categorias.js';
+import { sugerirCategoria, categoriaValida } from '../../lib/categorias.js';
 import { jaLancado } from '../../lib/extrato.js';
 import { fmt, plural } from '../../lib/formato.js';
 import { traduzirErro } from '../../lib/erros.js';
@@ -29,9 +29,15 @@ export function CartaoProposta({ mensagem, contexto }) {
   const varios = p.itens.length > 1;
 
   // Itens que parecem já estar no app vêm desmarcados (num cartão de um item só, só ganham o aviso).
+  // Categoria apagada ou escondida depois da proposta vira "Sem categoria" (não grava código morto).
   const [itens, setItens] = useState(() => p.itens.map(item => {
     const duplicado = aberta && jaLancado(item, contexto);
-    return { ...item, duplicado, marcado: varios ? item.marcado !== false && !duplicado : true };
+    return {
+      ...item,
+      categoria: aberta ? categoriaValida(item.categoria, contexto, item.tipo) : item.categoria,
+      duplicado,
+      marcado: varios ? item.marcado !== false && !duplicado : true,
+    };
   }));
   const [salvando, setSalvando] = useState(null);   // 'lancar' | 'descartar' | null
   const [erro, setErro] = useState('');

@@ -154,6 +154,11 @@ export function sugerirCategoria(descricao, contexto, tipo) {
   return categoriasDe(contexto, tipo).find(c => c.palavras.some(p => texto.includes(` ${p}`)))?.id || null;
 }
 
+/** A própria categoria, se ela ainda está visível no tipo; senão '' (apagada ou escondida). */
+export function categoriaValida(categoria, contexto, tipo) {
+  return categoria && categoriasDe(contexto, tipo).some(c => c.id === categoria) ? categoria : '';
+}
+
 /** A versão original de uma pronta (para "Voltar ao original"), ou null se não for pronta. */
 export function categoriaPronta(contexto, tipo, id) {
   return CATEGORIAS[contexto]?.[tipo]?.find(c => c.id === id) || null;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { estado } from './estado.js';
-import { categoriasDe, infoCategoria, sugerirCategoria, nomeRepetido, gerarCodigo } from './categorias.js';
+import { categoriasDe, infoCategoria, sugerirCategoria, nomeRepetido, gerarCodigo, categoriaValida } from './categorias.js';
 
 /* Junção das categorias prontas com as linhas do banco (estado.categorias).
    Rode com: node --test "src/lib/*.test.js" */
@@ -50,4 +50,13 @@ test('gerarCodigo espelha o da API', () => {
   assert.equal(gerarCodigo('Pet', new Set()), 'c-pet');
   assert.equal(gerarCodigo('Pet', new Set(['c-pet'])), 'c-pet-2');
   assert.equal(gerarCodigo('🐶', new Set()), 'c-categoria');
+});
+
+test('categoriaValida', () => {
+  estado.categorias = [];
+  assert.equal(categoriaValida('alimentacao', 'pessoal', 'saida'), 'alimentacao');
+  assert.equal(categoriaValida('c-apagada', 'pessoal', 'saida'), '');
+  assert.equal(categoriaValida('', 'pessoal', 'saida'), '');
+  estado.categorias = [{ tipo: 'saida', codigo: 'educacao', propria: false, rotulo: null, cor: null, icone: null, palavras: [], escondida: true }];
+  assert.equal(categoriaValida('educacao', 'pessoal', 'saida'), '');
 });

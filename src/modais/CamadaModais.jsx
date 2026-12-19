@@ -13,6 +13,9 @@ import { ModalCompromisso } from './ModalCompromisso.jsx';
 import { ModalDiaAgenda } from './ModalDiaAgenda.jsx';
 import { ModalAgendaAjuda } from './ModalAgendaAjuda.jsx';
 import { ModalImportar } from './ModalImportar.jsx';
+import { ModalCategorias } from './ModalCategorias.jsx';
+import { ModalCategoria } from './ModalCategoria.jsx';
+import { ModalApagarCategoria } from './ModalApagarCategoria.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Desenha as janelas abertas com abrirModal(tipo, props).
@@ -32,6 +35,9 @@ const TIPOS = {
   'dia-agenda':   ModalDiaAgenda,
   'agenda-ajuda': ModalAgendaAjuda,
   importar:       ModalImportar,
+  categorias:         ModalCategorias,
+  categoria:          ModalCategoria,
+  'apagar-categoria': ModalApagarCategoria,
 };
 
 export function CamadaModais() {

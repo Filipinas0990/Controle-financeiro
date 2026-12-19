@@ -7,7 +7,7 @@ import { lerValor } from '../lib/formato.js';
 import { comprometido, avisoDeLimite } from '../lib/limites.js';
 import { rotuloMes, hojeIso, isoLocal, chaveDe, chaveDoIso, anoDe, mesDe, diasNoMes } from '../lib/datas.js';
 import { traduzirErro } from '../lib/erros.js';
-import { fecharModal } from '../lib/modais.js';
+import { abrirModal, fecharModal } from '../lib/modais.js';
 import { toast } from '../lib/toasts.js';
 import {
   campo, campoMoeda, campoMoedaPrefixo, campoRotulo, campos2, cx, erro as classeErro,
@@ -270,11 +270,20 @@ export function ModalTransacao({ id, t = null }) {
           <select
             className={cx(INPUT_CLEAN, 'appearance-none cursor-pointer pr-9', catAtual ? 'pl-10.5' : 'pl-3.5')}
             value={categoria}
-            onChange={e => { categoriaManual.current = true; setCategoria(e.target.value); }}
+            onChange={(e) => {
+              // "+ Nova categoria…" abre a janela; a categoria criada já fica escolhida.
+              if (e.target.value === '__nova') {
+                abrirModal('categoria', { tipo, aoSalvar: (codigo) => { categoriaManual.current = true; setCategoria(codigo); } });
+                return;
+              }
+              categoriaManual.current = true;
+              setCategoria(e.target.value);
+            }}
           >
             <option value="">Sem categoria</option>
             {lista.map(c => <option key={c.id} value={c.id}>{c.rotulo}</option>)}
             {extra && <option value={extra.id}>{extra.rotulo}</option>}
+            <option value="__nova">+ Nova categoria…</option>
           </select>
           <Icone nome="chev-baixo" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-texto-3" />
         </span>

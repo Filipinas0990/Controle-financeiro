@@ -31,8 +31,9 @@ export function Transacoes() {
   const r = resumir(lista);
 
   // Categorias de despesa e de receita, sem repetir ("Outros" existe nas duas).
+  // As escondidas entram também (marcadas), para achar lançamentos antigos.
   const vistas = new Set();
-  const categorias = [...categoriasDe(contexto, 'saida'), ...categoriasDe(contexto, 'entrada')]
+  const categorias = [...categoriasDe(contexto, 'saida', { escondidas: true }), ...categoriasDe(contexto, 'entrada', { escondidas: true })]
     .filter(c => !vistas.has(c.id) && vistas.add(c.id));
 
   return (
@@ -71,9 +72,12 @@ export function Transacoes() {
             <Seletor className="max-sm:flex-1" classeSelect="max-sm:w-full" aria-label="Filtrar por categoria"
                      value={filtros.categoria} onChange={e => mudarFiltros({ categoria: e.target.value })}>
               <option value="">Todas as categorias</option>
-              {categorias.map(c => <option key={c.id} value={c.id}>{c.rotulo}</option>)}
+              {categorias.map(c => <option key={c.id} value={c.id}>{c.rotulo}{c.escondida ? ' (escondida)' : ''}</option>)}
               <option value="__sem">Sem categoria</option>
             </Seletor>
+            <button className={btn('fantasma')} onClick={() => abrirModal('categorias')}>
+              <Icone nome="etiqueta" />Categorias
+            </button>
             <button className={btn('fantasma')} onClick={() => abrirModal('importar')}>
               <Icone nome="upload" />Importar extrato
             </button>
