@@ -2,6 +2,8 @@ import { api } from './api.js';
 import { estado } from './estado.js';
 import { gerarDadosDemo } from './demo.js';
 import { novaLinhaDoTempo } from './limites.js';
+import { gerarCodigo } from './categorias.js';
+import { semAcento } from './formato.js';
 
 /* ------------------------------------------------------------------ *
  *  Acesso aos dados
@@ -43,7 +45,24 @@ const remoto = {
   concluirCompromisso(id, data, concluido) {
     return api(`/compromissos/${id}/concluir`, { metodo: 'POST', corpo: { data, concluido } });
   },
+  /** Categoria nova { tipo, rotulo, cor, icone, palavras }; o servidor gera o código. */
+  criarCategoria(dados) {
+    return api('/categorias', { metodo: 'POST', corpo: dados });
+  },
+  /** Ajusta uma pronta ou edita uma criada. */
+  salvarCategoria(tipo, codigo, campos) {
+    return api(`/categorias/${tipo}/${encodeURIComponent(codigo)}`, { metodo: 'PUT', corpo: campos });
+  },
+  /** Apaga uma criada; os lançamentos vão para moverPara ('' = sem categoria). Devolve { movidos }. */
+  apagarCategoria(tipo, codigo, moverPara) {
+    const busca = new URLSearchParams({ mover_para: moverPara || '' });
+    return api(`/categorias/${tipo}/${encodeURIComponent(codigo)}?${busca}`, { metodo: 'DELETE' });
+  },
 };
+
+const MAX_CRIADAS = 40;
+const limparPalavras = (palavras = []) =>
+  [...new Set(palavras.map(p => semAcento(p).toLowerCase().replace(/\s+/g, ' ').trim()).filter(p => p.length >= 2))];
 
 const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [] });
 
@@ -88,6 +107,45 @@ const memoria = {
     if (!c) return;
     const outras = (c.concluidas || []).filter(d => d !== data);
     c.concluidas = concluido ? [...outras, data] : outras;
+  },
+  /* Categorias: as mesmas regras de api/src/rotas/categorias.js. */
+  async criarCategoria({ tipo, rotulo, cor, icone, palavras = [] }) {
+    const criadas = this.banco.categorias.filter(c => c.propria);
+    if (criadas.length >= MAX_CRIADAS) throw new Error(`Você chegou ao máximo de ${MAX_CRIADAS} categorias criadas.`);
+    const codigo = gerarCodigo(rotulo, new Set(criadas.map(c => c.codigo)));
+    const [linha] = await this.inserir('categorias', {
+      tipo, codigo, propria: true, rotulo: String(rotulo).replace(/\s+/g, ' ').trim(), cor, icone,
+      palavras: limparPalavras(palavras), escondida: false,
+    });
+    return linha;
+  },
+  async salvarCategoria(tipo, codigo, campos) {
+    if (codigo === 'outros' && campos.escondida === true) throw new Error('"Outros" não pode ser escondida: é para onde vai o que não tem lugar.');
+    const mudancas = { ...campos, ...('palavras' in campos && { palavras: limparPalavras(campos.palavras) }) };
+    const atual = this.banco.categorias.find(c => c.tipo === tipo && c.codigo === codigo);
+    if (codigo.startsWith('c-')) {
+      if (!atual?.propria) throw new Error('Categoria não encontrada.');
+      if ('escondida' in campos) throw new Error('Categorias criadas são apagadas, não escondidas.');
+    }
+    if (atual) {
+      Object.assign(atual, mudancas);
+      return { ...atual };
+    }
+    const [linha] = await this.inserir('categorias', {
+      tipo, codigo, propria: false, rotulo: null, cor: null, icone: null, palavras: [], escondida: false, ...mudancas,
+    });
+    return linha;
+  },
+  async apagarCategoria(tipo, codigo, moverPara) {
+    const atual = this.banco.categorias.find(c => c.tipo === tipo && c.codigo === codigo && c.propria);
+    if (!atual) throw new Error('Categoria não encontrada.');
+    let movidos = 0;
+    for (const t of this.banco.transacoes) {
+      if (t.tipo === tipo && t.categoria === codigo) { t.categoria = moverPara || null; movidos++; }
+    }
+    this.banco.limites = this.banco.limites.filter(l => l.categoria !== codigo);
+    this.banco.categorias = this.banco.categorias.filter(c => c !== atual);
+    return { movidos };
   },
 };
 

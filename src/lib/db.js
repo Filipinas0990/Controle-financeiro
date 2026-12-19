@@ -1,6 +1,6 @@
 import { estado } from './estado.js';
 import { backend } from './armazenamento.js';
-import { prepararMes } from './carga.js';
+import { prepararMes, recarregar } from './carga.js';
 import { valorEfetivo, doMes } from './calculos.js';
 import { fmt } from './formato.js';
 import { mesDaChave } from './limites.js';
@@ -167,5 +167,28 @@ export const db = {
   /** Marca (ou desmarca) a data `data` do compromisso como concluída. */
   concluirCompromisso(id, data, concluido) {
     return backend().concluirCompromisso(id, data, concluido);
+  },
+
+  /* ---------- Categorias (lib/categorias.js junta com as prontas) ---------- */
+
+  /** dados: { tipo, rotulo, cor, icone, palavras }. Devolve a linha, com o código gerado. */
+  async criarCategoria(dados) {
+    const linha = await backend().criarCategoria(dados);
+    await recarregar();
+    return linha;
+  },
+
+  /** Ajusta uma pronta (campos null = volta ao original) ou edita uma criada. */
+  async salvarCategoria(tipo, codigo, campos) {
+    const linha = await backend().salvarCategoria(tipo, codigo, campos);
+    await recarregar();
+    return linha;
+  },
+
+  /** Apaga uma criada; os lançamentos vão para moverPara ('' = sem categoria). Devolve { movidos }. */
+  async apagarCategoria(tipo, codigo, moverPara) {
+    const resultado = await backend().apagarCategoria(tipo, codigo, moverPara);
+    await recarregar();
+    return resultado;
   },
 };
