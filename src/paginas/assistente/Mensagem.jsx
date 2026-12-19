@@ -29,6 +29,11 @@ export function Mensagem({ mensagem, contexto }) {
 function DaPessoa({ m }) {
   return (
     <div className={cx('flex flex-col items-end gap-1.5 transition-opacity', m.provisoria && 'opacity-70')}>
+      {m.origem === 'telegram' && (
+        <span className="inline-flex items-center gap-1 rounded-full bg-azul-100 px-2 py-0.5 text-2xs font-bold text-azul-700 [&_svg]:size-3">
+          <Icone nome="telegram" />Telegram
+        </span>
+      )}
       {m.anexos?.length > 0 && (
         <div className="flex max-w-[88%] flex-wrap justify-end gap-1.5 sm:max-w-[70%]">
           {m.anexos.map((a, i) => <FichaAnexo key={i} anexo={a} />)}

@@ -46,6 +46,7 @@ export const ICONES = {
   tabela:        '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
   olho:          '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   /* Assistente IA */
+  telegram:      '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
   clipe:         '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
   enviar:        '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
   documento:     '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',

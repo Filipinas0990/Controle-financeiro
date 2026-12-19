@@ -11,6 +11,7 @@ Aplicação web para acompanhar receitas, despesas e contas a pagar, com contas 
 - **Contas pendentes:** contam no "A pagar" e no saldo previsto, mas não no saldo. O sino avisa o que vence nos próximos dias.
 - **Repetir nos próximos meses:** lança aluguel, salário ou assinaturas de uma vez. As cópias futuras entram como pendentes.
 - **Abatimentos e histórico** de atividades de cada mês.
+- **Assistente no Telegram:** um robô para todos os usuários. Cada pessoa conecta o próprio Telegram à própria conta (quem tem conta pessoal e de empresa conecta as duas e troca pelo robô) e manda foto, PDF da fatura (até com senha), áudio ou texto; o robô responde com um resumo e os botões ✅ Lançar / ❌ Descartar / ✏️ Revisar no app. Usa o mesmo assistente e a mesma conversa do app. Há um limite mensal de custo de IA por conta (`XAI_LIMITE_MENSAL_USD`, padrão US$ 3), porque todos usam a chave da xAI do servidor.
 - **Agenda:** calendário do mês com compromissos (hora, local, repetir toda semana/mês/ano e lembrete 15 min, 1 hora ou 1 dia antes) e, sozinhos, os lançamentos com data: contas a pagar, receitas previstas e o que já foi pago. "Adicionar rápido" entende frases como "Dentista sexta 14h".
 - **Limite de gastos:** quanto gastar em cada categoria, valendo de um mês em diante (ou só nele). As barras somam as despesas conforme entram, com o previsto (pendente) à parte, a marca de hoje e o ritmo do mês contra o limite. Avisa quando uma categoria chega a 80% e quando passa do limite.
 - **Projeções:** ritmo de gastos do mês e estimativa dos próximos 6 meses.
@@ -143,6 +144,14 @@ Para ligar (uma vez):
    ```
 4. Se o servidor mudar de domínio ou de máquina, ajuste `SERVIDOR` e `SERVIDOR_HOST_KEY` no `publicar.yml`. A host key sai de `cat /etc/ssh/ssh_host_ed25519_key.pub` no servidor.
 
+### Ligar o robô do Telegram (uma vez, pelo dono do servidor)
+
+1. No Telegram, abra **@BotFather** → `/newbot` → escolha um nome (ex.: "Kelmor Finanças") e um usuário terminado em `bot` (ex.: `kelmorfinancas_bot`). O BotFather responde com o **token**.
+2. No servidor, no `api/.env`: `TELEGRAM_BOT_TOKEN=<token>` e `TELEGRAM_SEGREDO=<openssl rand -hex 32>` (o `DOMINIO` já existe). Opcional: `XAI_LIMITE_MENSAL_USD` (padrão 3; 0 = sem limite).
+3. Publique. Na subida, a API registra o webhook (`https://DOMINIO/api/telegram/webhook`) no Telegram.
+
+Depois, **cada pessoa** conecta a própria conta pelo app: **Assistente IA → Telegram → Abrir o Telegram → Começar**.
+
 ### Mais capacidade
 
 Mude `API_REPLICAS` no `api/.env` do servidor (ex.: `3`) e publique. O balanceador do Docker (porta fixa `API_PORTA`, padrão 3000) divide os pedidos entre elas, e o nginx do servidor só conversa com ele. A API não guarda estado em memória (a sessão vai no cookie e o tempo real passa pelo Postgres). Cada réplica abre até `PG_POOL_MAX` conexões (padrão 10): mantenha `réplicas × PG_POOL_MAX` abaixo do limite do Postgres (100).
@@ -166,6 +175,10 @@ api/                      todo o back-end (é a única pasta que vai para o serv
     ├── app.js              Fastify: cookie, JWT, limite de tentativas, erros
     ├── rotas/              auth, meses, transacoes (+ abater), limites, compromissos, logs, eventos (SSE), saude, extratos, assistente
     ├── ia.js               pedido ao Grok (xAI) e regras de leitura, usados por extratos e assistente
+    ├── assistente/         núcleo do assistente (app e Telegram), lançar proposta, repetidos
+    ├── telegram/           cliente do Bot API, robô, resumo com botões, PDF no servidor
+    ├── compartilhado/      categorias prontas e nomes de mês (a tela também importa)
+    ├── uso-ia.js · voz.js  limite mensal de IA por conta · transcrição de áudio
     ├── eventos.js          LISTEN no Postgres → SSE para as abas de cada usuário
     ├── migrar.js           aplica as migrações (com trava, seguro com várias cópias)
     └── cli/                criar-usuario e migrar

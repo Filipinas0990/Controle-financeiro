@@ -16,6 +16,7 @@ import { ModalImportar } from './ModalImportar.jsx';
 import { ModalCategorias } from './ModalCategorias.jsx';
 import { ModalCategoria } from './ModalCategoria.jsx';
 import { ModalApagarCategoria } from './ModalApagarCategoria.jsx';
+import { ModalTelegram } from './ModalTelegram.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Desenha as janelas abertas com abrirModal(tipo, props).
@@ -38,6 +39,7 @@ const TIPOS = {
   categorias:         ModalCategorias,
   categoria:          ModalCategoria,
   'apagar-categoria': ModalApagarCategoria,
+  telegram:           ModalTelegram,
 };
 
 export function CamadaModais() {

@@ -211,3 +211,23 @@ export async function novaConversa() {
 
 /** Há cartão esperando confirmação? (para avisar antes de começar outra conversa) */
 export const temPropostaAberta = () => chat.ler().mensagens.some(m => m.proposta?.estado === 'aberta');
+
+/* ---------- Uso de IA do mês e Telegram ---------- */
+
+const dolar = v => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "US$ 0,42 de US$ 3,00 este mês" (limite 0 = sem limite: "US$ 0,42 este mês"). */
+export function textoUso(gastoUsd, limiteUsd) {
+  return limiteUsd > 0 ? `US$ ${dolar(gastoUsd)} de US$ ${dolar(limiteUsd)} este mês` : `US$ ${dolar(gastoUsd)} este mês`;
+}
+
+/** { gastoUsd, limiteUsd } da conta neste mês. */
+export const usoDoMes = () => api('/assistente/uso');
+
+/** { ligado, conectado: { nome } | null, robo } */
+export const statusTelegram = () => api('/telegram/vinculo');
+
+/** { link, validadeMinutos }: link de uso único para abrir o robô já conectando a conta. */
+export const conectarTelegram = () => api('/telegram/vinculo', { metodo: 'POST' });
+
+export const desconectarTelegram = () => api('/telegram/vinculo', { metodo: 'DELETE' });

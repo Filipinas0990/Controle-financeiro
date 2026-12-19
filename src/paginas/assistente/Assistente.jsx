@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEstado } from '../../hooks/useEstado.js';
 import { useLoja } from '../../hooks/useLoja.js';
-import { chat, carregarConversa, enviarMensagem, novaConversa, temPropostaAberta } from '../../lib/assistente.js';
-import { confirmar } from '../../lib/modais.js';
+import { chat, carregarConversa, enviarMensagem, novaConversa, temPropostaAberta, usoDoMes, textoUso } from '../../lib/assistente.js';
+import { abrirModal, confirmar } from '../../lib/modais.js';
 import { traduzirErro } from '../../lib/erros.js';
 import { toast } from '../../lib/toasts.js';
 import { btn, cx } from '../../estilos/classes.js';
@@ -40,6 +40,24 @@ export function Assistente() {
   const jaRolou = useRef(false);
 
   useEffect(() => { carregarConversa(); }, []);
+
+  // O que chegou pelo Telegram aparece ao voltar para a aba (não há tempo real no chat).
+  useEffect(() => {
+    const aoVoltar = () => { if (document.visibilityState === 'visible') carregarConversa(); };
+    document.addEventListener('visibilitychange', aoVoltar);
+    window.addEventListener('focus', aoVoltar);
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar);
+      window.removeEventListener('focus', aoVoltar);
+    };
+  }, []);
+
+  // Uso da IA no mês (relido a cada resposta nova).
+  const [uso, setUso] = useState(null);
+  useEffect(() => {
+    if (estado.demo) return;
+    usoDoMes().then(setUso).catch(() => {});
+  }, [estado.demo, c.mensagens.length]);
 
   // Mensagem nova (ou balão de espera): rola até o fim. Na primeira vez, sem animação.
   const quantas = c.mensagens.length;
@@ -136,11 +154,17 @@ export function Assistente() {
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-extrabold leading-tight tracking-tighter max-sm:text-xl">Assistente IA</h1>
           <p className="text-sm text-texto-2">Mande uma frase, foto ou PDF. Eu preparo os lançamentos e você confere antes de gravar.</p>
+          {uso && <p className="mt-0.5 text-2xs text-texto-3">Uso da IA: {textoUso(uso.gastoUsd, uso.limiteUsd)}</p>}
         </div>
         {!estado.demo && (
-          <button type="button" className={cx(btn('secundario', { tamanho: 'sm' }), 'max-sm:w-full')} onClick={comecarOutra} disabled={ocupado || !quantas}>
-            <Icone nome="mais" />Nova conversa
-          </button>
+          <div className="flex gap-2 max-sm:w-full [&>button]:max-sm:flex-1">
+            <button type="button" className={btn('secundario', { tamanho: 'sm' })} onClick={() => abrirModal('telegram')}>
+              <Icone nome="telegram" />Telegram
+            </button>
+            <button type="button" className={btn('secundario', { tamanho: 'sm' })} onClick={comecarOutra} disabled={ocupado || !quantas}>
+              <Icone nome="mais" />Nova conversa
+            </button>
+          </div>
         )}
       </header>
 
