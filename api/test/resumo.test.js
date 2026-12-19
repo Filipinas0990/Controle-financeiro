@@ -45,3 +45,9 @@ test('sem proposta: só o texto, sem botões', () => {
   assert.equal(r.html, 'Por enquanto só ajudo a lançar.');
   assert.deepEqual(r.botoes, []);
 });
+
+test("com 3 contas, o botão Trocar nomeia a conta seguinte (a mesma que o robô usa)", () => {
+  const contas = [{ userId: "a", rotulo: "Pessoal", ativa: false }, { userId: "b", rotulo: "Empresa", ativa: true }, { userId: "c", rotulo: "Loja", ativa: false }];
+  const { botoes } = montarResumo({ id: "id-3", texto: "", proposta: { estado: "aberta", aviso: "", itens: [item(0)] } }, { ...opcoes, contas });
+  assert.ok(botoes.flat().some(b => b.callback_data === "t:id-3" && b.text.includes("Loja")), JSON.stringify(botoes));
+});

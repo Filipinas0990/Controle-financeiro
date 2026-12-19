@@ -10,7 +10,7 @@ const mensagem = extra => ({ message: { message_id: 3, chat: { id: 1, type: 'pri
 const botao = data => ({ callback_query: { id: 'cb1', data, message: { chat: { id: 1 }, message_id: 5 } } });
 const erro = (statusCode, codigo, msg = 'x') => Object.assign(new Error(msg), { statusCode, codigo });
 
-function montar({ contas = [], codigo = null, dono = null, erroResponder = null, erroLancar = null, refAnterior = null } = {}) {
+function montar({ contas = [], codigo = null, dono = null, erroResponder = null, erroLancar = null, refAnterior = null, quebrar = false, pendencia = null, textoResposta = 'Confere?' } = {}) {
   const enviados = [];
   const respostasBotao = [];
   const editados = [];
@@ -30,7 +30,7 @@ function montar({ contas = [], codigo = null, dono = null, erroResponder = null,
     if (erroResponder) throw erroResponder;
     return {
       conversa: { id: 'c' },
-      mensagens: [{ id: 'p' }, { id: ID, texto: 'Confere?', proposta: { estado: 'aberta', aviso: '', itens: [{ chave: 0, data: '2026-12-10', descricao: 'Mercado', valor: 45, tipo: 'saida', categoria: 'alimentacao', status: 'pago', marcado: true }] } }],
+      mensagens: [{ id: 'p' }, { id: ID, texto: textoResposta, proposta: { estado: 'aberta', aviso: '', itens: [{ chave: 0, data: '2026-12-10', descricao: 'Mercado', valor: 45, tipo: 'saida', categoria: 'alimentacao', status: 'pago', marcado: true }] } }],
       substituida: null,
     };
   };
@@ -38,11 +38,11 @@ function montar({ contas = [], codigo = null, dono = null, erroResponder = null,
   const query = async (texto, p = []) => {
     const s = texto.replace(/\s+/g, ' ').trim();
     sql.push([s, p]);
-    if (s.includes('from telegram_vinculos v')) return { rows: contas };
+    if (s.includes('from telegram_vinculos v')) { if (quebrar) throw new Error('banco fora'); return { rows: contas }; }
     if (s.startsWith('delete from telegram_codigos')) return { rows: codigo ? [{ user_id: codigo }] : [] };
     if (s.startsWith('select tipo, nome from usuarios')) return { rows: [{ tipo: 'pessoal', nome: 'Filipe' }] };
     if (s.includes('count(*)')) return { rows: [{ total: 0 }] };
-    if (s.includes('from telegram_pendencias')) return { rows: [] };
+    if (s.includes('from telegram_pendencias')) return { rows: pendencia ? [pendencia] : [], rowCount: pendencia ? 1 : 0 };
     if (s.startsWith('select user_id from mensagens')) return { rows: dono ? [{ user_id: dono }] : [] };
     if (s.startsWith('select telegram, texto from mensagens')) return { rows: refAnterior ? [refAnterior] : [] };
     if (s.startsWith('update mensagens')) return { rows: [{ id: ID }], rowCount: 1 };
@@ -126,4 +126,44 @@ test('trocar de conta: descarta o cartão, troca a ativa e refaz na outra conta'
   assert.ok(t.sql.some(([s, p]) => s.startsWith('update telegram_vinculos set ativo = true') && p.includes('u2')));
   assert.equal(t.chamadas[0].userId, 'u2');
   assert.equal(t.chamadas[0].texto, 'vendi 150 no pix');
+});
+
+test("erro fora da leitura (banco fora): a pessoa recebe resposta, e o botão é respondido", async () => {
+  const t1 = montar({ quebrar: true });
+  await t1.robo.tratar(mensagem({ text: "gastei 45" }));
+  assert.match(t1.enviados.at(-1)?.html ?? "", /Não consegui agora/);
+  const t2 = montar({ quebrar: true });
+  await t2.robo.tratar(botao(`l:${ID}`));
+  assert.equal(t2.respostasBotao.length, 1);
+});
+
+test("/start troca a conta ativa numa transação", async () => {
+  const t = montar({ codigo: "u1" });
+  await t.robo.tratar(mensagem({ text: "/start abcdefghijklmnopqrstuvwx" }));
+  const textos = t.sql.map(([s]) => s);
+  const ini = textos.indexOf("begin");
+  const fim = textos.indexOf("commit");
+  const desliga = textos.findIndex(s => s.startsWith("update telegram_vinculos set ativo = false"));
+  const grava = textos.findIndex(s => s.startsWith("insert into telegram_vinculos"));
+  assert.ok(ini >= 0 && ini < desliga && desliga < grava && grava < fim, JSON.stringify(textos));
+});
+
+test("resposta longa (áudio de minutos) cabe no limite de 4096 do Telegram", async () => {
+  const t = montar({ contas: [conta("u1", true)], textoResposta: "x".repeat(5000) });
+  await t.robo.tratar(mensagem({ text: "gastei 45" }));
+  assert.ok(t.enviados.at(-1).html.length <= 4096, String(t.enviados.at(-1).html.length));
+});
+
+test("/cancelar desiste do PDF que esperava a senha", async () => {
+  const t = montar({ contas: [conta("u1", true)], pendencia: { chat_id: 1, file_id: "f", nome: "fatura.pdf", texto: "" } });
+  await t.robo.tratar(mensagem({ text: "/cancelar" }));
+  assert.ok(t.sql.some(([s]) => s.startsWith("delete from telegram_pendencias")));
+  assert.match(t.enviados.at(-1).html, /[Cc]ancel/);
+});
+
+test("com 3 contas, \"Trocar\" refaz na conta seguinte à do cartão", async () => {
+  const t = montar({ contas: [conta("u1", false), conta("u2", true, "empresa"), conta("u3", false)], dono: "u2",
+    refAnterior: { telegram: { texto: "vendi 150" }, texto: "vendi 150" } });
+  await t.robo.tratar(botao(`t:${ID}`));
+  assert.equal(t.chamadas[0].userId, "u3");
 });

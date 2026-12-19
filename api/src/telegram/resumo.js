@@ -10,6 +10,12 @@
 
 const MAX_ITENS = 5;
 
+/** A conta seguinte à de userId, na ordem da conversa (a mesma para o botão "Trocar" e para o robô). */
+export function proximaConta(contas, userId) {
+  if (contas.length < 2) return null;
+  return contas[(contas.findIndex(c => c.userId === userId) + 1) % contas.length];
+}
+
 /** Escapa texto de fora para o HTML do Telegram. */
 export const escapar = texto => String(texto ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -58,7 +64,7 @@ export function montarResumo(mensagem, { rotuloCategoria = () => '', urlApp = nu
   if (!marcados.length) linhas.push('Nenhum item novo para lançar.');
 
   const ativa = contas.find(c => c.ativa);
-  const outra = contas.find(c => !c.ativa);
+  const outra = ativa ? proximaConta(contas, ativa.userId) : null;
   if (contas.length > 1 && ativa) linhas.push(`Lançar em: <b>${escapar(ativa.rotulo)}</b>`);
 
   const primeira = [];

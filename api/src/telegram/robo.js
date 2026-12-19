@@ -1,7 +1,8 @@
+import { emTransacao } from '../banco.js';
 import { categoriasParaIa as categoriasParaIaReal } from '../categorias-conta.js';
 import { conferirLimite, registrarUso } from '../uso-ia.js';
 import { transcrever } from '../voz.js';
-import { montarResumo, escapar } from './resumo.js';
+import { montarResumo, escapar, proximaConta } from './resumo.js';
 import { textoDoPdf, SenhaPdf, PdfSemTexto } from './pdf.js';
 
 /* ------------------------------------------------------------------ *
@@ -23,6 +24,9 @@ const MAX_ARQUIVO = 20 * 1024 * 1024;     // limite do Telegram para robôs baix
 const MAX_VOZ_S = 300;
 const MAX_POR_HORA = 60;
 const MAX_CONTAS = 5;
+const MAX_ECO = 600;               // transcrição mostrada de volta
+const MAX_TEXTO_IA = 1500;         // texto da IA no resumo
+const LIMITE_TELEGRAM = 4096;      // tamanho máximo de uma mensagem
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 const ONDE_CONECTAR = '<b>Assistente IA → Conectar Telegram</b>';
@@ -38,7 +42,10 @@ const TXT = {
   imagemGrande: 'Essa imagem é grande demais como arquivo. Mande como foto (o Telegram já reduz) ou o PDF.',
   arquivoGrande: 'Arquivo grande demais (o máximo é 20 MB).',
   pdfSemTexto: 'Esse PDF não tem texto (parece escaneado). Mande as páginas como <b>foto</b>.',
-  pedeSenha: 'Este PDF tem senha. Mande a senha numa mensagem (eu apago ela em seguida). Bancos costumam usar parte do CPF.',
+  pedeSenha: 'Este PDF tem senha. Mande a senha numa mensagem (eu apago ela em seguida). Bancos costumam usar parte do CPF. Para desistir, mande /cancelar.',
+  cancelado: 'Cancelado. Pode mandar outra coisa.',
+  nadaPendente: 'Não havia nada esperando.',
+  grandeDemais: 'Pronto! A resposta ficou grande demais para mostrar aqui. Confira no app (✏️ Revisar no app).',
   senhaErrada: 'Senha incorreta. Tente de novo.',
   naoApagou: 'Não consegui apagar a mensagem com a senha. Apague você, por segurança.',
   vozLonga: 'Áudio de até 5 minutos, por favor.',
@@ -52,6 +59,7 @@ const TXT = {
 
 const rotuloTipo = tipo => (tipo === 'empresa' ? 'Empresa' : 'Pessoal');
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const encurtar = (texto, n) => (texto.length > n ? `${texto.slice(0, n - 1)}…` : texto);
 
 /** Texto de arquivo: UTF-8 ou, se não for, Latin-1 (o padrão dos bancos antigos). */
 function decodificar(buffer) {
@@ -116,9 +124,13 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
   }
   const ativaDe = contas => contas.find(c => c.ativa) ?? contas[0] ?? null;
 
+  // Numa transação: o primeiro update trava as linhas da conversa, então trocas ao mesmo tempo
+  // esperam a vez e o índice de "uma ativa por conversa" nunca é violado.
   async function ativar(chatId, userId) {
-    await pool.query('update telegram_vinculos set ativo = false where chat_id = $1', [chatId]);
-    await pool.query('update telegram_vinculos set ativo = true where chat_id = $1 and user_id = $2', [chatId, userId]);
+    await emTransacao(pool, async (cliente) => {
+      await cliente.query('update telegram_vinculos set ativo = false where chat_id = $1', [chatId]);
+      await cliente.query('update telegram_vinculos set ativo = true where chat_id = $1 and user_id = $2', [chatId, userId]);
+    });
   }
 
   function mensagemDeErro(falha) {
@@ -170,7 +182,7 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
         await registrarUso(pool, conta.userId, 'voz', custoUsd);
         if (!texto) return await enviar(chatId, TXT.vozVazia);
         pedido.texto = [entrada.texto, texto].filter(Boolean).join('\n');
-        eco = `🎤 <i>${escapar(texto)}</i>\n\n`;
+        eco = `🎤 <i>${escapar(encurtar(texto, MAX_ECO))}</i>\n\n`;
       }
       if (!pedido.texto && !pedido.imagens.length && !pedido.textoAnexo) return await enviar(chatId, TXT.formato);
 
@@ -181,10 +193,11 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
       const resposta = r.mensagens[1];
       const cats = resposta.proposta ? await categoriasParaIa(pool, conta.userId) : null;
       const rotuloCategoria = (id, tipo) => cats?.[tipo]?.find(c => c.id === id)?.rotulo;
-      const { html, botoes } = montarResumo(resposta, {
+      const { html, botoes } = montarResumo({ ...resposta, texto: encurtar(String(resposta.texto ?? ''), MAX_TEXTO_IA) }, {
         rotuloCategoria, urlApp, contas: contas.map(c => ({ ...c, ativa: c.userId === conta.userId })),
       });
-      return await enviar(chatId, eco + html, botoes);
+      const final = eco + html;
+      return await enviar(chatId, final.length > LIMITE_TELEGRAM ? TXT.grandeDemais : final, botoes);
     } catch (falha) {
       return enviar(chatId, mensagemDeErro(falha));
     } finally {
@@ -196,18 +209,29 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
     const chatId = msg.chat.id;
     if (!codigo) return enviar(chatId, (await contasDaConversa(chatId)).length ? TXT.ajuda : TXT.conecte);
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(codigo)) return enviar(chatId, TXT.linkVencido);
-    const { rows: [usado] } = await pool.query(
-      'delete from telegram_codigos where codigo = $1 and expira_em > now() returning user_id', [codigo]);
-    if (!usado) return enviar(chatId, TXT.linkVencido);
     const contas = await contasDaConversa(chatId);
-    if (contas.length >= MAX_CONTAS && !contas.some(c => c.userId === usado.user_id)) return enviar(chatId, TXT.cincoContas);
-
     const nome = msg.from?.username ? `@${msg.from.username}` : (msg.from?.first_name || null);
-    await pool.query('update telegram_vinculos set ativo = false where chat_id = $1', [chatId]);
-    await pool.query(
-      `insert into telegram_vinculos (user_id, chat_id, nome, ativo) values ($1, $2, $3, true)
-       on conflict (user_id) do update set chat_id = excluded.chat_id, nome = excluded.nome, ativo = true`,
-      [usado.user_id, chatId, nome]);
+    let usado;
+    try {
+      usado = await emTransacao(pool, async (cliente) => {
+        const { rows: [linha] } = await cliente.query(
+          'delete from telegram_codigos where codigo = $1 and expira_em > now() returning user_id', [codigo]);
+        if (!linha) return null;
+        if (contas.length >= MAX_CONTAS && !contas.some(c => c.userId === linha.user_id)) {
+          throw Object.assign(new Error('cinco contas'), { cincoContas: true });   // desfaz: o link continua valendo
+        }
+        await cliente.query('update telegram_vinculos set ativo = false where chat_id = $1', [chatId]);
+        await cliente.query(
+          `insert into telegram_vinculos (user_id, chat_id, nome, ativo) values ($1, $2, $3, true)
+           on conflict (user_id) do update set chat_id = excluded.chat_id, nome = excluded.nome, ativo = true`,
+          [linha.user_id, chatId, nome]);
+        return linha;
+      });
+    } catch (falha) {
+      if (falha.cincoContas) return enviar(chatId, TXT.cincoContas);
+      throw falha;
+    }
+    if (!usado) return enviar(chatId, TXT.linkVencido);
     const { rows: [usuario] } = await pool.query('select tipo, nome from usuarios where id = $1', [usado.user_id]);
     const total = new Set([...contas.map(c => c.userId), usado.user_id]).size;
     const mais = total > 1 ? `\n\nVocê tem ${total} contas nesta conversa; agora estou lançando nesta. Use /espaco para trocar.` : '';
@@ -218,7 +242,7 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
     if (contas.length < 2) {
       return enviar(chatId, `Só há uma conta nesta conversa (<b>${escapar(conta.rotulo)}</b>). Para lançar também na outra, conecte pelo app dela: ${ONDE_CONECTAR}.`);
     }
-    const proxima = contas[(contas.findIndex(c => c.userId === conta.userId) + 1) % contas.length];
+    const proxima = proximaConta(contas, conta.userId);
     await ativar(chatId, proxima.userId);
     return enviar(chatId, `Agora estou lançando na conta <b>${escapar(proxima.rotulo)}</b>.`);
   }
@@ -282,8 +306,7 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
       }
       // Trocar de conta: descarta aqui e refaz a mesma mensagem na outra conta.
       if (contas.length < 2) return await responderBotao(cb.id, 'Só há uma conta nesta conversa.');
-      const indice = contas.findIndex(c => c.userId === userId);
-      const outra = contas[(indice + 1) % contas.length];
+      const outra = proximaConta(contas, userId);
       const { rows } = await descartar();
       if (!rows.length) return await fechar();
       const { rows: [ref] } = await pool.query(
@@ -304,7 +327,7 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
     }
   }
 
-  async function tratar(aviso) {
+  async function tratarAviso(aviso) {
     if (aviso?.callback_query) return tratarBotao(aviso.callback_query);
     const msg = aviso?.message;
     if (!msg?.chat || msg.chat.type !== 'private') return null;
@@ -318,6 +341,10 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
     if (/^\/(ajuda|help)\b/.test(texto)) return enviar(chatId, TXT.ajuda);
     if (/^\/espaco\b/.test(texto)) return comandoEspaco(chatId, contas, conta);
     if (/^\/desconectar\b/.test(texto)) return comandoDesconectar(chatId, contas, conta);
+    if (/^\/cancelar\b/.test(texto)) {
+      const { rowCount } = await pool.query('delete from telegram_pendencias where chat_id = $1', [chatId]);
+      return enviar(chatId, rowCount ? TXT.cancelado : TXT.nadaPendente);
+    }
     if (texto.startsWith('/')) return enviar(chatId, TXT.ajuda);
     if (await passouDoRitmo(conta.userId)) return enviar(chatId, TXT.ritmo);
 
@@ -329,6 +356,19 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
     const { entrada, recado } = entradaDe(msg);
     if (recado) return enviar(chatId, recado);
     return processar(conta, contas, chatId, entrada);
+  }
+
+  /** Nada fica sem resposta: erro em qualquer etapa vira "Não consegui agora" (ou responde o botão). */
+  async function tratar(aviso) {
+    try {
+      return await tratarAviso(aviso);
+    } catch (falha) {
+      log.error({ erro: falha?.message }, 'Robô do Telegram falhou');
+      if (aviso?.callback_query) return responderBotao(aviso.callback_query.id, TXT.erro);
+      const chat = aviso?.message?.chat;
+      if (chat?.type === 'private') return enviar(chat.id, TXT.erro);
+      return null;
+    }
   }
 
   return { tratar };
