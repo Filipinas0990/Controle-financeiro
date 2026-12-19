@@ -2,7 +2,7 @@ import { emTransacao } from '../banco.js';
 import { categoriasParaIa as categoriasParaIaReal } from '../categorias-conta.js';
 import { conferirLimite, registrarUso } from '../uso-ia.js';
 import { transcrever } from '../voz.js';
-import { montarResumo, escapar, proximaConta } from './resumo.js';
+import { montarResumo, escapar, proximaConta, confirmacaoLancado, confirmacaoDescartado } from './resumo.js';
 import { textoDoPdf, SenhaPdf, PdfSemTexto } from './pdf.js';
 
 /* ------------------------------------------------------------------ *
@@ -293,7 +293,7 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
       if (acao === 'l') {
         const r = await lancarProposta({ pool, userId, mensagemId, origem: 'telegram' });
         await responderBotao(cb.id, 'Lançado!');
-        return await editar(chatId, msgId, `✅ <b>Lançado:</b> ${plural(r.lancados, 'lançamento', 'lançamentos')}.`);
+        return await editar(chatId, msgId, confirmacaoLancado(r.mensagem?.proposta?.itens ?? [], Math.random, r.lancados));
       }
       const descartar = () => pool.query(
         `update mensagens set proposta = proposta || '{"estado":"descartada"}'::jsonb
@@ -302,7 +302,7 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
         const { rows } = await descartar();
         if (!rows.length) return await fechar();
         await responderBotao(cb.id);
-        return await editar(chatId, msgId, '❌ Descartado.');
+        return await editar(chatId, msgId, confirmacaoDescartado());
       }
       // Trocar de conta: descarta aqui e refaz a mesma mensagem na outra conta.
       if (contas.length < 2) return await responderBotao(cb.id, 'Só há uma conta nesta conversa.');

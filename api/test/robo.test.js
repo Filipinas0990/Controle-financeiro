@@ -100,7 +100,7 @@ test('lançar pelo botão edita a mensagem', async () => {
   await t.robo.tratar(botao(`l:${ID}`));
   assert.equal(t.lancamentos[0].userId, 'u1');
   assert.equal(t.lancamentos[0].origem, 'telegram');
-  assert.match(t.editados.at(-1), /Lançado/);
+  assert.match(t.editados.at(-1), /^✅ .*1 lançamento/);   // frase sorteada (sem IA), com o que entrou
 });
 
 test('limite mensal de IA: o robô repassa o aviso', async () => {

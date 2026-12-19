@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { montarResumo, escapar } from '../src/telegram/resumo.js';
+import { montarResumo, escapar, confirmacaoLancado, confirmacaoDescartado } from '../src/telegram/resumo.js';
 
 /* Resumo da proposta que o robô manda. Rode com: cd api && node --test "test/*.test.js" */
 
@@ -50,4 +50,17 @@ test("com 3 contas, o botão Trocar nomeia a conta seguinte (a mesma que o robô
   const contas = [{ userId: "a", rotulo: "Pessoal", ativa: false }, { userId: "b", rotulo: "Empresa", ativa: true }, { userId: "c", rotulo: "Loja", ativa: false }];
   const { botoes } = montarResumo({ id: "id-3", texto: "", proposta: { estado: "aberta", aviso: "", itens: [item(0)] } }, { ...opcoes, contas });
   assert.ok(botoes.flat().some(b => b.callback_data === "t:id-3" && b.text.includes("Loja")), JSON.stringify(botoes));
+});
+
+test('confirmação de lançado: varia a frase e diz o que entrou (sem IA)', () => {
+  const um = [item(0, { descricao: 'Mercado', valor: 45 })];
+  const frases = new Set([0, 0.3, 0.6, 0.99].map(sorte => confirmacaoLancado(um, () => sorte)));
+  assert.ok(frases.size >= 3, [...frases].join(' | '));
+  for (const f of frases) assert.ok(f.includes('Mercado') && /45,00/.test(f), f);
+  const varios = [item(0, { valor: 10 }), item(1, { valor: 20 }), item(2, { valor: 5, marcado: false })];
+  const f = confirmacaoLancado(varios, () => 0);
+  assert.match(f, /2 lançamentos/);
+  assert.match(f, /30,00/);
+  assert.match(confirmacaoLancado([], () => 0, 4), /4 lançamentos/);   // sem os itens, só a contagem
+  assert.notEqual(confirmacaoDescartado(() => 0), confirmacaoDescartado(() => 0.99));
 });

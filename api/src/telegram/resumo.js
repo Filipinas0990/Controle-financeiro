@@ -78,3 +78,42 @@ export function montarResumo(mensagem, { rotuloCategoria = () => '', urlApp = nu
 
   return { html: linhas.join('\n'), botoes: [primeira, segunda].filter(linha => linha.length) };
 }
+
+/* ---------- Confirmações depois do toque (frases sorteadas, sem IA) ---------- */
+
+const sortear = (lista, sorte) => lista[Math.min(lista.length - 1, Math.floor(sorte() * lista.length))];
+
+const LANCOU_UM = [
+  (d, v) => `✅ Prontinho! <b>${d}</b> · ${v} já está nas suas transações.`,
+  (d, v) => `✅ Anotado: <b>${d}</b>, ${v}.`,
+  (d, v) => `✅ Feito! Lancei <b>${d}</b> (${v}).`,
+  (d, v) => `✅ Tudo certo, <b>${d}</b> de ${v} registrado.`,
+  (d, v) => `✅ Lançado! <b>${d}</b> · ${v} 👍`,
+];
+const LANCOU_VARIOS = [
+  (n, t) => `✅ Prontinho! <b>${n} lançamentos</b> registrados${t}.`,
+  (n, t) => `✅ Feito! Os <b>${n} lançamentos</b> já estão no app${t}.`,
+  (n, t) => `✅ Anotei tudo: <b>${n} lançamentos</b>${t}.`,
+  (n, t) => `✅ Tudo certo! <b>${n} lançamentos</b> entraram nas suas transações${t}.`,
+];
+const DESCARTOU = ['❌ Ok, descartei. 👍', '❌ Descartado, sem problemas.', '❌ Tudo bem, deixei de lado.', '❌ Combinado, não lancei nada.'];
+
+/**
+ * Frase que substitui o cartão depois do ✅: sorteada de uma lista (zero tokens) e com o que
+ * entrou — descrição e valor (um item) ou quantidade e total (vários). Sem os itens, só a contagem.
+ */
+export function confirmacaoLancado(itens = [], sorte = Math.random, quantidade = null) {
+  const lancados = itens.filter(i => i.marcado !== false);
+  if (lancados.length === 1) {
+    const i = lancados[0];
+    const valor = i.tipo === 'entrada' ? `+ ${fmtValor(i.valor)}` : fmtValor(i.valor);
+    return sortear(LANCOU_UM, sorte)(escapar(i.descricao), valor);
+  }
+  const n = lancados.length || quantidade || 0;
+  if (n === 1) return '✅ Prontinho! <b>1 lançamento</b> registrado.';
+  const soma = tipo => lancados.filter(i => i.tipo === tipo).reduce((a, i) => a + Number(i.valor), 0);
+  const partes = [soma('saida') && `− ${fmtValor(soma('saida'))}`, soma('entrada') && `+ ${fmtValor(soma('entrada'))}`].filter(Boolean);
+  return sortear(LANCOU_VARIOS, sorte)(n, partes.length ? ` (${partes.join(' · ')})` : '');
+}
+
+export const confirmacaoDescartado = (sorte = Math.random) => sortear(DESCARTOU, sorte);
