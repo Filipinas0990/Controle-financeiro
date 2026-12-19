@@ -16,6 +16,9 @@ import { rotasAssistente } from './rotas/assistente.js';
 import { rotasCategorias } from './rotas/categorias.js';
 import { rotasTelegram } from './rotas/telegram.js';
 import { criarClienteTelegram } from './telegram/api.js';
+import { criarRobo } from './telegram/robo.js';
+import { responder } from './assistente/nucleo.js';
+import { lancarProposta } from './assistente/lancar.js';
 
 /* ------------------------------------------------------------------ *
  *  Monta a aplicação Fastify
@@ -37,9 +40,14 @@ export async function construirApp({ config, pool, central }) {
   app.decorate('pool', pool);
   app.decorate('central', central);
 
-  // Robô do Telegram: só existe com token (src/telegram/). O robô de verdade entra no Task 5.
+  // Robô do Telegram: só existe com token (src/telegram/). Usa o mesmo núcleo do assistente do app.
   const telegram = config.telegramToken ? criarClienteTelegram(config.telegramToken) : null;
-  const robo = { tratar: async () => {} };
+  const robo = telegram
+    ? criarRobo({
+      pool, config, log: app.log, telegram, responder, lancarProposta,
+      urlApp: config.dominio ? `https://${config.dominio}/#/assistente` : null,
+    })
+    : { tratar: async () => {} };
 
   await app.register(fastifyCookie);
   await app.register(fastifyJwt, {
