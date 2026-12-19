@@ -4,6 +4,7 @@ import { Modal } from './Modal.jsx';
 const TOPICOS = [
   ['relogio', 'Pago e pendente', <>Só o que já foi pago ou recebido entra no saldo. Use <b>pendente</b> para contas a pagar e valores a receber: eles aparecem em "A pagar" e no saldo previsto, e o sino avisa quando estão perto de vencer.</>],
   ['predio', 'Pessoal e empresa', 'Cada conta é pessoal ou de empresa e já abre no seu espaço, com lançamentos, categorias e relatórios próprios. Para cuidar dos dois, use uma conta de cada tipo.'],
+  ['brilho', 'Assistente IA', 'Escreva como você falaria ("gastei 45 no mercado"), mande a foto de uma nota ou comprovante, ou o PDF de um extrato: o assistente prepara os lançamentos num cartão. Nada é gravado antes de você tocar em "Lançar". Para corrigir, é só dizer no chat ou editar o cartão.'],
   ['relatorios', 'Categorias', 'A categoria é sugerida pela descrição ("Supermercado" vira Alimentação) e alimenta o gráfico "Para onde vai seu dinheiro?". Você pode trocar quando quiser.'],
   ['repetir', 'Repetir nos próximos meses', 'Lança a mesma transação, no mesmo dia, nos meses seguintes: bom para aluguel, salário e assinaturas. As cópias futuras entram como pendentes.'],
   ['limites', 'Limite de gastos', 'Defina quanto quer gastar em cada categoria. O limite vale do mês escolhido em diante (ou só naquele mês), e a barra enche conforme as despesas entram. A marca "hoje" mostra onde o gasto estaria num ritmo constante; avisamos quando uma categoria chega a 80% do limite.'],

@@ -7,6 +7,7 @@ Aplicação web para acompanhar receitas, despesas e contas a pagar, com contas 
 - **Conta pessoal ou de empresa:** cada conta tem um tipo, e o login já abre o espaço dela, com categorias e relatórios próprios. Para cuidar dos dois, use uma conta de cada tipo.
 - **Visão geral do mês:** saldo disponível, receitas, despesas e contas a pagar; fluxo de caixa acumulado; gráfico "Para onde vai seu dinheiro?" por categoria; projeção do fim do mês; equilíbrio pela regra 50-30-20; últimos lançamentos.
 - **Transações:** lista agrupada por dia, com filtros por tipo, categoria e busca. Cada lançamento tem data, categoria (sugerida pela descrição) e situação: pago ou pendente.
+- **Assistente IA:** um chat com o Grok (xAI). Escreva ("gastei 45 no mercado", "vendi 150 no pix"), mande foto de nota ou comprovante, PDF ou CSV de extrato, e ele propõe os lançamentos num cartão para conferir: dá para editar, corrigir pelo chat e marcar/desmarcar. Nada é gravado antes de tocar em "Lançar". As conversas ficam no banco (só o texto; fotos e PDFs não são guardados). Pronto para, no futuro, virar consultor: novas ferramentas de leitura entram em `api/src/rotas/assistente.js`.
 - **Contas pendentes:** contam no "A pagar" e no saldo previsto, mas não no saldo. O sino avisa o que vence nos próximos dias.
 - **Repetir nos próximos meses:** lança aluguel, salário ou assinaturas de uma vez. As cópias futuras entram como pendentes.
 - **Abatimentos e histórico** de atividades de cada mês.
@@ -163,7 +164,8 @@ api/                      todo o back-end (é a única pasta que vai para o serv
 └── src/
     ├── servidor.js         sobe, migra, escuta e desliga com calma (SIGTERM)
     ├── app.js              Fastify: cookie, JWT, limite de tentativas, erros
-    ├── rotas/              auth, meses, transacoes (+ abater), limites, compromissos, logs, eventos (SSE), saude
+    ├── rotas/              auth, meses, transacoes (+ abater), limites, compromissos, logs, eventos (SSE), saude, extratos, assistente
+    ├── ia.js               pedido ao Grok (xAI) e regras de leitura, usados por extratos e assistente
     ├── eventos.js          LISTEN no Postgres → SSE para as abas de cada usuário
     ├── migrar.js           aplica as migrações (com trava, seguro com várias cópias)
     └── cli/                criar-usuario e migrar
@@ -181,6 +183,7 @@ src/
 │   ├── tempo-real.js     EventSource em /api/eventos
 │   ├── estado.js         estado global + avisos de mudança
 │   ├── calculos.js       saldo, resumos, pendentes, regra 50-30-20
+│   ├── assistente.js     chat do Assistente IA: conversa, preparo dos anexos, lançar proposta
 │   └── datas.js · categorias.js · formato.js · acoes.js · modais.js · toasts.js · demo.js · erros.js · loja.js
 ├── hooks/              useEstado, useRota, useLargura, useLoja, useEntrada
 ├── componentes/        peças comuns: Icone, Kpi, LinhaTransacao, BarraContexto…

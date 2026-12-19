@@ -55,11 +55,12 @@ export const db = {
   },
 
   /**
-   * Lançamentos de um extrato importado: cada um vai para o mês da própria
-   * data, todos num pedido só (entram todos ou nenhum). Data futura entra
-   * como pendente. Na atividade, uma linha por mês, não uma por lançamento.
+   * Lançamentos de um extrato importado (ou confirmados no assistente): cada
+   * um vai para o mês da própria data, todos num pedido só (entram todos ou
+   * nenhum). Data futura entra como pendente; até hoje, vale o status que
+   * vier (padrão: pago). Na atividade, uma linha por mês, não uma por lançamento.
    */
-  async importarTransacoes(lancamentos) {
+  async importarTransacoes(lancamentos, { origem = 'Extrato importado' } = {}) {
     const hoje = hojeIso();
     const linhas = [];
     for (const l of lancamentos) {
@@ -72,14 +73,14 @@ export const db = {
         tipo:           l.tipo,
         categoria:      l.categoria || null,
         data:           l.data,
-        status:         l.data > hoje ? 'pendente' : 'pago',
+        status:         l.data > hoje ? 'pendente' : (l.status === 'pendente' ? 'pendente' : 'pago'),
       });
     }
     await backend().inserir('transacoes', linhas);
     const porMes = new Map();
     for (const l of linhas) porMes.set(l.mes_id, (porMes.get(l.mes_id) || 0) + 1);
     await Promise.all([...porMes].map(([mesId, n]) =>
-      registrarLog(mesId, 'adicionou', { descricao: 'Extrato importado', extra: n === 1 ? '1 lançamento' : `${n} lançamentos` })));
+      registrarLog(mesId, 'adicionou', { descricao: origem, extra: n === 1 ? '1 lançamento' : `${n} lançamentos` })));
     return { total: linhas.length, meses: porMes.size };
   },
 

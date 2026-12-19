@@ -2,16 +2,15 @@ import { useRef, useState } from 'react';
 import { useEstado } from '../hooks/useEstado.js';
 import { db } from '../lib/db.js';
 import { recarregar } from '../lib/carga.js';
-import { categoriasDe, sugerirCategoria } from '../lib/categorias.js';
+import { sugerirCategoria } from '../lib/categorias.js';
 import { ACEITOS, lerExtrato, jaLancado, usaIa } from '../lib/extrato.js';
 import { fmt, plural } from '../lib/formato.js';
-import { dataCurta } from '../lib/datas.js';
 import { traduzirErro } from '../lib/erros.js';
 import { fecharModal } from '../lib/modais.js';
 import { toast } from '../lib/toasts.js';
 import { btn, campo, campoInput, campoRotulo, cx, erro as classeErro, linkSeta } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
-import { Seletor } from '../componentes/Seletor.jsx';
+import { ItemLancamento } from '../componentes/ItemLancamento.jsx';
 import { Modal, modalInfo } from './Modal.jsx';
 
 /* ------------------------------------------------------------------ *
@@ -165,7 +164,7 @@ export function ModalImportar({ id }) {
         </div>
         <ul className="-mt-2 flex flex-col">
           {itens.map(item => (
-            <ItemRevisao
+            <ItemLancamento
               key={item.chave} item={item} contexto={contexto}
               aoMarcar={marcado => mudarItem(item.chave, { marcado })}
               aoCategoria={categoria => mudarItem(item.chave, { categoria })}
@@ -218,46 +217,5 @@ export function ModalImportar({ id }) {
     <Modal id={id} titulo="Importar extrato" subtitulo={contexto === 'empresa' ? 'Minha empresa' : 'Minha vida financeira'} tamanho="larga" lateral rodape={rodape}>
       {conteudo}
     </Modal>
-  );
-}
-
-function ItemRevisao({ item, contexto, aoMarcar, aoCategoria, aoTrocarTipo }) {
-  const entradaTipo = item.tipo === 'entrada';
-  const categorias = categoriasDe(contexto, item.tipo);
-  return (
-    <li className={cx('flex items-start gap-3 border-b border-borda py-3 last:border-b-0 transition-opacity', !item.marcado && 'opacity-55')}>
-      <input
-        type="checkbox" className="mt-1 size-4.5 shrink-0 cursor-pointer accent-marca-600"
-        checked={item.marcado} onChange={e => aoMarcar(e.target.checked)} aria-label={`Importar ${item.descricao}`}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="truncate text-md font-semibold" title={item.descricao}>{item.descricao}</span>
-          <strong className={cx('shrink-0 whitespace-nowrap text-md tabular-nums', entradaTipo ? 'text-verde-700' : 'text-vermelho-600')}>
-            {entradaTipo ? '+' : '−'} {fmt(item.valor)}
-          </strong>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-texto-2">
-          <span className="w-12 tabular-nums">{dataCurta(item.data)}</span>
-          <button
-            type="button" onClick={aoTrocarTipo}
-            title={entradaTipo ? 'Trocar para saída' : 'Trocar para entrada'}
-            className={cx(
-              'inline-flex h-8.5 items-center gap-1 rounded-lg border border-borda px-2.5 font-semibold cursor-pointer transition-colors hover:bg-superficie-2 [&_svg]:size-3.5',
-              entradaTipo ? 'text-verde-700' : 'text-vermelho-600',
-            )}
-          >
-            <Icone nome={entradaTipo ? 'seta-entrada' : 'seta-saida'} />{entradaTipo ? 'Entrada' : 'Saída'}
-          </button>
-          <Seletor tamanho="sm" value={item.categoria} onChange={e => aoCategoria(e.target.value)} aria-label={`Categoria de ${item.descricao}`}>
-            <option value="">Sem categoria</option>
-            {categorias.map(c => <option key={c.id} value={c.id}>{c.rotulo}</option>)}
-          </Seletor>
-          {item.duplicado && (
-            <span className="rounded-full bg-amarelo-100 px-2 py-0.5 text-2xs font-bold text-amarelo-700">Já lançado?</span>
-          )}
-        </div>
-      </div>
-    </li>
   );
 }

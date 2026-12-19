@@ -31,7 +31,7 @@ export function tipoDoArquivo(arquivo) {
 export const usaIa = arquivos => !(arquivos.length === 1 && tipoDoArquivo(arquivos[0]) === 'ofx');
 
 /** Texto do arquivo: UTF-8 ou, se não for, Windows-1252 (o padrão dos bancos antigos). */
-async function lerTexto(arquivo) {
+export async function lerTexto(arquivo) {
   const bytes = await arquivo.arrayBuffer();
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
@@ -41,7 +41,7 @@ async function lerTexto(arquivo) {
 }
 
 /** Foto ou print → JPEG de no máximo ~4 megapixels (legível e leve para enviar). */
-async function reduzirImagem(arquivo) {
+export async function reduzirImagem(arquivo) {
   let fonte;
   try {
     fonte = await createImageBitmap(arquivo);
@@ -62,14 +62,18 @@ async function reduzirImagem(arquivo) {
   return url;
 }
 
-async function lerComIa({ texto, imagens }, contexto) {
-  if (estado.demo) throw new Error('Na demonstração dá para importar só arquivos OFX. Entre na sua conta para ler PDF e fotos.');
-  if (texto && texto.length > MAX_TEXTO) throw new Error('O extrato é grande demais para ler de uma vez. Divida em partes menores (por mês, por exemplo).');
-  const categorias = {
+/** As categorias do espaço, no formato que a API repassa à IA. */
+export function categoriasParaIa(contexto) {
+  return {
     saida:   categoriasDe(contexto, 'saida').map(({ id, rotulo }) => ({ id, rotulo })),
     entrada: categoriasDe(contexto, 'entrada').map(({ id, rotulo }) => ({ id, rotulo })),
   };
-  const corpo = { categorias };
+}
+
+async function lerComIa({ texto, imagens }, contexto) {
+  if (estado.demo) throw new Error('Na demonstração dá para importar só arquivos OFX. Entre na sua conta para ler PDF e fotos.');
+  if (texto && texto.length > MAX_TEXTO) throw new Error('O extrato é grande demais para ler de uma vez. Divida em partes menores (por mês, por exemplo).');
+  const corpo = { categorias: categoriasParaIa(contexto) };
   if (texto?.trim()) corpo.texto = texto;
   if (imagens?.length) corpo.imagens = imagens;
   if (!corpo.texto && !corpo.imagens) throw new Error('Não encontrei nada para ler neste arquivo.');
