@@ -1,7 +1,14 @@
 import { semAcento, capitalizar } from './formato.js';
+import { estado } from './estado.js';
 
 /* ------------------------------------------------------------------ *
  *  Categorias
+ *
+ *  As prontas ficam aqui (CATEGORIAS). O que a pessoa mudou vem do banco
+ *  em estado.categorias (migracoes/007_categorias.sql): as criadas e os
+ *  ajustes nas prontas (nome, cor, ícone, palavras, escondida). As funções
+ *  categoriasDe / infoCategoria / sugerirCategoria juntam as duas fontes;
+ *  o resto do app só usa essas funções.
  *
  *  A ordem das cores é fixa e validada para daltonismo (pares vizinhos
  *  distinguíveis). A cor acompanha a categoria, nunca a posição no ranking.
@@ -75,21 +82,98 @@ export const CATEGORIAS = {
 
 const SEM_CATEGORIA = { id: '', rotulo: 'Sem categoria', cor: COR_SEM_CATEG, palavras: [], icone: ICONE_PADRAO };
 
-export function categoriasDe(contexto, tipo) {
-  return CATEGORIAS[contexto]?.[tipo] || [];
+/** Cores que dá para escolher para uma categoria: a paleta e o cinza. */
+export const CORES_CATEGORIA = [...P, COR_NEUTRA];
+
+/** Ícones que dá para escolher (os das prontas e alguns a mais). */
+export const ICONES_CATEGORIA = [...new Set([
+  ...Object.values(ICONE_CATEGORIA), ICONE_PADRAO,
+  'presente', 'pata', 'aviao', 'cafe', 'celular', 'ferramenta', 'bebe', 'porquinho',
+])];
+
+const normalizar = texto => semAcento(String(texto ?? '')).toLowerCase().replace(/\s+/g, ' ').trim();
+const palavrasDoNome = rotulo => normalizar(rotulo).split(/[^a-z0-9]+/).filter(p => p.length >= 3);
+
+/* Lista juntada de um (contexto, tipo), com cache: só é refeita quando
+   estado.categorias troca (cada carga traz um array novo). */
+let cache = { origem: null, listas: new Map() };
+
+function juntar(contexto, tipo) {
+  if (cache.origem !== estado.categorias) cache = { origem: estado.categorias, listas: new Map() };
+  const chave = `${contexto}|${tipo}`;
+  if (cache.listas.has(chave)) return cache.listas.get(chave);
+
+  const linhas = (estado.categorias || []).filter(l => l.tipo === tipo);
+  const ajustes = new Map(linhas.filter(l => !l.propria).map(l => [l.codigo, l]));
+  const prontas = (CATEGORIAS[contexto]?.[tipo] || []).map((c) => {
+    const a = ajustes.get(c.id);
+    // Pronta renomeada passa a ser sugerida também pelo nome novo; intacta, como sempre foi.
+    const renomeada = !!a?.rotulo && a.rotulo !== c.rotulo;
+    return {
+      ...c,
+      rotulo:    a?.rotulo || c.rotulo,
+      cor:       a?.cor || c.cor,
+      icone:     a?.icone || c.icone,
+      palavras:  [...c.palavras, ...(a?.palavras || []), ...(renomeada ? palavrasDoNome(a.rotulo) : [])],
+      pronta:    true,
+      escondida: c.id !== 'outros' && !!a?.escondida,
+    };
+  });
+  const criadas = linhas
+    .filter(l => l.propria)
+    .sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)))
+    .map(l => ({
+      id: l.codigo, rotulo: l.rotulo, cor: l.cor, icone: l.icone,
+      palavras: [...(l.palavras || []), ...palavrasDoNome(l.rotulo)],
+      pronta: false, escondida: false,
+    }));
+  const lista = [...prontas.filter(c => c.id !== 'outros'), ...criadas, ...prontas.filter(c => c.id === 'outros')];
+  cache.listas.set(chave, lista);
+  return lista;
 }
 
+/** Categorias de um tipo, na ordem: prontas, criadas, "Outros". Sem as escondidas, a não ser que peça. */
+export function categoriasDe(contexto, tipo, { escondidas = false } = {}) {
+  const lista = juntar(contexto, tipo);
+  return escondidas ? lista : lista.filter(c => !c.escondida);
+}
+
+/** Nome, cor e ícone de uma categoria, inclusive escondida (lançamentos antigos). */
 export function infoCategoria(id, contexto, tipo) {
   if (!id) return SEM_CATEGORIA;
   const achar = lista => lista.find(c => c.id === id);
-  return achar(categoriasDe(contexto, tipo))
-      || achar([...categoriasDe(contexto, 'saida'), ...categoriasDe(contexto, 'entrada')])
+  return achar(juntar(contexto, tipo))
+      || achar([...juntar(contexto, 'saida'), ...juntar(contexto, 'entrada')])
       || { id, rotulo: capitalizar(id), cor: COR_NEUTRA, palavras: [], icone: ICONE_PADRAO };
 }
 
-/** Sugere a categoria pela descrição ("Supermercado" → Alimentação). */
+/** Sugere a categoria pela descrição ("Supermercado" → Alimentação). Só entre as visíveis. */
 export function sugerirCategoria(descricao, contexto, tipo) {
   const texto = ` ${semAcento(String(descricao).toLowerCase())} `;
   if (texto.trim().length < 3) return null;
   return categoriasDe(contexto, tipo).find(c => c.palavras.some(p => texto.includes(` ${p}`)))?.id || null;
+}
+
+/** A versão original de uma pronta (para "Voltar ao original"), ou null se não for pronta. */
+export function categoriaPronta(contexto, tipo, id) {
+  return CATEGORIAS[contexto]?.[tipo]?.find(c => c.id === id) || null;
+}
+
+/** Já existe outra categoria do tipo com esse nome? (sem diferenciar maiúsculas e acentos; conta as escondidas) */
+export function nomeRepetido(rotulo, contexto, tipo, idAtual = null) {
+  const alvo = normalizar(rotulo);
+  return juntar(contexto, tipo).some(c => c.id !== idAtual && normalizar(c.rotulo) === alvo);
+}
+
+/** Código de uma categoria criada: igual ao da API (api/src/rotas/categorias.js). Usado na demonstração. */
+export function gerarCodigo(rotulo, usados) {
+  const slug = semAcento(String(rotulo)).toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, 30).replace(/-+$/, '') || 'categoria';
+  const base = `c-${slug}`;
+  if (!usados.has(base)) return base;
+  for (let n = 2; ; n++) {
+    const codigo = `${base}-${n}`;
+    if (!usados.has(codigo)) return codigo;
+  }
 }

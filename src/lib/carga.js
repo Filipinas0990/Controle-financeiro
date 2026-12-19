@@ -53,12 +53,14 @@ function prepararCompromisso(c) {
 }
 
 export async function carregarDados() {
-  const [meses, transacoes, limites, compromissos] = await Promise.all([
+  const [meses, transacoes, limites, compromissos, categorias] = await Promise.all([
     backend().listarTudo('meses'),
     backend().listarTudo('transacoes'),
     backend().listarTudo('limites'),
     backend().listarTudo('compromissos'),
+    backend().listarTudo('categorias'),
   ]);
+  estado.categorias = categorias;
   estado.meses = meses.map(prepararMes);
   const porId  = new Map(estado.meses.map(m => [m.id, m]));
   estado.transacoes = transacoes.map(t => prepararTransacao(t, porId.get(t.mes_id)));

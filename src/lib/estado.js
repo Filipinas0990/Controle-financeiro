@@ -20,6 +20,7 @@ export const estado = {
   transacoes:    [],            // linhas de "transacoes" + { dataEf, chave, contexto }
   limites:       [],            // linhas de "limites" + { chave } (lib/limites.js)
   compromissos:  [],            // linhas de "compromissos" (lib/agenda.js)
+  categorias:    [],            // linhas de "categorias": criadas e ajustes nas prontas (lib/categorias.js)
   carregado:     false,
   erro:          null,          // falha na última carga (mostra a tela de erro)
   filtros:       { tipo: 'todas', busca: '', categoria: '' },
@@ -40,6 +41,7 @@ export function limparEstado() {
   estado.transacoes = [];
   estado.limites    = [];
   estado.compromissos = [];
+  estado.categorias = [];
   estado.categoriaRitmo = '';
   estado.carregado  = false;
   estado.erro       = null;

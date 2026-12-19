@@ -45,7 +45,7 @@ const remoto = {
   },
 };
 
-const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [] });
+const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [] });
 
 const memoria = {
   banco: BANCO_VAZIO(),

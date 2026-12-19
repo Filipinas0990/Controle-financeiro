@@ -19,7 +19,7 @@ export function gerarDadosDemo() {
   const hojeIso    = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}`;
   const chaveAtual = hoje.getFullYear() * 12 + hoje.getMonth();
 
-  const banco = { meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [] };
+  const banco = { meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [] };
 
   // Agenda: uma reunião daqui a dois dias e uma revisão que repete todo dia 1.
   const emDias = n => {
