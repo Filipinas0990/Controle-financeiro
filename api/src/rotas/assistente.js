@@ -150,14 +150,23 @@ const FERRAMENTAS = {
 
 const definicoes = categorias => Object.values(FERRAMENTAS).map(f => f.definicao(categorias));
 
-/** Junta as chamadas de propor_lancamentos de uma resposta numa proposta só. */
+/**
+ * Junta as chamadas de propor_lancamentos de uma resposta numa proposta só.
+ * O Grok às vezes manda a mesma chamada duas vezes em paralelo: chamadas com
+ * o mesmo conteúdo contam uma vez só (senão o cartão vem com itens dobrados).
+ * Itens repetidos dentro de uma chamada ficam (dois cafés iguais no extrato).
+ */
 function montarProposta(chamadas, ctx) {
   const brutos = [];
   const avisos = [];
+  const vistas = new Set();
   let substitui = '';
   for (const chamada of chamadas) {
     let args;
     try { args = JSON.parse(chamada.function?.arguments || '{}'); } catch { continue; }
+    const assinatura = JSON.stringify(args);
+    if (vistas.has(assinatura)) continue;
+    vistas.add(assinatura);
     if (Array.isArray(args?.lancamentos)) brutos.push(...args.lancamentos);
     const aviso = String(args?.aviso ?? '').trim();
     if (aviso) avisos.push(aviso);
