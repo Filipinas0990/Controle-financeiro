@@ -96,7 +96,8 @@ function traduzirErro(erro) {
   if (erro.validation) {
     return { status: 400, corpo: { erro: 'Dados inválidos: confira os campos enviados.', codigo: 'dados_invalidos', detalhes: erro.message } };
   }
-  if (erro.statusCode === 429) {
+  // 429 do limitador de tentativas; o limite mensal de IA (codigo 'limite_ia') mostra a própria mensagem.
+  if (erro.statusCode === 429 && !erro.codigo) {
     return { status: 429, corpo: { erro: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.', codigo: 'muitas_tentativas' } };
   }
   switch (erro.code) {

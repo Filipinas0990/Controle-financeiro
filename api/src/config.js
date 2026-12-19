@@ -21,6 +21,13 @@ function booleano(nome, padrao) {
   return ['1', 'true', 'sim', 'yes'].includes(valor.toLowerCase());
 }
 
+function numero(nome, padrao) {
+  const valor = process.env[nome];
+  if (valor == null || valor === '') return padrao;
+  const n = Number(valor);
+  return Number.isFinite(n) && n >= 0 ? n : padrao;
+}
+
 export function lerConfig() {
   const segredo = exigir('JWT_SECRET');
   if (segredo.length < 32) {
@@ -40,6 +47,10 @@ export function lerConfig() {
     // Leitura de extratos com IA (opcional: sem chave, só o OFX funciona).
     xaiChave:     process.env.XAI_API_KEY || null,
     xaiModelo:    process.env.XAI_MODELO || 'grok-4.3',
+    // Limite mensal de custo de IA por conta, em dólares (0 = sem limite).
+    limiteMensalUsd: numero('XAI_LIMITE_MENSAL_USD', 3),
+    // Preço da transcrição de áudio por hora (a resposta da xAI não traz custo).
+    sttUsdHora:   numero('XAI_STT_USD_HORA', 0.10),
   };
 }
 

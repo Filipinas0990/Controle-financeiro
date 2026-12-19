@@ -3,6 +3,7 @@ import {
   chamarGrok, hojeNoBrasil, regrasDeLancamento, listaDeCategorias, idsDeCategorias,
   limparLancamentos, CORPO_CATEGORIAS, IMAGEM,
 } from '../ia.js';
+import { conferirLimite, registrarUso } from '../uso-ia.js';
 
 /* ------------------------------------------------------------------ *
  *  /api/extratos/ler: lê um extrato com IA (Grok, da xAI)
@@ -80,6 +81,7 @@ export async function rotasExtratos(app, { config }) {
   }, async request => {
     const { texto, imagens = [], categorias } = request.body;
     const hoje = hojeNoBrasil();
+    await conferirLimite(app.pool, config, request.user.sub);
 
     const conteudo = [];
     if (texto) conteudo.push({ type: 'text', text: `Texto do extrato:\n\n${texto}` });
@@ -96,6 +98,7 @@ export async function rotasExtratos(app, { config }) {
       ],
       response_format: { type: 'json_schema', json_schema: { name: 'extrato', strict: true, schema: esquema(categorias) } },
     }, { log: request.log, tempoLimiteMs: TEMPO_LIMITE_MS });
+    await registrarUso(app.pool, request.user.sub, 'extrato', custoUsd);
 
     if (escolha?.finish_reason === 'length') {
       throw erroHttp(422, 'O extrato é grande demais para ler de uma vez. Divida em partes menores (por mês, por exemplo).', 'extrato_grande');
