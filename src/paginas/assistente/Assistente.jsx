@@ -10,6 +10,7 @@ import { Icone } from '../../componentes/Icone.jsx';
 import { Mensagem, Pensando } from './Mensagem.jsx';
 import { CaixaEnvio } from './CaixaEnvio.jsx';
 import { BoasVindas } from './BoasVindas.jsx';
+import { Mascote } from './Mascote.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Assistente IA
@@ -131,9 +132,7 @@ export function Assistente() {
       onDrop={e => { e.preventDefault(); setArrastando(false); if (!estado.demo) adicionar([...e.dataTransfer.files]); }}
     >
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-borda/70 px-4 py-4 sm:px-6 sm:py-5 lg:px-7">
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-marca-50 text-marca-700 [&_svg]:size-5.5" aria-hidden="true">
-          <Icone nome="brilho" />
-        </span>
+        <Mascote tamanho={52} estado={ocupado ? 'pensando' : 'parado'} className="-my-1" />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-extrabold leading-tight tracking-tighter max-sm:text-xl">Assistente IA</h1>
           <p className="text-sm text-texto-2">Mande uma frase, foto ou PDF. Eu preparo os lançamentos e você confere antes de gravar.</p>

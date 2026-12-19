@@ -2,6 +2,7 @@ import { plural } from '../../lib/formato.js';
 import { cx } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { CartaoProposta } from './CartaoProposta.jsx';
+import { Mascote } from './Mascote.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Uma mensagem do chat: da pessoa (à direita, azul) ou do assistente
@@ -59,19 +60,15 @@ function DoAssistente({ m, contexto }) {
   );
 }
 
-function AvatarIa() {
-  return (
-    <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-marca-50 text-marca-700 [&_svg]:size-4.25" aria-hidden="true">
-      <Icone nome="brilho" />
-    </span>
-  );
+function AvatarIa({ pensando = false }) {
+  return <Mascote tamanho={34} animado={false} estado={pensando ? 'pensando' : 'parado'} className="-mt-0.5" />;
 }
 
 /** Balão de espera enquanto o arquivo é preparado ou a IA responde. */
 export function Pensando({ texto }) {
   return (
     <div className="flex items-start gap-2.5" role="status">
-      <AvatarIa />
+      <AvatarIa pensando />
       <p className="flex items-center gap-2 rounded-2xl rounded-tl-md bg-superficie-2 px-4 py-2.5 text-md text-texto-2">
         <span className="flex gap-1" aria-hidden="true">
           {[0, 1, 2].map(i => (

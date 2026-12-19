@@ -143,6 +143,25 @@
   @keyframes pulsar  { 50% { transform: scale(0.92); opacity: 0.6; } }
   @keyframes surgir  { from { opacity: 0; transform: translateY(-4px); } }
   @keyframes reluzir { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+  /* Mascote do Assistente IA (paginas/assistente/Mascote.jsx) */
+  --animate-flutuar:  flutuar 3.2s ease-in-out infinite;
+  --animate-sombra:   sombra 3.2s ease-in-out infinite;
+  --animate-piscar:   piscar 4.6s ease-in-out infinite;
+  --animate-quicar:   quicar 0.9s ease-in-out infinite;
+  --animate-olhar:    olhar 1.8s ease-in-out infinite;
+  --animate-cintilar: cintilar 2.4s ease-in-out infinite;
+
+  @keyframes flutuar  { 50% { transform: translateY(-3px); } }
+  @keyframes sombra   { 50% { transform: scaleX(0.8); opacity: 0.1; } }
+  @keyframes piscar   { 0%, 91%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+  @keyframes quicar   {
+    0%, 100% { transform: translateY(0) scale(1, 1); }
+    30%      { transform: translateY(0) scale(1.07, 0.93); }
+    60%      { transform: translateY(-5px) scale(0.96, 1.04); }
+  }
+  @keyframes olhar    { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-2px); } 70% { transform: translateX(2px); } }
+  @keyframes cintilar { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.6) rotate(45deg); opacity: 0.6; } }
 }
 
 /* Telas de toque (sem mouse): mostra o que no desktop só aparece no hover. */

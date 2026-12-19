@@ -1,4 +1,5 @@
 import { Icone } from '../../componentes/Icone.jsx';
+import { Mascote } from './Mascote.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Conversa vazia: o que o assistente faz e exemplos para começar.
@@ -13,7 +14,7 @@ const EXEMPLOS = {
 export function BoasVindas({ demo, contexto, aoEscolher }) {
   return (
     <div className="m-auto flex max-w-xl flex-col items-center gap-3 px-2 py-10 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-marca-50 text-marca-700 [&_svg]:size-7"><Icone nome="brilho" /></span>
+      <Mascote tamanho={88} className="mb-1" />
       <strong className="text-xl tracking-tight">Oi! Eu ajudo a lançar suas entradas e saídas.</strong>
       <p className="max-w-[48ch] text-md text-texto-2">
         Escreva como você falaria, mande a foto de uma nota ou comprovante, ou o PDF de um extrato. Eu preparo os lançamentos e nada é gravado antes de você conferir.
