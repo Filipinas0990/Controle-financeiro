@@ -83,20 +83,35 @@ export function montarResumo(mensagem, { rotuloCategoria = () => '', urlApp = nu
 
 const sortear = (lista, sorte) => lista[Math.min(lista.length - 1, Math.floor(sorte() * lista.length))];
 
-const LANCOU_UM = [
-  (d, v) => `✅ Prontinho! <b>${d}</b> · ${v} já está nas suas transações.`,
-  (d, v) => `✅ Anotado: <b>${d}</b>, ${v}.`,
-  (d, v) => `✅ Feito! Lancei <b>${d}</b> (${v}).`,
-  (d, v) => `✅ Tudo certo, <b>${d}</b> de ${v} registrado.`,
-  (d, v) => `✅ Lançado! <b>${d}</b> · ${v} 👍`,
+// Gasto: o bolso sente, mas o controle agradece.
+const LANCOU_SAIDA = [
+  (d, v) => `✅ Anotado! <b>${d}</b> · ${v}. Seu bolso sentiu, mas o controle agradece. 😅`,
+  (d, v) => `✅ Lá se foi <b>${d}</b> · ${v}. Pelo menos agora está registrado! 💸`,
+  (d, v) => `✅ <b>${d}</b> · ${v} anotado. O dinheiro foi embora, mas deixou recibo. 🧾`,
+  (d, v) => `✅ Feito! <b>${d}</b> · ${v}. Contei pro seu extrato antes que ele descobrisse sozinho. 🤫`,
+  (d, v) => `✅ <b>${d}</b> · ${v} lançado. Respira fundo e segue o baile. 🕺`,
+  (d, v) => `✅ Registrado: <b>${d}</b> · ${v}. Prometo não contar pra ninguém. 🤐`,
+];
+// Entrada: hoje tem!
+const LANCOU_ENTRADA = [
+  (d, v) => `✅ Opa! <b>${d}</b> · ${v} entrando. Hoje tem! 🤑`,
+  (d, v) => `✅ Dinheiro na área: <b>${d}</b> · ${v}. Já pode fazer a dancinha. 💃`,
+  (d, v) => `✅ <b>${d}</b> · ${v} anotado. Que venham muitos desses! 🙌`,
+  (d, v) => `✅ Caiu na conta: <b>${d}</b> · ${v}. O cofrinho agradece. 🐷`,
 ];
 const LANCOU_VARIOS = [
-  (n, t) => `✅ Prontinho! <b>${n} lançamentos</b> registrados${t}.`,
-  (n, t) => `✅ Feito! Os <b>${n} lançamentos</b> já estão no app${t}.`,
-  (n, t) => `✅ Anotei tudo: <b>${n} lançamentos</b>${t}.`,
-  (n, t) => `✅ Tudo certo! <b>${n} lançamentos</b> entraram nas suas transações${t}.`,
+  (n, t) => `✅ Prontinho! <b>${n} lançamentos</b>${t} registrados. Faxina financeira feita! 🧹`,
+  (n, t) => `✅ <b>${n} lançamentos</b>${t} no lugar. Seu contador ficaria orgulhoso. 🤓`,
+  (n, t) => `✅ Feito! <b>${n} lançamentos</b>${t}. Se a fatura doeu, pelo menos está organizada. 😅`,
+  (n, t) => `✅ <b>${n} lançamentos</b>${t} anotados. Mais rápido que abrir o app do banco! ⚡`,
+  (n, t) => `✅ Tudo dentro: <b>${n} lançamentos</b>${t}. Planilha? Nunca mais. 😎`,
 ];
-const DESCARTOU = ['❌ Ok, descartei. 👍', '❌ Descartado, sem problemas.', '❌ Tudo bem, deixei de lado.', '❌ Combinado, não lancei nada.'];
+const DESCARTOU = [
+  "❌ Descartado! Esse aí nunca existiu. 🫥",
+  "❌ Ok, joguei no lixo. Ninguém viu nada. 🗑️",
+  "❌ Descartado. Finge que foi um sonho. 💭",
+  "❌ Feito, apaguei da memória. Igual a gente faz com a fatura do mês passado. 😬",
+];
 
 /**
  * Frase que substitui o cartão depois do ✅: sorteada de uma lista (zero tokens) e com o que
@@ -106,11 +121,11 @@ export function confirmacaoLancado(itens = [], sorte = Math.random, quantidade =
   const lancados = itens.filter(i => i.marcado !== false);
   if (lancados.length === 1) {
     const i = lancados[0];
-    const valor = i.tipo === 'entrada' ? `+ ${fmtValor(i.valor)}` : fmtValor(i.valor);
-    return sortear(LANCOU_UM, sorte)(escapar(i.descricao), valor);
+    const lista = i.tipo === 'entrada' ? LANCOU_ENTRADA : LANCOU_SAIDA;
+    return sortear(lista, sorte)(escapar(i.descricao), fmtValor(i.valor));
   }
   const n = lancados.length || quantidade || 0;
-  if (n === 1) return '✅ Prontinho! <b>1 lançamento</b> registrado.';
+  if (n === 1) return '✅ Prontinho! <b>1 lançamento</b> registrado. 👍';
   const soma = tipo => lancados.filter(i => i.tipo === tipo).reduce((a, i) => a + Number(i.valor), 0);
   const partes = [soma('saida') && `− ${fmtValor(soma('saida'))}`, soma('entrada') && `+ ${fmtValor(soma('entrada'))}`].filter(Boolean);
   return sortear(LANCOU_VARIOS, sorte)(n, partes.length ? ` (${partes.join(' · ')})` : '');
