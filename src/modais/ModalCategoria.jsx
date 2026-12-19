@@ -126,7 +126,8 @@ export function ModalCategoria({ id, tipo: tipoInicial = 'saida', codigo = null,
         </div>
       </div>
 
-      {!editando && (
+      {/* Vinda do formulário de lançamento (aoSalvar), o tipo é o do lançamento: não troca. */}
+      {!editando && !aoSalvar && (
         <Alternador aria-label="Tipo">
           <OpcaoAlternador cor="saida" icone="seta-saida" rotulo="Saída" name="tipo-categoria"
                            checked={tipo === 'saida'} onChange={() => { setTipo('saida'); setCor(corLivre(contexto, 'saida')); }} />

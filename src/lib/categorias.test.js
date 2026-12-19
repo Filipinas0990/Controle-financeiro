@@ -60,3 +60,24 @@ test('categoriaValida', () => {
   estado.categorias = [{ tipo: 'saida', codigo: 'educacao', propria: false, rotulo: null, cor: null, icone: null, palavras: [], escondida: true }];
   assert.equal(categoriaValida('educacao', 'pessoal', 'saida'), '');
 });
+
+test('palavras da pessoa vencem as das prontas na sugestão', () => {
+  const criada = (codigo, rotulo, palavras = []) => ({ tipo: 'saida', codigo, propria: true, rotulo, cor: '#7a5ce6', icone: 'etiqueta', palavras, escondida: false, criado_em: '2026-12-19T10:00:00Z' });
+  estado.categorias = [criada('c-mercado', 'Mercado'), criada('c-viagens', 'Viagens', ['viagem']),
+                       ajuste({ tipo: 'saida', codigo: 'lazer', palavras: ['academia'] })];
+  assert.equal(sugerirCategoria('Mercado Extra', 'pessoal', 'saida'), 'c-mercado');
+  assert.equal(sugerirCategoria('Viagem Recife', 'pessoal', 'saida'), 'c-viagens');
+  assert.equal(sugerirCategoria('Academia Smart', 'pessoal', 'saida'), 'lazer');
+  assert.equal(sugerirCategoria('Farmácia', 'pessoal', 'saida'), 'saude');   // o resto continua igual
+});
+
+test('nome no plural também vale no singular', () => {
+  estado.categorias = [{ tipo: 'entrada', codigo: 'c-vendas', propria: true, rotulo: 'Vendas', cor: '#7a5ce6', icone: 'sacola', palavras: [], escondida: false, criado_em: '2026-12-19T10:00:00Z' }];
+  assert.equal(sugerirCategoria('Venda do sofá', 'pessoal', 'entrada'), 'c-vendas');
+});
+
+test('sem ajustes, a sugestão é a de sempre', () => {
+  estado.categorias = [];
+  assert.equal(sugerirCategoria('Supermercado Dia', 'pessoal', 'saida'), 'alimentacao');
+  assert.equal(sugerirCategoria('Uber para o trabalho', 'pessoal', 'saida'), 'transporte');
+});

@@ -34,7 +34,8 @@ export function ModalApagarCategoria({ id, tipo, codigo }) {
     );
   }
 
-  const lancamentos = estado.transacoes.filter(t => t.tipo === tipo && t.categoria === codigo).length;
+  // Todos com o código (um lançamento pode ter trocado de tipo); os do outro tipo ficam sem categoria.
+  const lancamentos = estado.transacoes.filter(t => t.categoria === codigo).length;
   const temLimite = estado.limites.some(l => l.categoria === codigo && l.valor != null);
   const nomeDestino = destino ? destinos.find(c => c.id === destino)?.rotulo : 'Sem categoria';
 

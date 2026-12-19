@@ -141,7 +141,9 @@ const memoria = {
     if (!atual) throw new Error('Categoria não encontrada.');
     let movidos = 0;
     for (const t of this.banco.transacoes) {
-      if (t.tipo === tipo && t.categoria === codigo) { t.categoria = moverPara || null; movidos++; }
+      if (t.categoria !== codigo) continue;
+      t.categoria = t.tipo === tipo ? (moverPara || null) : null;   // outro tipo: sem categoria
+      movidos++;
     }
     this.banco.limites = this.banco.limites.filter(l => l.categoria !== codigo);
     this.banco.categorias = this.banco.categorias.filter(c => c !== atual);

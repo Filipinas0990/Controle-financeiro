@@ -162,8 +162,12 @@ export async function rotasCategorias(app) {
         'select propria from categorias where user_id = $1 and tipo = $2 and codigo = $3 and propria',
         [userId, tipo, codigo]);
       if (!atual) throw naoAchou();
+      // O código de criada é único nas duas listas, mas um lançamento pode ter trocado de
+      // tipo mantendo a categoria: os do mesmo tipo vão para o destino; os do outro, para
+      // "sem categoria". Assim nenhum fica apontando para a categoria apagada.
       const { rowCount: movidos } = await cliente.query(
-        'update transacoes set categoria = $4 where user_id = $1 and tipo = $2 and categoria = $3',
+        `update transacoes set categoria = case when tipo = $2 then $4 else null end
+          where user_id = $1 and categoria = $3`,
         [userId, tipo, codigo, destino]);
       await cliente.query('delete from limites where user_id = $1 and categoria = $2', [userId, codigo]);
       await cliente.query('delete from categorias where user_id = $1 and tipo = $2 and codigo = $3', [userId, tipo, codigo]);

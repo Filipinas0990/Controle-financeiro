@@ -188,6 +188,9 @@ export const db = {
   /** Apaga uma criada; os lançamentos vão para moverPara ('' = sem categoria). Devolve { movidos }. */
   async apagarCategoria(tipo, codigo, moverPara) {
     const resultado = await backend().apagarCategoria(tipo, codigo, moverPara);
+    // Transações filtradas pela categoria apagada: o filtro vai junto com os lançamentos
+    // (senão a lista fica vazia e parece que eles sumiram).
+    if (estado.filtros.categoria === codigo) estado.filtros = { ...estado.filtros, categoria: moverPara || '__sem' };
     await recarregar();
     return resultado;
   },

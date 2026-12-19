@@ -48,6 +48,11 @@ test('apagar move os lançamentos, tira o limite e apaga, numa transação', asy
     .map(trecho => consultas.findIndex(c => c.startsWith(trecho)));
   assert.ok(ordem.every(i => i >= 0), `faltou SQL: ${JSON.stringify(consultas)}`);
   assert.deepEqual([...ordem].sort((a, b) => a - b), ordem);
+  // O código de criada é único nas duas listas: o update pega lançamentos dos dois tipos
+  // (os do outro tipo ficam sem categoria), senão sobram órfãos apontando para a apagada.
+  const update = consultas.find(c => c.startsWith('update transacoes'));
+  assert.doesNotMatch(update, /where[^]*\btipo\s*=/);
+  assert.match(update, /case when tipo/);
   await app.close();
 });
 

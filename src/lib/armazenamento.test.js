@@ -21,6 +21,20 @@ test('apagar na demonstração move os lançamentos e tira o limite', async () =
   assert.ok(!(await b.listarTudo('categorias')).some(c => c.codigo === 'c-pet'));
 });
 
+test('apagar não deixa órfão lançamento do outro tipo com o mesmo código', async () => {
+  iniciarDemo();
+  const b = backend();
+  await b.criarCategoria({ tipo: 'saida', rotulo: 'Pet', cor: '#7a5ce6', icone: 'pata', palavras: [] });
+  await b.inserir('transacoes', [
+    { mes_id: 'm', descricao: 'Ração', valor: 50, tipo: 'saida', categoria: 'c-pet', data: '2026-12-01' },
+    { mes_id: 'm', descricao: 'Reembolso petshop', valor: 20, tipo: 'entrada', categoria: 'c-pet', data: '2026-12-02' },
+  ]);
+  assert.deepEqual(await b.apagarCategoria('saida', 'c-pet', 'outros'), { movidos: 2 });
+  const lista = await b.listarTudo('transacoes');
+  assert.equal(lista.find(t => t.descricao === 'Ração').categoria, 'outros');
+  assert.equal(lista.find(t => t.descricao === 'Reembolso petshop').categoria, null);
+});
+
 test('ajuste de pronta na demonstração: esconder e voltar', async () => {
   iniciarDemo();
   const b = backend();

@@ -92,7 +92,9 @@ export const ICONES_CATEGORIA = [...new Set([
 ])];
 
 const normalizar = texto => semAcento(String(texto ?? '')).toLowerCase().replace(/\s+/g, ' ').trim();
-const palavrasDoNome = rotulo => normalizar(rotulo).split(/[^a-z0-9]+/).filter(p => p.length >= 3);
+// Palavras do nome (3+ letras); no plural, vale também o singular ("Vendas" → vendas, venda).
+const palavrasDoNome = rotulo => normalizar(rotulo).split(/[^a-z0-9]+/).filter(p => p.length >= 3)
+  .flatMap(p => (p.length >= 4 && p.endsWith('s') ? [p, p.slice(0, -1)] : [p]));
 
 /* Lista juntada de um (contexto, tipo), com cache: só é refeita quando
    estado.categorias troca (cada carga traz um array novo). */
@@ -109,12 +111,14 @@ function juntar(contexto, tipo) {
     const a = ajustes.get(c.id);
     // Pronta renomeada passa a ser sugerida também pelo nome novo; intacta, como sempre foi.
     const renomeada = !!a?.rotulo && a.rotulo !== c.rotulo;
+    const proprias = [...(a?.palavras || []), ...(renomeada ? palavrasDoNome(a.rotulo) : [])];
     return {
       ...c,
       rotulo:    a?.rotulo || c.rotulo,
       cor:       a?.cor || c.cor,
       icone:     a?.icone || c.icone,
-      palavras:  [...c.palavras, ...(a?.palavras || []), ...(renomeada ? palavrasDoNome(a.rotulo) : [])],
+      palavras:  [...c.palavras, ...proprias],
+      palavrasProprias: proprias,
       pronta:    true,
       escondida: c.id !== 'outros' && !!a?.escondida,
     };
@@ -122,11 +126,14 @@ function juntar(contexto, tipo) {
   const criadas = linhas
     .filter(l => l.propria)
     .sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)))
-    .map(l => ({
-      id: l.codigo, rotulo: l.rotulo, cor: l.cor, icone: l.icone,
-      palavras: [...(l.palavras || []), ...palavrasDoNome(l.rotulo)],
-      pronta: false, escondida: false,
-    }));
+    .map((l) => {
+      const proprias = [...(l.palavras || []), ...palavrasDoNome(l.rotulo)];
+      return {
+        id: l.codigo, rotulo: l.rotulo, cor: l.cor, icone: l.icone,
+        palavras: proprias, palavrasProprias: proprias,
+        pronta: false, escondida: false,
+      };
+    });
   const lista = [...prontas.filter(c => c.id !== 'outros'), ...criadas, ...prontas.filter(c => c.id === 'outros')];
   cache.listas.set(chave, lista);
   return lista;
@@ -147,11 +154,17 @@ export function infoCategoria(id, contexto, tipo) {
       || { id, rotulo: capitalizar(id), cor: COR_NEUTRA, palavras: [], icone: ICONE_PADRAO };
 }
 
-/** Sugere a categoria pela descrição ("Supermercado" → Alimentação). Só entre as visíveis. */
+/**
+ * Sugere a categoria pela descrição ("Supermercado" → Alimentação). Só entre as visíveis.
+ * Primeiro as palavras da pessoa (das criadas e as acrescentadas às prontas), depois as
+ * das prontas: quem cria "Mercado" quer que "Mercado Extra" vá para ela, não para Alimentação.
+ */
 export function sugerirCategoria(descricao, contexto, tipo) {
   const texto = ` ${semAcento(String(descricao).toLowerCase())} `;
   if (texto.trim().length < 3) return null;
-  return categoriasDe(contexto, tipo).find(c => c.palavras.some(p => texto.includes(` ${p}`)))?.id || null;
+  const casa = p => texto.includes(` ${p}`);
+  const visiveis = categoriasDe(contexto, tipo);
+  return (visiveis.find(c => c.palavrasProprias?.some(casa)) || visiveis.find(c => c.palavras.some(casa)))?.id || null;
 }
 
 /** A própria categoria, se ela ainda está visível no tipo; senão '' (apagada ou escondida). */
