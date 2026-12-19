@@ -13,6 +13,7 @@ import { rotasEventos } from './rotas/eventos.js';
 import { rotasSaude } from './rotas/saude.js';
 import { rotasExtratos } from './rotas/extratos.js';
 import { rotasAssistente } from './rotas/assistente.js';
+import { rotasCategorias } from './rotas/categorias.js';
 
 /* ------------------------------------------------------------------ *
  *  Monta a aplicação Fastify
@@ -81,6 +82,7 @@ export async function construirApp({ config, pool, central }) {
     await api.register(rotasEventos);
     await api.register(rotasExtratos, { config });
     await api.register(rotasAssistente, { config });
+    await api.register(rotasCategorias);
   }, { prefix: '/api' });
 
   return app;
