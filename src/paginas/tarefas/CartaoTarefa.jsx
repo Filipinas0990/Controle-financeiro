@@ -6,66 +6,83 @@ import { Icone } from '../../componentes/Icone.jsx';
 import { nomeEtiqueta, statusPrazo } from './temas.js';
 
 /* ------------------------------------------------------------------ *
- *  Um cartão no quadro (estilo Trello): faixa da etiqueta, botão rápido
- *  de editar no hover, título legível, prazo com status (concluído,
- *  atrasado, hoje/amanhã ou futuro) e ícone quando há descrição.
+ *  Um cartão no quadro: espaçoso, nítido e com hierarquia clara —
+ *  etiqueta com nome, barra lateral colorida, título maior, prévia
+ *  curta da descrição e selo de prazo com status.
  * ------------------------------------------------------------------ */
 
 export function CartaoVisual({ cartao, ultimaColuna = false, flutuando = false, interativo = false }) {
   const prazoInfo = statusPrazo(cartao.prazo, ultimaColuna);
-  const temRodape = Boolean(prazoInfo || cartao.descricao);
+  const temDescricao = Boolean(cartao.descricao?.trim());
+  const rotuloEtiqueta = cartao.etiqueta ? nomeEtiqueta(cartao.etiqueta) : null;
 
   return (
     <div
+      style={cartao.etiqueta ? { borderLeftColor: cartao.etiqueta } : undefined}
       className={cx(
-        'group/cartao relative flex flex-col gap-2 rounded-xl border bg-superficie px-3 py-2.5 text-left transition-[box-shadow,border-color,background-color] duration-150',
+        'group/cartao relative flex min-h-22 flex-col gap-2.5 rounded-2xl border bg-superficie px-4 py-3.5 text-left transition-[box-shadow,border-color,background-color,transform] duration-150',
+        cartao.etiqueta && 'border-l-4',
         flutuando
-          ? 'rotate-2 scale-[1.02] cursor-grabbing border-marca-600/40 shadow-alta'
-          : 'border-borda/90 shadow-[0_1px_2px_rgb(13_30_61/0.07)]',
-        interativo && 'hover:border-marca-600/55 hover:shadow-[0_4px_12px_rgb(13_30_61/0.11)]',
+          ? 'rotate-2 scale-[1.02] cursor-grabbing border-marca-600/45 shadow-alta'
+          : 'border-borda/90 shadow-[0_2px_6px_rgb(13_30_61/0.06)]',
+        interativo && 'hover:-translate-y-0.5 hover:border-marca-600/45 hover:shadow-[0_10px_24px_rgb(13_30_61/0.11)]',
       )}
     >
       {cartao.etiqueta && (
-        <div className="flex items-center gap-1.5 pr-6">
+        <div className="flex items-center pr-7">
           <span
-            className="inline-block h-2 w-10 rounded-full"
-            style={{ background: cartao.etiqueta }}
-            title={`Etiqueta ${nomeEtiqueta(cartao.etiqueta)}`}
-            aria-hidden="true"
-          />
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.75 text-3xs font-bold leading-none text-texto"
+            style={{ backgroundColor: `${cartao.etiqueta}1c` }}
+            title={`Etiqueta ${rotuloEtiqueta}`}
+          >
+            <span
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: cartao.etiqueta }}
+              aria-hidden="true"
+            />
+            {rotuloEtiqueta}
+          </span>
         </div>
       )}
 
       {interativo && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-2 right-2 inline-grid size-6 place-items-center rounded-md bg-superficie/90 text-texto-3 opacity-0 transition-[opacity,background-color,color] duration-150 group-hover/cartao:bg-superficie-2 group-hover/cartao:text-texto-2 group-hover/cartao:opacity-100 max-sm:hidden [&_svg]:size-3.5"
+          className="pointer-events-none absolute top-3 right-3 inline-grid size-7 place-items-center rounded-lg bg-superficie-2/90 text-texto-3 opacity-0 transition-[opacity,background-color,color] duration-150 group-hover/cartao:bg-marca-50 group-hover/cartao:text-marca-700 group-hover/cartao:opacity-100 max-sm:hidden [&_svg]:size-3.5"
         >
           <Icone nome="editar" />
         </span>
       )}
 
       <span className={cx(
-        'whitespace-pre-wrap break-words text-[0.9rem] font-semibold leading-snug text-texto',
-        !cartao.etiqueta && interativo && 'pr-5 max-sm:pr-0',
+        'whitespace-pre-wrap break-words text-[0.98rem] font-bold leading-snug text-texto',
+        !cartao.etiqueta && interativo && 'pr-7 max-sm:pr-0',
       )}>
         {cartao.titulo}
       </span>
 
-      {temRodape && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-2xs text-texto-2 [&_svg]:size-3.25">
-          {prazoInfo && (
+      {temDescricao && (
+        <p className="line-clamp-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-texto-2">
+          {cartao.descricao.trim()}
+        </p>
+      )}
+
+      {(prazoInfo || temDescricao) && (
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-borda/60 pt-2.5 text-2xs [&_svg]:size-3.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {prazoInfo && (
+              <span
+                className={cx('inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-bold leading-none', prazoInfo.classe)}
+                title={prazoInfo.detalhe}
+              >
+                <Icone nome={prazoInfo.icone} />
+                {prazoInfo.curto}
+              </span>
+            )}
+          </div>
+          {temDescricao && (
             <span
-              className={cx('inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold', prazoInfo.classe)}
-              title={prazoInfo.detalhe}
-            >
-              <Icone nome={prazoInfo.icone} />
-              {prazoInfo.curto}
-            </span>
-          )}
-          {cartao.descricao && (
-            <span
-              className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-texto-3"
+              className="ml-auto inline-flex items-center gap-1 text-texto-3"
               title="Este cartão tem uma descrição"
             >
               <Icone nome="documento" />
@@ -107,13 +124,13 @@ export function CartaoTarefa({ cartao, ultimaColuna, desabilitarArrasto = false 
       aria-label={`${cartao.titulo}. Enter abre o cartão${desabilitarArrasto ? '.' : '; espaço pega para mover.'}`}
     >
       {isDragging ? (
-        <div className="min-h-11 rounded-xl border-2 border-dashed border-marca-600/35 bg-marca-900/6" aria-hidden="true">
+        <div className="min-h-22 rounded-2xl border-2 border-dashed border-marca-600/35 bg-marca-900/6" aria-hidden="true">
           <div className="pointer-events-none opacity-0">
             <CartaoVisual cartao={cartao} ultimaColuna={ultimaColuna} />
           </div>
         </div>
       ) : (
-        <div className={cx('transition-transform duration-150', desabilitarArrasto ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing')}>
+        <div className={desabilitarArrasto ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}>
           <CartaoVisual cartao={cartao} ultimaColuna={ultimaColuna} interativo />
         </div>
       )}

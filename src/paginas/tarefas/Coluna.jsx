@@ -8,41 +8,45 @@ import { toast } from '../../lib/toasts.js';
 import { cx, iconeBtn } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { CartaoTarefa, CartaoVisual } from './CartaoTarefa.jsx';
+import { acentoColuna } from './temas.js';
 
 /* ------------------------------------------------------------------ *
- *  Uma coluna (lista estilo Trello): cabeçalho arrastável com título
- *  editável, contador, menu "•••", lista rolável de cartões e
- *  "+ Adicionar cartão" no pé (continua aberto após Enter).
+ *  Uma coluna (lista estilo Trello): faixa colorida sutil no topo,
+ *  cabeçalho arrastável com título editável, contador e menu "•••",
+ *  lista rolável de cartões maiores e "+ Adicionar um cartão" no pé.
  * ------------------------------------------------------------------ */
 
 const avisar = falha => toast(traduzirErro(falha), 'erro');
 const naoArrastar = { onMouseDown: e => e.stopPropagation(), onTouchStart: e => e.stopPropagation() };
 
 /** Prévia flutuante da coluna durante o arrasto (usada em DragOverlay). */
-export function ColunaVisual({ coluna, cartoes, ultima, tema }) {
+export function ColunaVisual({ coluna, cartoes, ultima, indice = 0, totalColunas = 1, tema }) {
+  const acento = acentoColuna(indice, ultima, totalColunas);
   return (
     <div
       className={cx(
-        'flex max-h-96 w-74 rotate-1 flex-col overflow-hidden rounded-2xl border backdrop-blur-md shadow-alta',
+        'flex max-h-104 w-80 rotate-1 flex-col overflow-hidden rounded-2xl border backdrop-blur-md shadow-alta',
         tema?.coluna ?? 'border-white/60 bg-[#edf1f7]/96',
       )}
     >
-      <header className="flex items-center gap-2 px-3.5 pt-3 pb-2.5">
-        <span className="min-w-0 flex-1 truncate text-md font-bold text-texto">{coluna.nome}</span>
-        <span className="rounded-full bg-marca-900/8 px-2 py-0.5 text-2xs font-bold tabular-nums text-texto-2">
+      <div className={cx('h-1.5 w-full shrink-0', acento.faixa)} aria-hidden="true" />
+      <header className="flex items-center gap-2 px-4 pt-3.5 pb-2.5">
+        <span className={cx('size-2.25 shrink-0 rounded-full', acento.ponto)} aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate text-base font-extrabold text-texto">{coluna.nome}</span>
+        <span className="rounded-full bg-marca-900/8 px-2.5 py-0.5 text-xs font-bold tabular-nums text-texto-2">
           {cartoes.length}
         </span>
       </header>
       {cartoes.length > 0 && (
-        <ul className="flex flex-col gap-2 overflow-hidden px-2.5 pb-3">
-          {cartoes.slice(0, 4).map(c => (
+        <ul className="flex flex-col gap-2.5 overflow-hidden px-3 pb-3.5">
+          {cartoes.slice(0, 3).map(c => (
             <li key={c.id} className="list-none">
               <CartaoVisual cartao={c} ultimaColuna={ultima} />
             </li>
           ))}
-          {cartoes.length > 4 && (
-            <li className="list-none py-1 text-center text-2xs font-semibold text-texto-3">
-              + {cartoes.length - 4} {cartoes.length - 4 === 1 ? 'cartão' : 'cartões'}
+          {cartoes.length > 3 && (
+            <li className="list-none py-1 text-center text-xs font-semibold text-texto-3">
+              + {cartoes.length - 3} {cartoes.length - 3 === 1 ? 'cartão' : 'cartões'}
             </li>
           )}
         </ul>
@@ -56,6 +60,9 @@ export function Coluna({
   cartoes,
   totalColuna,
   ultima,
+  indice = 0,
+  totalColunas = 1,
+  fluida = false,
   tema,
   emCima = false,
   arrastandoCartao = false,
@@ -78,6 +85,7 @@ export function Coluna({
   const [menuAberto, setMenuAberto] = useState(false);
   const menuRef = useRef(null);
   const listaRef = useRef(null);
+  const acento = acentoColuna(indice, ultima, totalColunas);
 
   useEffect(() => {
     if (!menuAberto) return undefined;
@@ -117,7 +125,6 @@ export function Coluna({
     setNovo('');
     try {
       await criarCartao(coluna.id, titulo.slice(0, 200));
-      // Mantém o fim da lista visível quando vários cartões são criados seguidos.
       requestAnimationFrame(() => {
         if (listaRef.current) listaRef.current.scrollTop = listaRef.current.scrollHeight;
       });
@@ -139,15 +146,23 @@ export function Coluna({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cx(
-        'flex max-h-full w-[82vw] max-w-74 shrink-0 snap-start flex-col rounded-2xl border backdrop-blur-md transition-[box-shadow,background-color,border-color,opacity] duration-150 sm:w-74',
+        'relative flex max-h-full min-h-68 flex-col rounded-2xl border backdrop-blur-md transition-[box-shadow,background-color,border-color,opacity] duration-150 sm:min-h-84 lg:min-h-96',
+        fluida
+          ? 'w-[84vw] max-w-82 shrink-0 snap-start sm:w-80 lg:w-auto lg:min-w-68 lg:max-w-110 lg:flex-1 lg:shrink'
+          : 'w-[84vw] max-w-82 shrink-0 snap-start sm:w-80',
         tema?.coluna ?? 'border-white/60 bg-[#edf1f7]/96 shadow-[0_2px_10px_rgb(13_30_61/0.16)]',
         emCima && arrastandoCartao && (tema?.colunaAlvo ?? 'ring-2 ring-white/90'),
         isDragging && 'opacity-35',
       )}
       aria-label={`Coluna ${coluna.nome}`}
     >
+      {/* Faixa de cor discreta no topo (arredondada sem cortar o popover do menu). */}
+      <div className="overflow-hidden rounded-t-2xl" aria-hidden="true">
+        <div className={cx('h-1.5 w-full', acento.faixa)} />
+      </div>
+
       <header
-        className={cx('relative flex items-center gap-1.5 px-3 pt-3 pb-2', !filtrado && 'cursor-grab active:cursor-grabbing')}
+        className={cx('relative flex items-center gap-2 px-4 pt-3 pb-2.5', !filtrado && 'cursor-grab active:cursor-grabbing')}
         {...(filtrado ? {} : ponteiro)}
       >
         <button
@@ -156,15 +171,19 @@ export function Coluna({
           {...attributes}
           onKeyDown={teclaArrastar}
           disabled={filtrado}
-          className="-mr-1.5 inline-grid h-7 w-0 shrink-0 place-items-center overflow-hidden rounded-md text-texto-2 cursor-grab focus-visible:mr-0 focus-visible:w-7 disabled:hidden [&_svg]:size-4"
+          className="-mr-2 inline-grid h-7 w-0 shrink-0 place-items-center overflow-hidden rounded-md text-texto-2 cursor-grab focus-visible:mr-0 focus-visible:w-7 disabled:hidden [&_svg]:size-4"
           aria-label={`Mover a coluna ${coluna.nome}`}
         >
           <Icone nome="alca" />
         </button>
 
+        {!editandoNome && (
+          <span className={cx('size-2.5 shrink-0 rounded-full', acento.ponto)} aria-hidden="true" />
+        )}
+
         {editandoNome ? (
           <input
-            className="h-8 min-w-0 flex-1 rounded-lg border border-marca-600 bg-superficie px-2.5 text-md font-bold text-texto shadow-xs focus:outline-none focus:ring-2 focus:ring-marca-600/20 sem-hover:text-[16px]"
+            className="h-8.5 min-w-0 flex-1 rounded-lg border border-marca-600 bg-superficie px-2.5 text-base font-bold text-texto shadow-xs focus:outline-none focus:ring-2 focus:ring-marca-600/20 sem-hover:text-[16px]"
             value={nome}
             maxLength={60}
             autoFocus
@@ -181,7 +200,7 @@ export function Coluna({
           <button
             type="button"
             className={cx(
-              'min-w-0 flex-1 truncate rounded-lg px-1.5 py-1 text-left text-[0.93rem] font-bold tracking-snug text-texto transition-colors hover:bg-marca-900/6',
+              'min-w-0 flex-1 truncate rounded-lg px-1 py-0.5 text-left text-base font-extrabold tracking-snug text-texto transition-colors hover:bg-marca-900/6',
               filtrado ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing',
             )}
             onClick={() => { setNome(coluna.nome); setEditandoNome(true); }}
@@ -193,8 +212,8 @@ export function Coluna({
 
         <span
           className={cx(
-            'shrink-0 rounded-full px-2 py-0.5 text-2xs font-bold tabular-nums',
-            ultima && totalColuna > 0 ? 'bg-verde-100 text-verde-700' : 'bg-marca-900/8 text-texto-2',
+            'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums',
+            ultima && totalColunas >= 2 && totalColuna > 0 ? 'bg-verde-100 text-verde-700' : 'bg-marca-900/8 text-texto-2',
           )}
           title={filtrado ? `${cartoes.length} de ${totalColuna} visíveis` : `${totalColuna} ${totalColuna === 1 ? 'cartão' : 'cartões'}`}
         >
@@ -204,14 +223,14 @@ export function Coluna({
         <div className="relative shrink-0" ref={menuRef} {...naoArrastar}>
           <button
             type="button"
-            className={cx(iconeBtn('padrao', { tamanho: 'sm' }), 'size-7.5 hover:bg-marca-900/8')}
+            className={cx(iconeBtn('padrao', { tamanho: 'sm' }), 'size-8 hover:bg-marca-900/8')}
             onClick={() => setMenuAberto(v => !v)}
             aria-label={`Opções da coluna ${coluna.nome}`}
             aria-haspopup="menu"
             aria-expanded={menuAberto}
             title="Opções da lista"
           >
-            <Icone nome="reticencias" className="size-4" />
+            <Icone nome="reticencias" className="size-4.25" />
           </button>
 
           {menuAberto && (
@@ -252,22 +271,38 @@ export function Coluna({
       <SortableContext items={cartoes.map(c => c.id)} strategy={verticalListSortingStrategy}>
         <ul
           ref={listaRef}
-          className="rolagem-coluna flex min-h-14 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-2.5 pb-2 pt-0.5"
+          className="rolagem-coluna flex min-h-24 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3.5 pb-3 pt-1"
         >
           {cartoes.length === 0 ? (
             <li
               className={cx(
-                'flex list-none items-center justify-center rounded-xl border border-dashed px-3 py-5 text-center text-xs font-medium transition-colors',
+                'flex flex-1 list-none flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed px-4 py-8 text-center transition-colors',
                 emCima && arrastandoCartao
-                  ? 'border-marca-600/60 bg-marca-50/70 text-marca-700'
-                  : 'border-borda-forte/80 text-texto-3',
+                  ? 'border-marca-600/60 bg-marca-50/75 text-marca-700'
+                  : 'border-borda-forte/85 bg-superficie/45 text-texto-3',
               )}
             >
-              {arrastandoCartao
-                ? 'Solte o cartão aqui'
-                : filtrado
-                  ? 'Nenhum cartão encontrado'
-                  : 'Nenhum cartão ainda'}
+              <span
+                className={cx(
+                  'inline-grid size-11 place-items-center rounded-2xl shadow-xs [&_svg]:size-5',
+                  emCima && arrastandoCartao ? 'bg-marca-100 text-marca-700' : acento.iconeFundo,
+                )}
+                aria-hidden="true"
+              >
+                <Icone nome={arrastandoCartao ? 'mais' : acento.icone} />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <strong className={cx('text-sm font-bold', emCima && arrastandoCartao ? 'text-marca-700' : 'text-texto-2')}>
+                  {arrastandoCartao
+                    ? 'Solte o cartão aqui'
+                    : filtrado
+                      ? 'Nenhum resultado'
+                      : 'Sem cartões por aqui'}
+                </strong>
+                {!arrastandoCartao && !filtrado && (
+                  <span className="text-2xs text-texto-3">Arraste um cartão ou crie um novo abaixo</span>
+                )}
+              </div>
             </li>
           ) : (
             cartoes.map(c => (
@@ -282,19 +317,19 @@ export function Coluna({
         </ul>
       </SortableContext>
 
-      <div className="px-2.5 pt-1 pb-2.5">
+      <div className="px-3.5 pt-1 pb-3.5">
         {novo == null ? (
           <button
             type="button"
-            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-sm font-semibold text-texto-2 cursor-pointer transition-colors hover:bg-marca-900/7 hover:text-texto [&_svg]:size-4"
+            className="flex h-10.5 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-borda-forte/90 bg-superficie/55 px-3 text-sm font-bold text-texto-2 cursor-pointer transition-[background-color,border-color,color,box-shadow] duration-150 hover:border-marca-600/50 hover:bg-superficie hover:text-marca-700 hover:shadow-xs [&_svg]:size-4"
             onClick={() => setNovo('')}
           >
-            <Icone nome="mais" />Adicionar um cartão
+            <Icone nome="mais" />Adicionar cartão
           </button>
         ) : (
           <form onSubmit={adicionar} className="flex flex-col gap-2">
             <textarea
-              className="min-h-18 w-full resize-none rounded-xl border border-marca-600/70 bg-superficie px-3 py-2.5 text-[0.9rem] text-texto shadow-xs placeholder:text-texto-3 focus:outline-none focus:ring-3 focus:ring-marca-600/18 sem-hover:text-[16px]"
+              className="min-h-22 w-full resize-none rounded-2xl border border-marca-600/70 bg-superficie px-3.5 py-3 text-[0.95rem] text-texto shadow-sm placeholder:text-texto-3 focus:outline-none focus:ring-3 focus:ring-marca-600/18 sem-hover:text-[16px]"
               placeholder="Digite um título para este cartão…"
               value={novo}
               maxLength={200}
@@ -308,7 +343,7 @@ export function Coluna({
             <div className="flex items-center gap-1.5">
               <button
                 type="submit"
-                className="h-8.5 rounded-lg bg-marca-600 px-3.5 text-xs font-bold text-white shadow-xs cursor-pointer transition-colors hover:bg-marca-700"
+                className="h-9 rounded-lg bg-marca-600 px-4 text-xs font-bold text-white shadow-xs cursor-pointer transition-colors hover:bg-marca-700"
               >
                 Adicionar cartão
               </button>

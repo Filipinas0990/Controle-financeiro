@@ -123,6 +123,20 @@ export const NOMES_ETIQUETA = {
 
 export const nomeEtiqueta = (cor) => NOMES_ETIQUETA[cor?.toLowerCase?.()] ?? 'Etiqueta';
 
+/* Acentos visuais discretos por coluna (topo e pontinho do cabeçalho). */
+const ACENTOS_COLUNA = [
+  { faixa: 'bg-marca-600',   ponto: 'bg-marca-600',   iconeFundo: 'bg-marca-50 text-marca-600',     icone: 'tarefas' },
+  { faixa: 'bg-laranja-600', ponto: 'bg-laranja-600', iconeFundo: 'bg-laranja-100 text-laranja-700', icone: 'relogio' },
+  { faixa: 'bg-violeta-600', ponto: 'bg-violeta-600', iconeFundo: 'bg-violeta-100 text-violeta-700', icone: 'brilho' },
+  { faixa: 'bg-azul-600',    ponto: 'bg-azul-600',    iconeFundo: 'bg-azul-100 text-azul-700',       icone: 'etiqueta' },
+];
+const ACENTO_FEITO = { faixa: 'bg-verde-600', ponto: 'bg-verde-600', iconeFundo: 'bg-verde-100 text-verde-700', icone: 'check' };
+
+export function acentoColuna(indice, ultima = false, total = 1) {
+  if (ultima && total >= 2) return ACENTO_FEITO;
+  return ACENTOS_COLUNA[indice % ACENTOS_COLUNA.length];
+}
+
 export const fmtPrazo = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /**

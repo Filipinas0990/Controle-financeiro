@@ -83,6 +83,15 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
   const [filtroPrazo, setFiltroPrazo] = useState(null);         // 'atrasado' | 'com-prazo' | null
   const [popover, setPopover] = useState(null);                 // 'filtro' | 'fundo' | null
   const barraRef = useRef(null);
+  const novaColunaRef = useRef(null);
+
+  const abrirNovaColuna = () => {
+    setPopover(null);
+    setNovaColuna('');
+    requestAnimationFrame(() => {
+      novaColunaRef.current?.scrollIntoView({ behavior: 'smooth', inline: 'end', block: 'nearest' });
+    });
+  };
 
   // Trocar de quadro fecha popovers e limpa filtros.
   useEffect(() => {
@@ -522,6 +531,21 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
               Limpar<Icone nome="fechar" />
             </button>
           )}
+
+          {/* Botão sempre visível para criar lista (sem ficar cortado na direita). */}
+          <button
+            type="button"
+            onClick={abrirNovaColuna}
+            className={cx(
+              'inline-flex h-8.5 items-center gap-1.5 rounded-lg px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors [&_svg]:size-3.75',
+              claro
+                ? 'bg-marca-600 text-white hover:bg-marca-700'
+                : 'bg-white/92 text-marca-800 shadow-xs hover:bg-white',
+            )}
+          >
+            <Icone nome="mais" />
+            <span className="max-sm:sr-only">Nova lista</span>
+          </button>
         </div>
       </div>
 
@@ -538,13 +562,13 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
         {/* Sem encaixe (snap) durante o arrasto: ele desvia a rolagem automática do @dnd-kit. */}
         <div
           className={cx(
-            'relative z-10 flex min-h-0 flex-1 items-start gap-3 overflow-x-auto px-3.5 pt-3.5 pb-4 sm:gap-3.5 sm:px-4 sm:pt-4 sm:pb-4',
+            'relative z-10 flex min-h-0 flex-1 items-start gap-4 overflow-x-auto px-4 pt-4 pb-5 sm:gap-4.5 sm:px-5 sm:pt-5 sm:pb-5',
             tema.rolagem,
             !ativo && 'snap-x snap-proximity',
           )}
         >
           <SortableContext items={colunas.map(c => c.id)} strategy={horizontalListSortingStrategy}>
-            {colunas.map(c => {
+            {colunas.map((c, idx) => {
               const todosIds = atual[c.id] ?? [];
               const todosCartoes = todosIds.map(id => cartaoPorId.get(id)).filter(Boolean);
               const ehUltima = c.id === ultimaId;
@@ -556,6 +580,9 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
                   cartoes={visiveis}
                   totalColuna={todosCartoes.length}
                   ultima={ehUltima}
+                  indice={idx}
+                  totalColunas={colunas.length}
+                  fluida={colunas.length <= 4 && novaColuna == null}
                   tema={tema}
                   emCima={colunaAlvo === c.id}
                   arrastandoCartao={ativo?.tipo === 'cartao'}
@@ -565,25 +592,14 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
             })}
           </SortableContext>
 
-          <div className="w-[82vw] max-w-74 shrink-0 snap-start sm:w-74">
-            {novaColuna == null ? (
-              <button
-                type="button"
-                onClick={() => setNovaColuna('')}
-                className={cx(
-                  'flex h-12 w-full items-center gap-2 rounded-2xl border px-4 text-sm font-bold backdrop-blur-md cursor-pointer transition-colors [&_svg]:size-4.25',
-                  tema.novaColuna,
-                )}
-              >
-                <Icone nome="mais" />Adicionar outra lista
-              </button>
-            ) : (
+          {novaColuna != null && (
+            <div ref={novaColunaRef} className="w-[84vw] max-w-82 shrink-0 snap-start sm:w-80">
               <form
                 onSubmit={adicionarColuna}
-                className="flex flex-col gap-2 rounded-2xl border border-borda bg-superficie p-3 shadow-alta"
+                className="flex flex-col gap-2.5 rounded-2xl border border-borda bg-superficie p-3.5 shadow-alta"
               >
                 <input
-                  className="h-9.5 rounded-lg border border-marca-600 bg-superficie px-3 text-md font-semibold text-texto placeholder:text-texto-3 focus:outline-none focus:ring-3 focus:ring-marca-600/18 sem-hover:text-[16px]"
+                  className="h-10 rounded-lg border border-marca-600 bg-superficie px-3 text-md font-semibold text-texto placeholder:text-texto-3 focus:outline-none focus:ring-3 focus:ring-marca-600/18 sem-hover:text-[16px]"
                   placeholder="Nome da lista…"
                   value={novaColuna}
                   maxLength={60}
@@ -594,7 +610,7 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
                 <div className="flex items-center gap-1.5">
                   <button
                     type="submit"
-                    className="h-8.5 rounded-lg bg-marca-600 px-3.5 text-xs font-bold text-white cursor-pointer transition-colors hover:bg-marca-700"
+                    className="h-9 rounded-lg bg-marca-600 px-4 text-xs font-bold text-white cursor-pointer transition-colors hover:bg-marca-700"
                   >
                     Adicionar lista
                   </button>
@@ -608,13 +624,34 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
                   </button>
                 </div>
               </form>
-            )}
-          </div>
+            </div>
+          )}
+
+          {colunas.length === 0 && novaColuna == null && (
+            <div className={cx(
+              'm-auto flex flex-col items-center gap-3 rounded-2xl border border-dashed px-8 py-10 text-center backdrop-blur-sm',
+              claro ? 'border-borda-forte bg-white/70' : 'border-white/30 bg-white/10',
+            )}>
+              <p className={cx('text-md font-semibold', claro ? 'text-texto-2' : 'text-white/90')}>
+                Este quadro ainda não tem listas.
+              </p>
+              <button
+                type="button"
+                onClick={abrirNovaColuna}
+                className={cx(
+                  'inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-bold cursor-pointer transition-colors [&_svg]:size-4',
+                  claro ? 'bg-marca-600 text-white hover:bg-marca-700' : 'bg-white text-marca-800 hover:bg-marca-50',
+                )}
+              >
+                <Icone nome="mais" />Criar primeira lista
+              </button>
+            </div>
+          )}
         </div>
 
         <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
           {cartaoAtivo ? (
-            <div className="w-69">
+            <div className="w-76">
               <CartaoVisual cartao={cartaoAtivo} ultimaColuna={colunaDe(cartaoAtivo.id, base) === ultimaId} flutuando />
             </div>
           ) : colunaAtiva ? (
@@ -622,6 +659,8 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
               coluna={colunaAtiva}
               cartoes={(base[colunaAtiva.id] ?? []).map(id => cartaoPorId.get(id)).filter(Boolean)}
               ultima={colunaAtiva.id === ultimaId}
+              indice={colunas.findIndex(c => c.id === colunaAtiva.id)}
+              totalColunas={colunas.length}
               tema={tema}
             />
           ) : null}
