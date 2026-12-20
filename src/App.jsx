@@ -19,6 +19,7 @@ import { Agenda } from './paginas/agenda/Agenda.jsx';
 import { Projecoes } from './paginas/projecoes/Projecoes.jsx';
 import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
 import { Assistente } from './paginas/assistente/Assistente.jsx';
+import { Tarefas } from './paginas/tarefas/Tarefas.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Páginas
@@ -32,6 +33,7 @@ const PAGINAS = {
   transacoes:    { rotulo: 'Transações',  Pagina: Transacoes },
   assistente:    { rotulo: 'Assistente IA', Pagina: Assistente },
   agenda:        { rotulo: 'Agenda',      Pagina: Agenda },
+  tarefas:       { rotulo: 'Tarefas',     Pagina: Tarefas },
   limites:       { rotulo: 'Limite de gastos', Pagina: Limites },
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },

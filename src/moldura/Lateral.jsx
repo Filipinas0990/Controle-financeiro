@@ -11,6 +11,7 @@ const ITENS = [
   { id: 'transacoes',  rotulo: 'Transações' },
   { id: 'assistente',  rotulo: 'Assistente IA', icone: 'brilho', novo: true },
   { id: 'agenda',      rotulo: 'Agenda', icone: 'calendario', novo: true },
+  { id: 'tarefas',     rotulo: 'Tarefas', icone: 'tarefas', novo: true },
   { id: 'limites',     rotulo: 'Limites', novo: true },
   { id: 'projecoes',   rotulo: 'Projeções' },
   { id: 'relatorios',  rotulo: 'Relatórios' },

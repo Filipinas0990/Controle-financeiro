@@ -23,7 +23,8 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '/api': { target: API, changeOrigin: false },
+      // Menos /api/src/: são módulos compartilhados (api/src/compartilhado) que o próprio Vite serve.
+      '^/api/(?!src/)': { target: API, changeOrigin: false },
     },
   },
 });
