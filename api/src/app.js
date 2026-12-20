@@ -14,6 +14,7 @@ import { rotasSaude } from './rotas/saude.js';
 import { rotasExtratos } from './rotas/extratos.js';
 import { rotasAssistente } from './rotas/assistente.js';
 import { rotasCategorias } from './rotas/categorias.js';
+import { rotasTarefas } from './rotas/tarefas.js';
 import { rotasTelegram } from './rotas/telegram.js';
 import { criarClienteTelegram } from './telegram/api.js';
 import { criarRobo } from './telegram/robo.js';
@@ -97,6 +98,7 @@ export async function construirApp({ config, pool, central }) {
     await api.register(rotasExtratos, { config });
     await api.register(rotasAssistente, { config });
     await api.register(rotasCategorias);
+    await api.register(rotasTarefas);
     await api.register(rotasTelegram, { config, telegram, tratarAviso: aviso => robo.tratar(aviso) });
   }, { prefix: '/api' });
 
