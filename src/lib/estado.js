@@ -21,6 +21,9 @@ export const estado = {
   limites:       [],            // linhas de "limites" + { chave } (lib/limites.js)
   compromissos:  [],            // linhas de "compromissos" (lib/agenda.js)
   categorias:    [],            // linhas de "categorias": criadas e ajustes nas prontas (lib/categorias.js)
+  quadros:       [],            // tarefas: quadros, colunas e cartões (lib/tarefas.js)
+  colunas:       [],
+  cartoes:       [],
   carregado:     false,
   erro:          null,          // falha na última carga (mostra a tela de erro)
   filtros:       { tipo: 'todas', busca: '', categoria: '' },
@@ -42,6 +45,9 @@ export function limparEstado() {
   estado.limites    = [];
   estado.compromissos = [];
   estado.categorias = [];
+  estado.quadros = [];
+  estado.colunas = [];
+  estado.cartoes = [];
   estado.categoriaRitmo = '';
   estado.carregado  = false;
   estado.erro       = null;

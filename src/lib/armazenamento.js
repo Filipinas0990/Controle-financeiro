@@ -58,13 +58,21 @@ const remoto = {
     const busca = new URLSearchParams({ mover_para: moverPara || '' });
     return api(`/categorias/${tipo}/${encodeURIComponent(codigo)}?${busca}`, { metodo: 'DELETE' });
   },
+  /** Quadro novo com as 3 colunas padrão: { quadro, colunas }. inicial = só se a conta não tem nenhum. */
+  criarQuadro(nome, { inicial = false } = {}) {
+    return api('/quadros', { metodo: 'POST', corpo: { nome, ...(inicial && { inicial: true }) } });
+  },
+  /** Renumera cartões em lote: [{ id, ordem }]. */
+  renumerarCartoes(lista) {
+    return api('/cartoes/ordem', { metodo: 'POST', corpo: lista });
+  },
 };
 
 const MAX_CRIADAS = 40;
 const limparPalavras = (palavras = []) =>
   [...new Set(palavras.map(p => semAcento(p).toLowerCase().replace(/\s+/g, ' ').trim()).filter(p => p.length >= 2))];
 
-const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [] });
+const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [], quadros: [], colunas: [], cartoes: [] });
 
 const memoria = {
   banco: BANCO_VAZIO(),
@@ -86,6 +94,12 @@ const memoria = {
     this.banco[tabela] = this.banco[tabela].filter(l => l.id !== id);
     // Imita o ON DELETE CASCADE do banco.
     if (tabela === 'transacoes') this.banco.abatimentos = this.banco.abatimentos.filter(a => a.transacao_id !== id);
+    if (tabela === 'quadros') {
+      const colunas = new Set(this.banco.colunas.filter(c => c.quadro_id === id).map(c => c.id));
+      this.banco.colunas = this.banco.colunas.filter(c => !colunas.has(c.id));
+      this.banco.cartoes = this.banco.cartoes.filter(c => !colunas.has(c.coluna_id));
+    }
+    if (tabela === 'colunas') this.banco.cartoes = this.banco.cartoes.filter(c => c.coluna_id !== id);
   },
   async abater(transacaoId, valor, descricao) {
     const t = this.banco.transacoes.find(l => l.id === transacaoId);
@@ -135,6 +149,16 @@ const memoria = {
       tipo, codigo, propria: false, rotulo: null, cor: null, icone: null, palavras: [], escondida: false, ...mudancas,
     });
     return linha;
+  },
+  async criarQuadro(nome, { inicial = false } = {}) {
+    if (inicial && this.banco.quadros.length) throw Object.assign(new Error('A conta já tem um quadro.'), { codigo: 'quadro_existente' });
+    const ordem = Math.max(0, ...this.banco.quadros.map(q => q.ordem)) + 1;
+    const [quadro] = await this.inserir('quadros', { nome, ordem });
+    const colunas = await this.inserir('colunas', ['A fazer', 'Fazendo', 'Feito'].map((n, i) => ({ quadro_id: quadro.id, nome: n, ordem: i + 1 })));
+    return { quadro, colunas };
+  },
+  async renumerarCartoes(lista) {
+    for (const { id, ordem } of lista) { const c = this.banco.cartoes.find(x => x.id === id); if (c) c.ordem = ordem; }
   },
   async apagarCategoria(tipo, codigo, moverPara) {
     const atual = this.banco.categorias.find(c => c.tipo === tipo && c.codigo === codigo && c.propria);
