@@ -9,14 +9,18 @@ import { recarregar } from './carga.js';
  *  gravação falhar, a tela volta ao estado anterior, relê do servidor e o
  *  erro sobe para quem chamou (a tela mostra o aviso).
  *
- *  Ordem: double. Item novo vai para o fim; ao arrastar, fica no meio dos
- *  vizinhos (ordemEntre). Quando as ordens ficam coladas demais, a coluna
- *  é renumerada (1, 2, 3…) num pedido só.
+ *  Ordem: double. Item novo vai para o fim (o servidor calcula, com o pai
+ *  travado: dois criados juntos não empatam); ao arrastar, fica no meio dos
+ *  vizinhos (ordemEntre). Se os vizinhos estão colados demais (ou empatados),
+ *  o destino é renumerado (1, 2, 3…) antes, no servidor e na tela.
  * ------------------------------------------------------------------ */
 
 const NOME_INICIAL = 'Minhas tarefas';
 
-const porOrdem = (a, b) => (a.ordem - b.ordem) || String(a.criado_em ?? '').localeCompare(String(b.criado_em ?? ''));
+// Mesma ordem do servidor: ordem, criado_em, id.
+const porOrdem = (a, b) => (a.ordem - b.ordem)
+  || String(a.criado_em ?? '').localeCompare(String(b.criado_em ?? ''))
+  || String(a.id).localeCompare(String(b.id));
 
 export const quadrosDaConta = () => [...estado.quadros].sort(porOrdem);
 export const colunasDe = quadroId => estado.colunas.filter(c => c.quadro_id === quadroId).sort(porOrdem);
@@ -36,7 +40,6 @@ export function precisaRenumerar(ordens) {
   return false;
 }
 
-const proximaOrdem = lista => (lista.length ? lista.at(-1).ordem + 1 : 1);
 const umaLinha = r => (Array.isArray(r) ? r[0] : r);
 
 /** Muda a tela, grava; se falhar, desfaz, relê do servidor e repassa o erro. */
@@ -105,7 +108,7 @@ export function apagarQuadro(id) {
 /* ---------- Colunas ---------- */
 
 export async function criarColuna(quadroId, nome) {
-  const linha = umaLinha(await backend().inserir('colunas', { quadro_id: quadroId, nome: nome.trim(), ordem: proximaOrdem(colunasDe(quadroId)) }));
+  const linha = umaLinha(await backend().inserir('colunas', { quadro_id: quadroId, nome: nome.trim() }));
   estado.colunas = [...estado.colunas, linha];
   avisarMudanca();
   return linha.id;
@@ -128,24 +131,42 @@ export function apagarColuna(id) {
   );
 }
 
+/**
+ * Põe o item `id` na posição `indice` entre os `irmaos` (a lista do destino, em ordem;
+ * `indice` conta só os outros). Vizinhos colados demais: renumera o destino antes.
+ */
+function posicionar(tabela, id, irmaos, indice, paiId, extra = {}) {
+  let outros = irmaos.filter(x => x.id !== id);
+  const vizinhos = [outros[indice - 1]?.ordem, outros[indice]?.ordem];
+  const renumerar = vizinhos.every(o => o != null) && precisaRenumerar(vizinhos);
+  const novas = renumerar ? new Map(irmaos.map((x, i) => [x.id, i + 1])) : null;
+  if (novas) outros = outros.map(x => ({ ...x, ordem: novas.get(x.id) }));
+  const ordem = ordemEntre(outros[indice - 1]?.ordem ?? null, outros[indice]?.ordem ?? null);
+  return otimista(
+    () => {
+      estado[tabela] = estado[tabela].map((x) => {
+        if (x.id === id) return { ...x, ...extra, ordem };
+        return novas?.has(x.id) ? { ...x, ordem: novas.get(x.id) } : x;
+      });
+    },
+    async () => {
+      if (novas) await backend().renumerar(tabela, paiId);
+      await backend().atualizar(tabela, id, { ...extra, ordem });
+    },
+  );
+}
+
 /** Move a coluna para a posição `indice` do quadro. */
 export function moverColuna(colunaId, indice) {
   const coluna = estado.colunas.find(c => c.id === colunaId);
   if (!coluna) return Promise.resolve();
-  const outras = colunasDe(coluna.quadro_id).filter(c => c.id !== colunaId);
-  const ordem = ordemEntre(outras[indice - 1]?.ordem ?? null, outras[indice]?.ordem ?? null);
-  return otimista(
-    () => { estado.colunas = estado.colunas.map(c => (c.id === colunaId ? { ...c, ordem } : c)); },
-    () => backend().atualizar('colunas', colunaId, { ordem }),
-  );
+  return posicionar('colunas', colunaId, colunasDe(coluna.quadro_id), indice, coluna.quadro_id);
 }
 
 /* ---------- Cartões ---------- */
 
 export async function criarCartao(colunaId, titulo) {
-  const linha = umaLinha(await backend().inserir('cartoes', {
-    coluna_id: colunaId, titulo: titulo.trim(), ordem: proximaOrdem(cartoesDe(colunaId)),
-  }));
+  const linha = umaLinha(await backend().inserir('cartoes', { coluna_id: colunaId, titulo: titulo.trim() }));
   estado.cartoes = [...estado.cartoes, linha];
   avisarMudanca();
   return linha.id;
@@ -167,19 +188,10 @@ export function apagarCartao(id) {
 }
 
 /** Move o cartão para a posição `indice` da coluna de destino (pode ser a mesma). */
-export async function moverCartao(cartaoId, colunaDestinoId, indice) {
-  const outros = cartoesDe(colunaDestinoId).filter(c => c.id !== cartaoId);
-  const ordem = ordemEntre(outros[indice - 1]?.ordem ?? null, outros[indice]?.ordem ?? null);
-  await otimista(
-    () => { estado.cartoes = estado.cartoes.map(c => (c.id === cartaoId ? { ...c, coluna_id: colunaDestinoId, ordem } : c)); },
-    () => backend().atualizar('cartoes', cartaoId, { coluna_id: colunaDestinoId, ordem }),
-  );
-  // Muitos arrastos no mesmo lugar deixam as ordens coladas: renumera a coluna (1, 2, 3…).
-  const lista = cartoesDe(colunaDestinoId);
-  if (precisaRenumerar(lista.map(c => c.ordem))) {
-    const novas = new Map(lista.map((c, i) => [c.id, i + 1]));
-    estado.cartoes = estado.cartoes.map(c => (novas.has(c.id) ? { ...c, ordem: novas.get(c.id) } : c));
-    avisarMudanca();
-    await backend().renumerarCartoes([...novas].map(([id, o]) => ({ id, ordem: o })));
-  }
+export function moverCartao(cartaoId, colunaDestinoId, indice) {
+  const cartao = estado.cartoes.find(c => c.id === cartaoId);
+  if (!cartao) return Promise.resolve();
+  // coluna_id só vai quando muda: aí o servidor confere o limite da coluna de destino.
+  const extra = cartao.coluna_id === colunaDestinoId ? {} : { coluna_id: colunaDestinoId };
+  return posicionar('cartoes', cartaoId, cartoesDe(colunaDestinoId), indice, colunaDestinoId, extra);
 }

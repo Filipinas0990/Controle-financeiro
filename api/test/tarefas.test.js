@@ -8,11 +8,12 @@ import { COOKIE_SESSAO } from '../src/rotas/auth.js';
 
 const ID = '00000000-0000-0000-0000-0000000000aa';
 
-function poolFalso({ contagem = 0, erroUpdate = null } = {}) {
+function poolFalso({ contagem = 0, erroUpdate = null, semPai = false } = {}) {
   const sql = [];
   const query = async (texto, p = []) => {
     const s = texto.replace(/\s+/g, ' ').trim();
     sql.push([s, p]);
+    if (/^select id from (quadros|colunas) where id = \$1 and user_id = \$2 for update$/.test(s)) return { rows: semPai ? [] : [{ id: p[0] }] };
     if (s.startsWith('select count(*)')) return { rows: [{ total: contagem }] };
     if (s.startsWith('select coalesce(max(ordem)')) return { rows: [{ proxima: 1 }] };
     if (s.startsWith('insert into quadros')) return { rows: [{ id: 'q1', user_id: 'u', nome: p[1], ordem: 1 }] };
@@ -73,15 +74,64 @@ test('toda escrita leva a conta da sessão', async () => {
   await app.close();
 });
 
-test('renumerar cartões em lote: numa transação e só da conta', async () => {
+test('renumerar os cartões de uma coluna: um comando só, no servidor, só da conta', async () => {
   const { app, sql, pedir } = await montar();
-  const r = await pedir('POST', '/api/cartoes/ordem', [{ id: ID, ordem: 1 }, { id: '00000000-0000-0000-0000-0000000000cc', ordem: 2 }]);
+  const r = await pedir('POST', `/api/colunas/${ID}/renumerar-cartoes`);
   assert.equal(r.statusCode, 204);
+  const updates = sql.filter(([s]) => s.startsWith('update cartoes'));
+  assert.equal(updates.length, 1);
+  assert.match(updates[0][0], /row_number\(\) over \(order by ordem, criado_em, id\)/);
+  assert.deepEqual(updates[0][1], [ID, 'u']);
   const textos = sql.map(([s]) => s);
-  const updates = sql.filter(([s]) => s.startsWith('update cartoes set ordem'));
-  assert.equal(updates.length, 2);
-  for (const [s, p] of updates) { assert.match(s, /user_id = \$2/); assert.equal(p[1], 'u'); }
-  assert.ok(textos.indexOf('begin') < textos.findIndex(s => s.startsWith('update cartoes')) && textos.includes('commit'));
+  assert.ok(textos.findIndex(s => s.endsWith('for update')) < textos.findIndex(s => s.startsWith('update cartoes')));
+  await app.close();
+});
+
+test('renumerar colunas de um quadro de outra conta: 404, sem mexer em nada', async () => {
+  const { app, sql, pedir } = await montar({ semPai: true });
+  const r = await pedir('POST', `/api/quadros/${ID}/renumerar-colunas`);
+  assert.equal(r.statusCode, 404);
+  assert.ok(!sql.some(([s]) => s.startsWith('update')));
+  await app.close();
+});
+
+test('arrastar cartão para coluna cheia (500) é recusado; a contagem trava a coluna de destino', async () => {
+  const { app, sql, pedir } = await montar({ contagem: 500 });
+  const r = await pedir('PATCH', `/api/cartoes/${ID}`, { coluna_id: '00000000-0000-0000-0000-0000000000bb', ordem: 2 });
+  assert.equal(r.statusCode, 400);
+  assert.equal(r.json().codigo, 'limite_cartoes');
+  assert.ok(!sql.some(([s]) => s.startsWith('update')));
+  const textos = sql.map(([s]) => s);
+  assert.ok(textos.findIndex(s => s.endsWith('for update')) < textos.findIndex(s => s.startsWith('select count(*)')));
+  await app.close();
+});
+
+test('cartão novo sem ordem: o servidor põe no fim, com a coluna travada', async () => {
+  const { app, sql, pedir } = await montar();
+  const r = await pedir('POST', '/api/cartoes', { coluna_id: ID, titulo: 'Ligar para o contador' });
+  assert.equal(r.statusCode, 201);
+  const textos = sql.map(([s]) => s);
+  const trava = textos.findIndex(s => s === 'select id from colunas where id = $1 and user_id = $2 for update');
+  assert.ok(trava >= 0 && trava < textos.findIndex(s => s.startsWith('select coalesce(max(ordem)')));
+  assert.ok(textos.findIndex(s => s.startsWith('select coalesce(max(ordem)')) < textos.findIndex(s => s.startsWith('insert into cartoes')));
+  await app.close();
+});
+
+test('coluna ou cartão num pai que não é da conta: 404 sem inserir', async () => {
+  const { app, sql, pedir } = await montar({ semPai: true });
+  assert.equal((await pedir('POST', '/api/colunas', { quadro_id: ID, nome: 'Revisar' })).statusCode, 404);
+  assert.equal((await pedir('POST', '/api/cartoes', { coluna_id: ID, titulo: 'X' })).statusCode, 404);
+  assert.ok(!sql.some(([s]) => s.startsWith('insert')));
+  await app.close();
+});
+
+test('PATCH de coluna não troca de quadro (o campo é descartado pelo esquema)', async () => {
+  const { app, sql, pedir } = await montar();
+  const outro = '00000000-0000-0000-0000-0000000000bb';
+  await pedir('PATCH', `/api/colunas/${ID}`, { quadro_id: outro, nome: 'Feito' });
+  const [s, p] = sql.find(([t]) => t.startsWith('update colunas'));
+  assert.doesNotMatch(s, /quadro_id/);
+  assert.ok(!p.includes(outro));
   await app.close();
 });
 

@@ -10,7 +10,8 @@ import { Icone } from '../../componentes/Icone.jsx';
 import { CartaoTarefa } from './CartaoTarefa.jsx';
 
 /* ------------------------------------------------------------------ *
- *  Uma coluna: cabeçalho (arrasta a coluna; nome editável; apagar),
+ *  Uma coluna: cabeçalho (mouse e dedo arrastam a coluna por ele; no
+ *  teclado, pela alça que aparece com o foco; nome editável; apagar),
  *  os cartões (arrastáveis) e "+ Adicionar cartão" no pé, que continua
  *  aberto depois de Enter para criar vários seguidos.
  * ------------------------------------------------------------------ */
@@ -21,7 +22,9 @@ const avisar = falha => toast(traduzirErro(falha), 'erro');
 const naoArrastar = { onMouseDown: e => e.stopPropagation(), onTouchStart: e => e.stopPropagation() };
 
 export function Coluna({ coluna, cartoes, ultima }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: coluna.id, data: { tipo: 'coluna' } });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: coluna.id, data: { tipo: 'coluna' } });
+  // O cabeçalho só escuta mouse e dedo; o teclado fica com a alça (assim Enter nos botões funciona).
+  const { onKeyDown: teclaArrastar, ...ponteiro } = listeners ?? {};
   const [editandoNome, setEditandoNome] = useState(false);
   const [nome, setNome] = useState(coluna.nome);
   const [novo, setNovo] = useState(null);   // null = fechado; string = título sendo digitado
@@ -59,7 +62,13 @@ export function Coluna({ coluna, cartoes, ultima }) {
       className={cx('flex max-h-[calc(100dvh-260px)] w-72 shrink-0 snap-start flex-col rounded-2xl bg-superficie-2 lg:max-h-[calc(100dvh-230px)]', isDragging && 'opacity-50')}
       aria-label={`Coluna ${coluna.nome}`}
     >
-      <header className="flex items-center gap-1 px-3 pt-3 pb-2" {...attributes} {...listeners}>
+      <header className="flex items-center gap-1 px-3 pt-3 pb-2" {...ponteiro}>
+        <button type="button" ref={setActivatorNodeRef} {...attributes} onKeyDown={teclaArrastar}
+                // Largura zero até ganhar o foco do teclado (o -mr-1 anula o gap do cabeçalho).
+                className="-mr-1 inline-grid h-8 w-0 shrink-0 place-items-center overflow-hidden rounded-md text-texto-2 cursor-grab focus-visible:mr-0 focus-visible:w-8 [&_svg]:size-4"
+                aria-label={`Mover a coluna ${coluna.nome}`}>
+          <Icone nome="alca" />
+        </button>
         {editandoNome ? (
           <input
             className="h-8 min-w-0 flex-1 rounded-lg border border-marca-600 bg-superficie px-2 text-md font-bold focus:outline-none"
@@ -70,7 +79,7 @@ export function Coluna({ coluna, cartoes, ultima }) {
           />
         ) : (
           <button type="button" className="min-w-0 flex-1 cursor-grab truncate rounded-md px-1 py-1 text-left text-md font-bold text-texto hover:bg-borda/40"
-                  onClick={() => setEditandoNome(true)} title="Clique para renomear; arraste para mover a coluna">
+                  onClick={() => { setNome(coluna.nome); setEditandoNome(true); }} title="Clique para renomear; arraste para mover a coluna">
             {coluna.nome}
           </button>
         )}

@@ -4,6 +4,7 @@ import { salvarCartao, apagarCartao } from '../lib/tarefas.js';
 import { CORES_CATEGORIA } from '../lib/categorias.js';
 import { confirmar, fecharModal } from '../lib/modais.js';
 import { traduzirErro } from '../lib/erros.js';
+import { toast } from '../lib/toasts.js';
 import { btn, campo, campoInput, campoRotulo, cx, erro as classeErro } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { Modal } from './Modal.jsx';
@@ -50,12 +51,9 @@ export function ModalCartaoTarefa({ id, cartaoId }) {
 
   async function apagar() {
     if (!(await confirmar({ titulo: 'Apagar este cartão?', mensagem: `"${cartao.titulo}" será apagado.` }))) return;
-    try {
-      await apagarCartao(cartao.id);
-      fecharModal(id);
-    } catch (falha) {
-      setErro(traduzirErro(falha));
-    }
+    // Fecha antes: o cartão some da tela na hora (otimista) e a janela não pisca "não encontrado".
+    fecharModal(id);
+    apagarCartao(cartao.id).catch(falha => toast(traduzirErro(falha), 'erro'));
   }
 
   return (

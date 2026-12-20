@@ -62,15 +62,20 @@ const remoto = {
   criarQuadro(nome, { inicial = false } = {}) {
     return api('/quadros', { metodo: 'POST', corpo: { nome, ...(inicial && { inicial: true }) } });
   },
-  /** Renumera cartões em lote: [{ id, ordem }]. */
-  renumerarCartoes(lista) {
-    return api('/cartoes/ordem', { metodo: 'POST', corpo: lista });
+  /** Renumera (1, 2, 3…) os cartões de uma coluna ou as colunas de um quadro, no servidor. */
+  renumerar(tabela, paiId) {
+    const rota = tabela === 'cartoes' ? `/colunas/${paiId}/renumerar-cartoes` : `/quadros/${paiId}/renumerar-colunas`;
+    return api(rota, { metodo: 'POST' });
   },
 };
 
 const MAX_CRIADAS = 40;
 const limparPalavras = (palavras = []) =>
   [...new Set(palavras.map(p => semAcento(p).toLowerCase().replace(/\s+/g, ' ').trim()).filter(p => p.length >= 2))];
+
+// Tarefas: o campo que liga ao pai (igual a api/src/rotas/tarefas.js).
+const PAI_TAREFAS = { colunas: 'quadro_id', cartoes: 'coluna_id' };
+const porOrdemBanco = (a, b) => (a.ordem - b.ordem) || a.criado_em.localeCompare(b.criado_em) || a.id.localeCompare(b.id);
 
 const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [], quadros: [], colunas: [], cartoes: [] });
 
@@ -82,8 +87,17 @@ const memoria = {
       .sort((a, b) => b.criado_em.localeCompare(a.criado_em)).map(l => ({ ...l }));
   },
   async inserir(tabela, linhas) {
-    const novas = [].concat(linhas).map(l => ({ id: crypto.randomUUID(), criado_em: new Date().toISOString(), ...l }));
-    this.banco[tabela].push(...novas);
+    const novas = [];
+    for (const l of [].concat(linhas)) {
+      const nova = { id: crypto.randomUUID(), criado_em: new Date().toISOString(), ...l };
+      // Coluna ou cartão sem ordem vai para o fim do pai, como no servidor.
+      const campo = PAI_TAREFAS[tabela];
+      if (campo && nova.ordem == null) {
+        nova.ordem = Math.max(0, ...this.banco[tabela].filter(x => x[campo] === nova[campo]).map(x => x.ordem)) + 1;
+      }
+      this.banco[tabela].push(nova);
+      novas.push(nova);
+    }
     return novas.map(l => ({ ...l }));
   },
   async atualizar(tabela, id, campos) {
@@ -157,8 +171,9 @@ const memoria = {
     const colunas = await this.inserir('colunas', ['A fazer', 'Fazendo', 'Feito'].map((n, i) => ({ quadro_id: quadro.id, nome: n, ordem: i + 1 })));
     return { quadro, colunas };
   },
-  async renumerarCartoes(lista) {
-    for (const { id, ordem } of lista) { const c = this.banco.cartoes.find(x => x.id === id); if (c) c.ordem = ordem; }
+  async renumerar(tabela, paiId) {
+    const campo = PAI_TAREFAS[tabela];
+    this.banco[tabela].filter(x => x[campo] === paiId).sort(porOrdemBanco).forEach((x, i) => { x.ordem = i + 1; });
   },
   async apagarCategoria(tipo, codigo, moverPara) {
     const atual = this.banco.categorias.find(c => c.tipo === tipo && c.codigo === codigo && c.propria);

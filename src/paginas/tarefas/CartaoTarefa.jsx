@@ -7,8 +7,8 @@ import { Icone } from '../../componentes/Icone.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Um cartão no quadro: faixa da etiqueta, título, prazo e um ícone
- *  quando há descrição. Arrasta (mouse, dedo segurando, teclado) e,
- *  com um clique, abre a janela do cartão.
+ *  quando há descrição. Arrasta (mouse, dedo segurando, espaço no
+ *  teclado) e abre a janela do cartão com clique ou Enter.
  * ------------------------------------------------------------------ */
 
 const fmtPrazo = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -38,15 +38,18 @@ export function CartaoVisual({ cartao, ultimaColuna = false, flutuando = false }
 
 export function CartaoTarefa({ cartao, ultimaColuna }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cartao.id, data: { tipo: 'cartao' } });
+  const abrir = () => abrirModal('cartao-tarefa', { cartaoId: cartao.id });
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cx('list-none', isDragging && 'opacity-40')}
+      className={cx('list-none touch-manipulation select-none [-webkit-touch-callout:none]', isDragging && 'opacity-40')}
       {...attributes}
       {...listeners}
-      onClick={() => abrirModal('cartao-tarefa', { cartaoId: cartao.id })}
-      aria-label={`Cartão: ${cartao.titulo}. Clique para abrir; segure para arrastar.`}
+      onClick={abrir}
+      // Enter abre; espaço pega para arrastar (o resto do teclado é do @dnd-kit).
+      onKeyDown={(e) => { if (e.key === 'Enter' && !isDragging) { e.preventDefault(); abrir(); } else listeners?.onKeyDown?.(e); }}
+      aria-label={`${cartao.titulo}. Enter abre o cartão; espaço pega para mover.`}
     >
       <div className="cursor-grab transition-transform hover:-translate-y-px active:cursor-grabbing">
         <CartaoVisual cartao={cartao} ultimaColuna={ultimaColuna} />

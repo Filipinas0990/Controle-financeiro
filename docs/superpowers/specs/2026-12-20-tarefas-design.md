@@ -45,7 +45,7 @@ Um lugar no app para organizar tarefas gerais, de trabalho e do dia a dia, sem l
 - **Ordem:** coluna `ordem double precision`.
   - Item novo vai para o fim: maior ordem + 1.
   - Ao mover, a ordem nova fica no meio das vizinhas, `(a + b) / 2`, ou vizinha ± 1 nas pontas.
-  - Se a diferença entre vizinhas ficar menor que `1e-6`, o front renumera a coluna (1, 2, 3…) com um pedido em lote.
+  - Se as duas vizinhas do ponto de soltura estiverem a menos de `1e-6` (ou empatadas), o destino é renumerado (1, 2, 3…) antes, no servidor (um comando só) e na tela. Item novo sem ordem vai para o fim, calculado no servidor com o pai travado.
 - **Cores das etiquetas:** as 8 da paleta (`P`, de `api/src/compartilhado/categorias-prontas.js`).
 - **Limites por conta:** 30 quadros, 20 colunas por quadro, 500 cartões por coluna. Título do quadro e da coluna com até 60 caracteres, do cartão até 200, descrição até 2.000.
 - **Front:** lógica em `src/lib/tarefas.js`, página em `src/paginas/tarefas/` (um componente por arquivo), registro em `App.jsx` e `moldura/Lateral.jsx`, janelas em `src/modais/`.
@@ -112,7 +112,7 @@ Mover um cartão para a coluna de outra conta falha na chave estrangeira.
 | `PATCH /quadros/:id` `{ nome?, ordem? }` · `DELETE /quadros/:id` | Renomeia ou reordena · apaga, com tudo dentro por cascata. |
 | `POST /colunas` `{ quadro_id, nome, ordem }` · `PATCH /colunas/:id` `{ nome?, ordem? }` · `DELETE /colunas/:id` | Limite de 20 por quadro (`limite_colunas`). |
 | `POST /cartoes` `{ coluna_id, titulo, descricao?, prazo?, etiqueta?, ordem }` · `PATCH /cartoes/:id` `{ coluna_id?, titulo?, descricao?, prazo?, etiqueta?, ordem? }` · `DELETE /cartoes/:id` | Limite de 500 por coluna (`limite_cartoes`). |
-| `POST /cartoes/ordem` `[{ id, ordem }]` | Renumeração em lote, quando as ordens ficam próximas demais (até 500 itens, numa transação). |
+| `POST /quadros/:id/renumerar-colunas`, `POST /colunas/:id/renumerar-cartoes` | Renumeração (1, 2, 3…) feita no servidor, na ordem atual, com o pai travado. |
 
 Esquemas no padrão das rotas atuais (`util.js`: `montarInsert`, `montarUpdate`, `PARAM_ID`, `TEXTO`).
 
@@ -143,5 +143,5 @@ Esquemas no padrão das rotas atuais (`util.js`: `montarInsert`, `montarUpdate`,
 ## Fica para quem constrói
 
 - Textos e microinterações (foco ao criar, Esc para cancelar).
-- A renumeração em lote.
+- A renumeração no servidor (por coluna ou quadro).
 - Testes com `node --test`: `ordemEntre`/`precisaRenumerar`, `moverCartao` no modo demonstração (mudar de coluna e de posição), rotas (limites, criação de quadro com colunas numa transação, filtro por conta), prévia visual headless do quadro.

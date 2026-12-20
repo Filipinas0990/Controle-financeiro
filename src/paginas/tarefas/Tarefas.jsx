@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEstado } from '../../hooks/useEstado.js';
 import { quadrosDaConta, garantirQuadroInicial, criarQuadro, renomearQuadro, apagarQuadro, colunasDe, cartoesDe } from '../../lib/tarefas.js';
 import { confirmar } from '../../lib/modais.js';
@@ -10,8 +10,9 @@ import { Quadro } from './Quadro.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Tarefas: os quadros da conta (abas no topo; seletor no celular) e o
- *  quadro aberto. A primeira visita cria "Minhas tarefas". O último
- *  quadro aberto fica lembrado neste navegador.
+ *  quadro aberto. Entrar sem nenhum quadro cria "Minhas tarefas" (só na
+ *  chegada: apagar o último quadro deixa a tela vazia, com o botão de
+ *  criar). O último quadro aberto fica lembrado neste navegador.
  * ------------------------------------------------------------------ */
 
 const CHAVE = 'cf_quadro_aberto';
@@ -25,8 +26,16 @@ export function Tarefas() {
   const [escolhido, setEscolhido] = useState(lerAberto);
   const [nomeNovo, setNomeNovo] = useState(null);
   const [renomeando, setRenomeando] = useState(null);
+  const [criando, setCriando] = useState(false);
+  const conferiu = useRef(false);
 
-  useEffect(() => { if (estado.carregado && !estado.quadros.length) garantirQuadroInicial().catch(avisar); }, [estado.carregado, estado.quadros.length]);
+  useEffect(() => {
+    if (!estado.carregado || conferiu.current) return;
+    conferiu.current = true;
+    if (estado.quadros.length) return;
+    setCriando(true);
+    garantirQuadroInicial().catch(avisar).finally(() => setCriando(false));
+  }, [estado.carregado, estado.quadros.length]);
 
   const aberto = quadros.find(q => q.id === escolhido) ?? quadros[0] ?? null;
   const abrir = (id) => { setEscolhido(id); guardarAberto(id); };
@@ -108,7 +117,14 @@ export function Tarefas() {
         </div>
       )}
 
-      {aberto ? <Quadro quadroId={aberto.id} /> : <p className="py-16 text-center text-md text-texto-2">Criando seu primeiro quadro…</p>}
+      {aberto ? <Quadro quadroId={aberto.id} />
+        : criando || !estado.carregado ? <p className="py-16 text-center text-md text-texto-2">Criando seu primeiro quadro…</p>
+        : (
+          <div className="flex flex-col items-center gap-3 py-16 text-center">
+            <p className="text-md text-texto-2">Nenhum quadro por aqui.</p>
+            <button type="button" className={btn('marca')} onClick={() => setNomeNovo('')}><Icone nome="mais" />Criar quadro</button>
+          </div>
+        )}
     </section>
   );
 }
