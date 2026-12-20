@@ -9,10 +9,10 @@ import { Avatar, nomeDoUsuario } from './Avatar.jsx';
 const ITENS = [
   { id: 'visao-geral', rotulo: 'Visão geral' },
   { id: 'transacoes',  rotulo: 'Transações' },
-  { id: 'assistente',  rotulo: 'Assistente IA', icone: 'brilho', novo: true },
-  { id: 'agenda',      rotulo: 'Agenda', icone: 'calendario', novo: true },
-  { id: 'tarefas',     rotulo: 'Tarefas', icone: 'tarefas', novo: true },
-  { id: 'limites',     rotulo: 'Limites', novo: true },
+  { id: 'assistente',  rotulo: 'Assistente IA', icone: 'brilho' },
+  { id: 'agenda',      rotulo: 'Agenda', icone: 'calendario' },
+  { id: 'tarefas',     rotulo: 'Tarefas', icone: 'tarefas' },
+  { id: 'limites',     rotulo: 'Limites' },
   { id: 'projecoes',   rotulo: 'Projeções' },
   { id: 'relatorios',  rotulo: 'Relatórios' },
 ];
