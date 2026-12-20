@@ -281,6 +281,15 @@ ${regrasDeLancamento(hoje)}
 ${listaDeCategorias(categorias)}`;
 }
 
+/**
+ * Lembrete do jeito de falar, logo antes da mensagem nova. Sem ele, uma conversa
+ * cheia de respostas curtas antigas ("Confere?", "Gastou R$ X") puxa a IA para o
+ * mesmo tom seco: ela imita o próprio histórico e esquece nome e emojis.
+ */
+function lembreteDeTom(nome = '') {
+  return `Lembrete do jeito de falar (vale mais que o estilo das respostas anteriores desta conversa): responda como um amigo no WhatsApp, caloroso e natural.${nome ? ` Chame ${nome} pelo nome na maioria das respostas.` : ''} Use de 1 a 3 emojis e, depois dos números, um toque humano curto (reação, dica ou pergunta). A frase que acompanha um cartão de lançamentos também segue esse jeito.`;
+}
+
 /** Conteúdo da mensagem nova: texto, texto do arquivo e imagens (só desta vez; não são guardados). */
 function conteudoNovo({ texto, textoAnexo, imagens = [], anexos = [] }) {
   const partes = [];
@@ -341,9 +350,11 @@ export async function responder({
   }
 
   // Conversa com o Grok: só grava no banco se tudo der certo.
+  const nome = primeiroNome(usuario.nome);
   const mensagensGrok = [
-    { role: 'system', content: instrucoes(ctx.contexto, ctx.categorias, hoje, primeiroNome(usuario.nome)) },
+    { role: 'system', content: instrucoes(ctx.contexto, ctx.categorias, hoje, nome) },
     ...historicoParaGrok(historico),
+    { role: 'system', content: lembreteDeTom(nome) },
     { role: 'user', content: conteudoNovo(corpo) },
   ];
   const tools = definicoes(ctx.categorias);

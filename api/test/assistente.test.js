@@ -210,3 +210,26 @@ test("chama a pessoa pelo primeiro nome (só o primeiro nome vai para a IA) e us
   assert.match(prompt, /emojis/);
   await app.close();
 });
+
+test('com histórico longo e seco, um lembrete do jeito de falar vai logo antes da mensagem nova', async () => {
+  let pedido;
+  globalThis.fetch = async (url, opcoes) => {
+    pedido = JSON.parse(opcoes.body);
+    return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'oi', tool_calls: [] } }], usage: {} }), { status: 200 });
+  };
+  const historico = [
+    { id: 'h1', ordem: 1, papel: 'usuario', texto: 'Quanto gastei esse mês?', anexos: [] },
+    { id: 'h2', ordem: 2, papel: 'assistente', texto: 'Gastou R$ 1.031,30 esse mês.', anexos: [] },
+  ];
+  const app = await appSoDoAssistente(poolFalso({ historico, conversaInicial: { id: 'c1' } }));
+  await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'E agora?' } });
+  const msgs = pedido.messages;
+  const lembrete = msgs.at(-2);
+  assert.equal(msgs.at(-1).role, 'user');
+  assert.equal(lembrete.role, 'system');
+  assert.ok(msgs.indexOf(lembrete) > msgs.findIndex(m => m.content === 'Gastou R$ 1.031,30 esse mês.'));   // depois do histórico
+  assert.match(lembrete.content, /Filipe/);
+  assert.match(lembrete.content, /emoji/);
+  assert.doesNotMatch(lembrete.content, /Oliveira/);
+  await app.close();
+});
