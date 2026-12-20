@@ -109,9 +109,9 @@ export function ModalCartaoTarefa({ id, cartaoId }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_220px]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-5">
         {/* Coluna principal: título e descrição */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3.5 sm:gap-4">
           <label className={campo}>
             <span className={campoRotulo}>Título</span>
             <input
@@ -126,7 +126,7 @@ export function ModalCartaoTarefa({ id, cartaoId }) {
           <label className={campo}>
             <span className={campoRotulo}>Descrição <small>(opcional)</small></span>
             <textarea
-              className={cx(campoInput(), 'h-36 resize-y py-2.5 leading-relaxed')}
+              className={cx(campoInput(), 'h-28 resize-y py-2.5 leading-relaxed sm:h-36')}
               value={descricao}
               maxLength={2000}
               onChange={e => setDescricao(e.target.value)}

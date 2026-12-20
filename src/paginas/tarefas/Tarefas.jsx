@@ -96,30 +96,18 @@ export function Tarefas() {
           })}
         </nav>
 
-        {/* Seletor (celular) */}
-        {quadros.length > 0 && (
-          <select
-            className="order-last h-10 w-full rounded-xl border border-borda-forte bg-superficie px-3 text-[16px] font-semibold text-texto shadow-xs sm:hidden"
-            value={aberto?.id ?? ''}
-            onChange={e => abrir(e.target.value)}
-            aria-label="Quadro"
-          >
-            {quadros.map(q => <option key={q.id} value={q.id}>{q.nome}</option>)}
-          </select>
-        )}
-
         {nomeNovo == null ? (
           <button
             type="button"
-            className={cx(btn('marca'), 'shrink-0 rounded-xl shadow-[0_2px_8px_rgb(0_71_186/0.22)] max-sm:ml-auto')}
+            className={cx(btn('marca'), 'shrink-0 rounded-xl shadow-[0_2px_8px_rgb(0_71_186/0.22)] max-sm:ml-auto max-sm:h-9.5 max-sm:px-3.5 max-sm:text-sm')}
             onClick={() => setNomeNovo('')}
           >
             <Icone nome="mais" />Novo quadro
           </button>
         ) : (
-          <form onSubmit={criar} className="flex shrink-0 items-center gap-1.5 max-sm:ml-auto">
+          <form onSubmit={criar} className="flex min-w-0 shrink-0 items-center gap-1.5 max-sm:order-2 max-sm:w-full">
             <input
-              className="h-10 w-44 rounded-xl border border-marca-600 bg-superficie px-3 text-md font-medium shadow-xs focus:outline-none focus:ring-3 focus:ring-marca-600/18 sm:w-52 sem-hover:text-[16px]"
+              className="h-10 min-w-0 w-44 rounded-xl border border-marca-600 bg-superficie px-3 text-md font-medium shadow-xs focus:outline-none focus:ring-3 focus:ring-marca-600/18 max-sm:flex-1 sm:w-52 sem-hover:text-[16px]"
               placeholder="Nome do quadro"
               value={nomeNovo}
               maxLength={60}
@@ -127,7 +115,7 @@ export function Tarefas() {
               onChange={e => setNomeNovo(e.target.value)}
               onKeyDown={e => { if (e.key === 'Escape') setNomeNovo(null); }}
             />
-            <button type="submit" className={cx(btn('marca'), 'rounded-xl')}>Criar</button>
+            <button type="submit" className={cx(btn('marca'), 'shrink-0 rounded-xl max-sm:px-3.5')}>Criar</button>
             <button
               type="button"
               className={iconeBtn('padrao', { tamanho: 'sm' })}
@@ -138,19 +126,37 @@ export function Tarefas() {
             </button>
           </form>
         )}
+
+        {/* Seletor (celular) */}
+        {quadros.length > 0 && (
+          <div className="relative order-last w-full sm:hidden">
+            <select
+              className="h-10.5 w-full appearance-none rounded-xl border border-borda-forte bg-superficie pl-3.5 pr-9 text-[16px] font-bold text-texto shadow-xs focus:border-marca-600 focus:outline-none focus:ring-3 focus:ring-marca-600/18"
+              value={aberto?.id ?? ''}
+              onChange={e => abrir(e.target.value)}
+              aria-label="Quadro"
+            >
+              {quadros.map(q => <option key={q.id} value={q.id}>{q.nome}</option>)}
+            </select>
+            <Icone
+              nome="chev-baixo"
+              className="pointer-events-none absolute top-1/2 right-3 size-4.5 -translate-y-1/2 text-texto-2"
+            />
+          </div>
+        )}
       </header>
 
       {aberto ? (
         <Quadro quadro={aberto} onRenomear={renomear} onApagar={apagar} />
       ) : criando || !estado.carregado ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-3xl border border-borda bg-superficie p-12 text-center shadow-card">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-3xl border border-borda bg-superficie p-6 text-center shadow-card sm:p-12">
           <span className="inline-grid size-12 place-items-center rounded-2xl bg-marca-50 text-marca-600 animate-pulsar">
             <Icone nome="tarefas" className="size-6" />
           </span>
           <p className="text-md font-semibold text-texto-2">Preparando seu quadro…</p>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-3xl border border-dashed border-borda-forte bg-superficie p-12 text-center">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-3xl border border-dashed border-borda-forte bg-superficie p-6 text-center sm:p-12">
           <span className="inline-grid size-14 place-items-center rounded-2xl bg-marca-50 text-marca-600">
             <Icone nome="tarefas" className="size-7" />
           </span>

@@ -144,12 +144,13 @@ export function Coluna({
   return (
     <section
       ref={setNodeRef}
+      data-coluna-id={coluna.id}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cx(
-        'relative flex max-h-full min-h-68 flex-col rounded-2xl border backdrop-blur-md transition-[box-shadow,background-color,border-color,opacity] duration-150 sm:min-h-84 lg:min-h-96',
+        'relative flex min-h-60 flex-col rounded-2xl border backdrop-blur-md transition-[box-shadow,background-color,border-color,opacity] duration-150 sm:max-h-full sm:min-h-84 lg:min-h-96',
         fluida
-          ? 'w-[84vw] max-w-82 shrink-0 snap-start sm:w-80 lg:w-auto lg:min-w-68 lg:max-w-110 lg:flex-1 lg:shrink'
-          : 'w-[84vw] max-w-82 shrink-0 snap-start sm:w-80',
+          ? 'w-[calc(100%-22px)] max-w-88 shrink-0 snap-center sm:w-80 sm:snap-start lg:w-auto lg:min-w-68 lg:max-w-110 lg:flex-1 lg:shrink'
+          : 'w-[calc(100%-22px)] max-w-88 shrink-0 snap-center sm:w-80 sm:snap-start',
         tema?.coluna ?? 'border-white/60 bg-[#edf1f7]/96 shadow-[0_2px_10px_rgb(13_30_61/0.16)]',
         emCima && arrastandoCartao && (tema?.colunaAlvo ?? 'ring-2 ring-white/90'),
         isDragging && 'opacity-35',
@@ -162,7 +163,7 @@ export function Coluna({
       </div>
 
       <header
-        className={cx('relative flex items-center gap-2 px-4 pt-3 pb-2.5', !filtrado && 'cursor-grab active:cursor-grabbing')}
+        className={cx('relative flex items-center gap-2 px-3.5 pt-3 pb-2.5 sm:px-4', !filtrado && 'cursor-grab active:cursor-grabbing')}
         {...(filtrado ? {} : ponteiro)}
       >
         <button
@@ -223,7 +224,7 @@ export function Coluna({
         <div className="relative shrink-0" ref={menuRef} {...naoArrastar}>
           <button
             type="button"
-            className={cx(iconeBtn('padrao', { tamanho: 'sm' }), 'size-8 hover:bg-marca-900/8')}
+            className={cx(iconeBtn('padrao', { tamanho: 'sm' }), 'size-9 hover:bg-marca-900/8 sm:size-8')}
             onClick={() => setMenuAberto(v => !v)}
             aria-label={`Opções da coluna ${coluna.nome}`}
             aria-haspopup="menu"
@@ -236,7 +237,7 @@ export function Coluna({
           {menuAberto && (
             <div
               role="menu"
-              className="absolute top-full right-0 z-40 mt-1.5 w-48 animate-surgir rounded-xl border border-borda bg-superficie p-1.5 shadow-alta"
+              className="absolute top-full right-0 z-40 mt-1.5 w-48 max-w-[calc(100vw-3rem)] animate-surgir rounded-xl border border-borda bg-superficie p-1.5 shadow-alta"
             >
               <button
                 type="button"
@@ -271,7 +272,7 @@ export function Coluna({
       <SortableContext items={cartoes.map(c => c.id)} strategy={verticalListSortingStrategy}>
         <ul
           ref={listaRef}
-          className="rolagem-coluna flex min-h-24 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-3.5 pb-3 pt-1"
+          className="rolagem-coluna flex min-h-24 flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-3 pb-3 pt-1 max-sm:max-h-[55dvh] sm:gap-3 sm:px-3.5"
         >
           {cartoes.length === 0 ? (
             <li
@@ -317,7 +318,7 @@ export function Coluna({
         </ul>
       </SortableContext>
 
-      <div className="px-3.5 pt-1 pb-3.5">
+      <div className="px-3 pt-1 pb-3 sm:px-3.5 sm:pb-3.5">
         {novo == null ? (
           <button
             type="button"

@@ -20,7 +20,7 @@ export function CartaoVisual({ cartao, ultimaColuna = false, flutuando = false, 
     <div
       style={cartao.etiqueta ? { borderLeftColor: cartao.etiqueta } : undefined}
       className={cx(
-        'group/cartao relative flex min-h-22 flex-col gap-2.5 rounded-2xl border bg-superficie px-4 py-3.5 text-left transition-[box-shadow,border-color,background-color,transform] duration-150',
+        'group/cartao relative flex min-h-20 flex-col gap-2 rounded-2xl border bg-superficie px-3.5 py-3 text-left transition-[box-shadow,border-color,background-color,transform] duration-150 sm:min-h-22 sm:gap-2.5 sm:px-4 sm:py-3.5',
         cartao.etiqueta && 'border-l-4',
         flutuando
           ? 'rotate-2 scale-[1.02] cursor-grabbing border-marca-600/45 shadow-alta'
@@ -124,7 +124,7 @@ export function CartaoTarefa({ cartao, ultimaColuna, desabilitarArrasto = false 
       aria-label={`${cartao.titulo}. Enter abre o cartão${desabilitarArrasto ? '.' : '; espaço pega para mover.'}`}
     >
       {isDragging ? (
-        <div className="min-h-22 rounded-2xl border-2 border-dashed border-marca-600/35 bg-marca-900/6" aria-hidden="true">
+        <div className="min-h-20 rounded-2xl border-2 border-dashed border-marca-600/35 bg-marca-900/6 sm:min-h-22" aria-hidden="true">
           <div className="pointer-events-none opacity-0">
             <CartaoVisual cartao={cartao} ultimaColuna={ultimaColuna} />
           </div>
