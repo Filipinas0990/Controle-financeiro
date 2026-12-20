@@ -676,7 +676,7 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
             ref={carrosselRef}
             onScroll={aoRolarCarrossel}
             className={cx(
-              'relative z-10 flex min-h-0 flex-1 items-start gap-3 overflow-x-auto px-3 pt-3 pb-4 sm:gap-4 sm:px-5 sm:pt-5 sm:pb-5',
+              'relative z-10 flex min-h-0 flex-1 items-start gap-3 overflow-x-auto px-3 pt-3 pb-4 sm:gap-3.5 sm:px-4 sm:pt-4 sm:pb-4',
               tema.rolagem,
               !ativo && 'snap-x snap-mandatory sm:snap-proximity',
             )}
@@ -696,7 +696,6 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
                     ultima={ehUltima}
                     indice={idx}
                     totalColunas={colunas.length}
-                    fluida={colunas.length <= 4 && novaColuna == null}
                     tema={tema}
                     emCima={colunaAlvo === c.id}
                     arrastandoCartao={ativo?.tipo === 'cartao'}
@@ -707,7 +706,7 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
             </SortableContext>
 
             {novaColuna != null && (
-              <div ref={novaColunaRef} className="w-[calc(100%-22px)] max-w-88 shrink-0 snap-center sm:w-80 sm:snap-start">
+              <div ref={novaColunaRef} className="w-[calc(100%-22px)] max-w-80 shrink-0 snap-center sm:w-72 sm:snap-start lg:w-74">
                 <form
                   onSubmit={adicionarColuna}
                   className="flex flex-col gap-2.5 rounded-2xl border border-borda bg-superficie p-3.5 shadow-alta"
@@ -765,7 +764,7 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
 
           <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
             {cartaoAtivo ? (
-              <div className="w-[min(304px,82vw)]">
+              <div className="w-[min(276px,80vw)]">
                 <CartaoVisual cartao={cartaoAtivo} ultimaColuna={colunaDe(cartaoAtivo.id, base) === ultimaId} flutuando />
               </div>
             ) : colunaAtiva ? (
