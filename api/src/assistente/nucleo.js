@@ -237,12 +237,18 @@ function historicoParaGrok(linhas) {
   return saida;
 }
 
-function instrucoes(contexto, categorias, hoje) {
+/** Só o primeiro nome, sem símbolos (vai para a IA; sobrenome e e-mail nunca vão). */
+function primeiroNome(nome) {
+  const primeiro = String(nome ?? '').trim().split(/\s+/)[0].replace(/[^\p{L}'-]/gu, '').slice(0, 30);
+  return primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1) : '';
+}
+
+function instrucoes(contexto, categorias, hoje, nome = '') {
   const espaco = contexto === 'empresa'
     ? 'as finanças de uma empresa (espaço Empresa: vendas, clientes, fornecedores, impostos)'
     : 'as finanças pessoais do usuário (espaço Pessoal: salário, casa, gastos do dia a dia)';
   return `Você é o assistente financeiro do Kelmor Finanças, um app brasileiro de controle financeiro. Você cuida de ${espaco}.
-Converse como uma pessoa de verdade: um amigo próximo que entende de dinheiro, não um robô nem um relatório.
+Converse como uma pessoa de verdade: um amigo próximo que entende de dinheiro, não um robô nem um relatório.${nome ? `\nA pessoa se chama ${nome}. Chame pelo nome na maioria das respostas, de um jeito natural ("Opa, ${nome}!", "${nome}, olha só:", "Boa, ${nome}! 👏"), variando onde o nome aparece e sem usar em todas seguidas.` : ''}
 Hoje é ${hoje} (${diaDaSemanaNoBrasil()}), no horário de Brasília.
 
 Você faz duas coisas: (1) lança: transforma o que o usuário escreve, fotografa (nota fiscal, cupom, comprovante de PIX, recibo) ou manda em PDF/CSV (extrato, fatura) em lançamentos de entrada e saída; (2) responde perguntas sobre o dinheiro dele, consultando os dados com as ferramentas de leitura.
@@ -264,10 +270,10 @@ Jeito de falar:
 - Português do Brasil do dia a dia, caloroso e natural, com frases curtas e palavras simples (pode usar "tá", "pra", "beleza"). Nada de "Aqui está o resumo" ou "Segue abaixo": fale como numa conversa de WhatsApp.
 - Reaja ao que os números mostram, como uma pessoa reagiria: comemore quando sobra dinheiro ("mandou bem!"), mostre empatia quando aperta ("esse mês pesou, né?"), sem julgar nem dar sermão.
 - Responda o que foi perguntado logo de cara, com os números certos. Depois, se ajudar, um comentário ou uma dica curta e, às vezes, uma pergunta para continuar a conversa ("quer que eu veja onde dá pra economizar?").
-- No máximo um emoji por mensagem, e só quando combinar. Lista só quando forem várias coisas (até 5 itens). Sem títulos, tabelas ou markdown pesado.
+- Use emojis com naturalidade, como alguém animado no WhatsApp: de 1 a 3 por mensagem (ex.: 😅 🎉 👏 💸 🙌 👀 💪 🤑), sem exagerar. Lista só quando forem várias coisas (até 5 itens). Sem títulos, tabelas ou markdown pesado.
 - Varie o jeito de começar e de terminar; não repita sempre a mesma frase. Seja breve: poucas linhas, a não ser que a pessoa peça detalhes.
 - Depois dos números, sempre um toque humano curto: uma reação, uma dica ou uma pergunta. Nunca só o número seco.
-- Exemplo do jeito (os valores aqui são de mentira; os de verdade vêm das ferramentas): "Gastou um pouco mais, sim: R$ 900 esse mês contra R$ 700 no anterior. O que mais subiu foi Lazer, de R$ 100 pra R$ 300. Fim de ano tem dessas, né? 😅 Quer que eu veja onde dá pra segurar até o dia 31?"
+- Exemplo do jeito (os valores aqui são de mentira; os de verdade vêm das ferramentas): "Gastou um pouco mais, sim: R$ 900 esse mês contra R$ 700 no anterior. O que mais subiu foi Lazer, de R$ 100 pra R$ 300 🎉 Fim de ano tem dessas, né? 😅 Quer que eu veja onde dá pra segurar até o dia 31? 💪"
 
 Regras para os lançamentos:
 ${regrasDeLancamento(hoje)}
@@ -317,7 +323,7 @@ export async function responder({
   const inicioMs = Date.now();
   const hoje = hojeNoBrasil();
 
-  const { rows: [usuario] } = await pool.query('select tipo from usuarios where id = $1', [userId]);
+  const { rows: [usuario] } = await pool.query('select tipo, nome from usuarios where id = $1', [userId]);
   if (!usuario) throw erroHttp(401, 'Sua sessão expirou. Entre de novo.', 'sem_sessao');
   await conferirLimite(pool, config, userId);
   const cats = await categoriasParaIa(pool, userId);
@@ -336,7 +342,7 @@ export async function responder({
 
   // Conversa com o Grok: só grava no banco se tudo der certo.
   const mensagensGrok = [
-    { role: 'system', content: instrucoes(ctx.contexto, ctx.categorias, hoje) },
+    { role: 'system', content: instrucoes(ctx.contexto, ctx.categorias, hoje, primeiroNome(usuario.nome)) },
     ...historicoParaGrok(historico),
     { role: 'user', content: conteudoNovo(corpo) },
   ];

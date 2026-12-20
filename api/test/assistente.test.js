@@ -30,7 +30,7 @@ function poolFalso({ gasto = 0, categorias = [], existentes = [], historico = []
   let conversa = conversaInicial;
   const query = async (sql, p = []) => {
     const s = sql.replace(/\s+/g, ' ').trim();
-    if (s.includes('from usuarios')) return { rows: [{ tipo: 'pessoal' }] };
+    if (s.includes('from usuarios')) return { rows: [{ tipo: 'pessoal', nome: 'Filipe Oliveira' }] };
     if (s.includes('from categorias')) return { rows: categorias };
     if (s.includes('from uso_ia')) return { rows: [{ total: gasto }] };
     if (s.includes('from transacoes')) return { rows: existentes };
@@ -193,5 +193,20 @@ test('a IA é instruída a conversar como uma pessoa, não como um robô', async
   assert.match(prompt, /Jeito de falar/);
   assert.match(prompt, /Nunca invente valores/);          // o humano não pode inventar número
   assert.doesNotMatch(prompt, /curto, simpático e direto/);
+  await app.close();
+});
+
+test("chama a pessoa pelo primeiro nome (só o primeiro nome vai para a IA) e usa emojis", async () => {
+  let pedido;
+  globalThis.fetch = async (url, opcoes) => {
+    pedido = JSON.parse(opcoes.body);
+    return new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: "oi", tool_calls: [] } }], usage: {} }), { status: 200 });
+  };
+  const app = await appSoDoAssistente(poolFalso());
+  await app.inject({ method: "POST", url: "/api/assistente/mensagens", payload: { texto: "oi" } });
+  const prompt = pedido.messages[0].content;
+  assert.match(prompt, /se chama Filipe\b/);
+  assert.doesNotMatch(prompt, /Oliveira/);
+  assert.match(prompt, /emojis/);
   await app.close();
 });
