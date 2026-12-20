@@ -178,3 +178,20 @@ test('na última rodada a IA não pode pedir mais consultas', async () => {
   assert.equal(r.json().mensagens[1].texto, 'Resposta com o que já consultei.');
   await app.close();
 });
+
+test('a IA é instruída a conversar como uma pessoa, não como um robô', async () => {
+  const grok = grokFalso();
+  grok.resposta = [];
+  globalThis.fetch = async (url, opcoes) => {
+    grok.pedido = JSON.parse(opcoes.body);
+    return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'oi', tool_calls: [] } }], usage: {} }), { status: 200 });
+  };
+  const app = await appSoDoAssistente(poolFalso());
+  await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'oi' } });
+  const prompt = grok.pedido.messages[0].content;
+  assert.match(prompt, /pessoa de verdade/);
+  assert.match(prompt, /Jeito de falar/);
+  assert.match(prompt, /Nunca invente valores/);          // o humano não pode inventar número
+  assert.doesNotMatch(prompt, /curto, simpático e direto/);
+  await app.close();
+});
