@@ -25,7 +25,8 @@ const MAX_VOZ_S = 300;
 const MAX_POR_HORA = 60;
 const MAX_CONTAS = 5;
 const MAX_ECO = 600;               // transcrição mostrada de volta
-const MAX_TEXTO_IA = 1500;         // texto da IA no resumo
+const MAX_TEXTO_IA = 1500;         // texto da IA junto de um cartão
+const MAX_TEXTO_CONVERSA = 3000;   // resposta sem cartão (perguntas ao consultor)
 const LIMITE_TELEGRAM = 4096;      // tamanho máximo de uma mensagem
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
@@ -193,7 +194,7 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
       const resposta = r.mensagens[1];
       const cats = resposta.proposta ? await categoriasParaIa(pool, conta.userId) : null;
       const rotuloCategoria = (id, tipo) => cats?.[tipo]?.find(c => c.id === id)?.rotulo;
-      const { html, botoes } = montarResumo({ ...resposta, texto: encurtar(String(resposta.texto ?? ''), MAX_TEXTO_IA) }, {
+      const { html, botoes } = montarResumo({ ...resposta, texto: encurtar(String(resposta.texto ?? ''), resposta.proposta ? MAX_TEXTO_IA : MAX_TEXTO_CONVERSA) }, {
         rotuloCategoria, urlApp, contas: contas.map(c => ({ ...c, ativa: c.userId === conta.userId })),
       });
       const final = eco + html;

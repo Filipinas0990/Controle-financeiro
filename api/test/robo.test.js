@@ -10,7 +10,7 @@ const mensagem = extra => ({ message: { message_id: 3, chat: { id: 1, type: 'pri
 const botao = data => ({ callback_query: { id: 'cb1', data, message: { chat: { id: 1 }, message_id: 5 } } });
 const erro = (statusCode, codigo, msg = 'x') => Object.assign(new Error(msg), { statusCode, codigo });
 
-function montar({ contas = [], codigo = null, dono = null, erroResponder = null, erroLancar = null, refAnterior = null, quebrar = false, pendencia = null, textoResposta = 'Confere?' } = {}) {
+function montar({ contas = [], codigo = null, dono = null, erroResponder = null, erroLancar = null, refAnterior = null, quebrar = false, pendencia = null, textoResposta = 'Confere?', semCartao = false } = {}) {
   const enviados = [];
   const respostasBotao = [];
   const editados = [];
@@ -30,7 +30,7 @@ function montar({ contas = [], codigo = null, dono = null, erroResponder = null,
     if (erroResponder) throw erroResponder;
     return {
       conversa: { id: 'c' },
-      mensagens: [{ id: 'p' }, { id: ID, texto: textoResposta, proposta: { estado: 'aberta', aviso: '', itens: [{ chave: 0, data: '2026-12-10', descricao: 'Mercado', valor: 45, tipo: 'saida', categoria: 'alimentacao', status: 'pago', marcado: true }] } }],
+      mensagens: [{ id: 'p' }, semCartao ? { id: ID, texto: textoResposta, proposta: null } : { id: ID, texto: textoResposta, proposta: { estado: 'aberta', aviso: '', itens: [{ chave: 0, data: '2026-12-10', descricao: 'Mercado', valor: 45, tipo: 'saida', categoria: 'alimentacao', status: 'pago', marcado: true }] } }],
       substituida: null,
     };
   };
@@ -166,4 +166,14 @@ test("com 3 contas, \"Trocar\" refaz na conta seguinte à do cartão", async () 
     refAnterior: { telegram: { texto: "vendi 150" }, texto: "vendi 150" } });
   await t.robo.tratar(botao(`t:${ID}`));
   assert.equal(t.chamadas[0].userId, "u3");
+});
+
+test("resposta do consultor (sem cartão) pode ter até ~3000 caracteres; com cartão continua curta", async () => {
+  const sem = montar({ contas: [conta("u1", true)], textoResposta: "x".repeat(3500), semCartao: true });
+  await sem.robo.tratar(mensagem({ text: "quanto gastei?" }));
+  const tamanho = sem.enviados.at(-1).html.length;
+  assert.ok(tamanho >= 2990 && tamanho <= 3001, String(tamanho));
+  const com = montar({ contas: [conta("u1", true)], textoResposta: "x".repeat(3500) });
+  await com.robo.tratar(mensagem({ text: "gastei 45" }));
+  assert.ok(com.enviados.at(-1).html.length < 2000);
 });

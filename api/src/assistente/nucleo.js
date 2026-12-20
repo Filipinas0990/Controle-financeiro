@@ -7,6 +7,7 @@ import {
 import { categoriasParaIa } from '../categorias-conta.js';
 import { conferirLimite, registrarUso } from '../uso-ia.js';
 import { marcarRepetidos } from './repetidos.js';
+import { resumoPeriodo, buscarLancamentos, contasPendentes, limitesDoMes, saldoEProjecao } from './consultas.js';
 
 /* ------------------------------------------------------------------ *
  *  Núcleo do Assistente IA: o "cérebro", usado pelo app e pelo Telegram
@@ -30,6 +31,7 @@ const MAX_HISTORICO = 40;        // mensagens enviadas ao Grok como histórico
 const MAX_VOLTAS = 4;            // chamadas ao Grok por mensagem (ferramentas de leitura)
 const ITENS_NO_HISTORICO = 30;   // proposta maior que isso volta ao Grok resumida
 
+const DATA_ARG = { type: 'string', description: 'AAAA-MM-DD' };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TEXTOS_IA = {
@@ -89,8 +91,46 @@ function definicaoPropor(categorias) {
  */
 const FERRAMENTAS = {
   propor_lancamentos: { terminal: true, definicao: definicaoPropor },
-  // buscar_lancamentos: { terminal: false, definicao: …, executar: async (ctx, args) => … },
+  // Consultor: leitura dos dados da conta (sempre ctx.userId; os argumentos nunca escolhem a conta).
+  resumo_periodo: leitura('resumo_periodo',
+    'Totais de um período: entradas e saídas pagas, saldo, a pagar, a receber e previsto; gastos e entradas por categoria; e a comparação com o período anterior de mesma duração. Use para "quanto gastei", "como foi o mês", comparações.',
+    { de: DATA_ARG, ate: DATA_ARG }, ['de', 'ate'], resumoPeriodo),
+  buscar_lancamentos: leitura('buscar_lancamentos',
+    'Lançamentos de um período, com filtros opcionais (texto na descrição, categoria, tipo, status). Devolve até 30 itens e a quantidade e a soma de todos os encontrados. Use para "quanto gastei com iFood", "quais foram as compras no mercado".',
+    {
+      de: DATA_ARG, ate: DATA_ARG,
+      texto: { type: 'string', description: 'Parte da descrição (ex.: "ifood").' },
+      categoria: { type: 'string', description: 'id da categoria (da lista do sistema).' },
+      tipo: { type: 'string', enum: ['entrada', 'saida'] },
+      status: { type: 'string', enum: ['pago', 'pendente'] },
+      limite: { type: 'integer', description: 'Quantos itens listar (1 a 30).' },
+    }, ['de', 'ate'], buscarLancamentos),
+  contas_pendentes: leitura('contas_pendentes',
+    'Contas a pagar e valores a receber pendentes até uma data (padrão: fim do mês que vem), com as vencidas.',
+    { ate: DATA_ARG }, [], contasPendentes),
+  limites_do_mes: leitura('limites_do_mes',
+    'Limites de gastos por categoria num mês (padrão: o atual): limite, gasto pago, previsto pendente, % usado e dias que faltam.',
+    { mes: { type: 'string', description: 'AAAA-MM' } }, [], limitesDoMes),
+  saldo_e_projecao: leitura('saldo_e_projecao',
+    'Situação do mês atual (saldo e previsto), média de entradas e saídas dos 3 meses anteriores e pendentes dos próximos 3 meses. Use para "dá para comprar X?", "como vou fechar o mês".',
+    {}, [], saldoEProjecao),
 };
+
+/** Ferramenta de leitura do consultor: definição para o Grok e execução filtrada pela conta. */
+function leitura(nome, descricao, propriedades, obrigatorios, consultar) {
+  return {
+    terminal: false,
+    definicao: () => ({
+      type: 'function',
+      function: {
+        name: nome, description: descricao,
+        parameters: { type: 'object', additionalProperties: false, properties: propriedades, required: obrigatorios },
+      },
+    }),
+    executar: (ctx, args) => consultar(ctx.pool, ctx.userId, args ?? {}, (id, tipo) =>
+      (id ? ctx.categorias[tipo]?.find(c => c.id === id)?.rotulo ?? id : 'Sem categoria')),
+  };
+}
 
 const definicoes = categorias => Object.values(FERRAMENTAS).map(f => f.definicao(categorias));
 
@@ -196,7 +236,7 @@ function instrucoes(contexto, categorias, hoje) {
   return `Você é o assistente financeiro do Kelmor Finanças, um app brasileiro de controle financeiro. Você cuida de ${espaco}.
 Hoje é ${hoje} (${diaDaSemanaNoBrasil()}), no horário de Brasília.
 
-Por enquanto, o seu trabalho é lançar: transformar o que o usuário escreve, fotografa (nota fiscal, cupom, comprovante de PIX, recibo) ou manda em PDF/CSV (extrato, fatura) em lançamentos de entrada e saída.
+Você faz duas coisas: (1) lança: transforma o que o usuário escreve, fotografa (nota fiscal, cupom, comprovante de PIX, recibo) ou manda em PDF/CSV (extrato, fatura) em lançamentos de entrada e saída; (2) responde perguntas sobre o dinheiro dele, consultando os dados com as ferramentas de leitura.
 
 Como agir:
 - Para lançar, sempre chame a ferramenta propor_lancamentos. Ela mostra um cartão e o usuário confirma lá. Nunca diga que lançou, gravou ou salvou: quem confirma é o usuário.
@@ -206,7 +246,8 @@ Como agir:
 - Datas: "hoje", "ontem", "sexta", "dia 10" contam a partir de hoje; sem data, use hoje. Algo combinado para o futuro ("vou pagar o aluguel dia 10") fica com a data futura e status "pendente". Algo de hoje ou de antes que ainda não foi pago ou recebido ("a luz vence hoje, ainda não paguei") também é "pendente". O resto é "pago".
 - Se o usuário corrigir uma proposta que ainda está aberta ("foi 200, não 150"), chame propor_lancamentos de novo com a lista inteira corrigida e passe o proposta_id dela em "substitui". Proposta nova: "substitui" é "".
 - O resultado de cada propor_lancamentos no histórico diz o que aconteceu com ela (aberta, lancada, descartada, substituida). Não proponha de novo o que já foi lançado, a não ser que o usuário peça.
-- Perguntas sobre o dinheiro do usuário (saldo, quanto gastou, análises, conselhos com base nos dados): explique, com gentileza, que por enquanto você só ajuda a lançar e que a parte de consultoria está chegando. Você ainda não vê os lançamentos gravados.
+- Perguntas sobre o dinheiro (quanto gastou, saldo, contas a pagar, limites, comparações, se dá para comprar algo): use as ferramentas resumo_periodo, buscar_lancamentos, contas_pendentes, limites_do_mes e saldo_e_projecao e responda com os números que elas devolverem. Nunca invente valores: se a ferramenta não trouxe o dado, diga que não encontrou. "Esse mês" é do dia 1º ao último dia do mês atual; "mês passado" é o mês anterior inteiro.
+- Ao responder perguntas: a resposta primeiro, valores no formato R$ 1.234,56, no máximo uma lista curta. Conselhos curtos e práticos, baseados nos números (compare com a média dos meses, com o que falta pagar e com os limites), sem prometer resultados.
 - Pedido de compromisso ou lembrete ("dentista sexta 14h"): diga que isso se faz no "Adicionar rápido" da Agenda.
 - Arquivo OFX: diga que o "Importar extrato" (na página Transações) lê OFX de graça.
 - Responda em português do Brasil, curto, simpático e direto. Sem markdown pesado: no máximo uma lista curta.

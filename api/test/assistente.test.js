@@ -36,7 +36,7 @@ function poolFalso({ gasto = 0, categorias = [], existentes = [] } = {}) {
     if (s.includes('from transacoes')) return { rows: existentes };
     if (s.startsWith('select id from conversas')) return { rows: conversa ? [conversa] : [] };
     if (s.startsWith('insert into conversas')) { conversa = { id: randomUUID() }; return { rows: [] }; }
-    if (s.startsWith('insert into mensagens')) return { rows: [{ id: randomUUID(), papel: p[2], proposta: p[7] && JSON.parse(p[7]) }] };
+    if (s.startsWith('insert into mensagens')) return { rows: [{ id: randomUUID(), papel: p[2], texto: p[3], proposta: p[7] && JSON.parse(p[7]) }] };
     return { rows: [] };
   };
   return { query, connect: async () => ({ query, release() {} }) };
@@ -98,5 +98,42 @@ test("repetidos já nascem desmarcados (num cartão de vários itens)", async ()
   const r = await app.inject({ method: "POST", url: "/api/assistente/mensagens", payload: { texto: "fatura" } });
   const itens = r.json().mensagens[1].proposta.itens;
   assert.deepEqual(itens.map(i => [i.descricao, i.marcado, !!i.duplicado]), [["Mercado", false, true], ["Padaria", true, false]]);
+  await app.close();
+});
+
+test('consultor: a IA chama duas ferramentas de leitura, recebe os resultados e responde', async () => {
+  const respostas = [
+    { content: '', tool_calls: [
+      { id: 't1', type: 'function', function: { name: 'resumo_periodo', arguments: JSON.stringify({ de: '2026-12-01', ate: '2026-12-31' }) } },
+      { id: 't2', type: 'function', function: { name: 'contas_pendentes', arguments: '{}' } },
+    ] },
+    { content: 'Em dezembro você gastou R$ 0,00 e não tem contas pendentes.', tool_calls: [] },
+  ];
+  const pedidos = [];
+  globalThis.fetch = async (url, opcoes) => {
+    pedidos.push(JSON.parse(opcoes.body));
+    const r = respostas.shift();
+    return new Response(JSON.stringify({ choices: [{ finish_reason: r.tool_calls.length ? 'tool_calls' : 'stop', message: r }], usage: {} }), { status: 200 });
+  };
+  const inseridas = [];
+  const base = poolFalso();
+  const pool = {
+    connect: async () => {
+      const c = await base.connect();
+      return { ...c, query: async (s, p) => { if (/^\s*insert into mensagens/.test(s)) inseridas.push(p[2]); return c.query(s, p); } };
+    },
+    query: base.query,
+  };
+  const app = await appSoDoAssistente(pool);
+  const r = await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'quanto gastei em dezembro?' } });
+  assert.equal(r.statusCode, 200);
+  assert.equal(pedidos.length, 2);
+  const resultados = pedidos[1].messages.filter(m => m.role === 'tool');
+  assert.deepEqual(resultados.map(m => m.tool_call_id), ['t1', 't2']);
+  assert.ok(JSON.parse(resultados[0].content).periodo, resultados[0].content);
+  assert.equal(r.json().mensagens[1].texto, 'Em dezembro você gastou R$ 0,00 e não tem contas pendentes.');
+  assert.deepEqual(inseridas, ['usuario', 'assistente', 'ferramenta', 'ferramenta', 'assistente']);
+  assert.doesNotMatch(pedidos[0].messages[0].content, /só ajuda a lançar|ainda não vê os lançamentos/);
+  assert.ok(pedidos[0].tools.some(t => t.function.name === 'saldo_e_projecao'));
   await app.close();
 });
