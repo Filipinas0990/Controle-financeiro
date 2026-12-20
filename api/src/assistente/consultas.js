@@ -48,6 +48,19 @@ function intervalo(args) {
   return { de, ate };
 }
 
+/** Período anterior para comparar: meses inteiros → os meses anteriores inteiros; senão, a mesma duração antes. */
+function periodoAnterior({ de, ate }) {
+  const [aD, mD, dD] = de.split('-').map(Number);
+  const [aA, mA, dA] = ate.split('-').map(Number);
+  if (dD === 1 && dA === ultimoDia(aA, mA)) {
+    const meses = (aA * 12 + mA) - (aD * 12 + mD) + 1;
+    return { de: mesDe(aD, mD, -meses).de, ate: mesDe(aD, mD, -1).ate };
+  }
+  const duracao = diasEntre(de, ate) + 1;
+  const fim = somarDias(de, -1);
+  return { de: somarDias(fim, -(duracao - 1)), ate: fim };
+}
+
 const AGRUPADO = `select tipo, status, categoria, count(*)::int as n, coalesce(sum(valor_restante), 0)::float8 as total
   from transacoes where user_id = $1 and data between $2 and $3 group by tipo, status, categoria`;
 
@@ -78,9 +91,7 @@ function porCategoria(linhas, tipo, quantas, rotulos) {
 export async function resumoPeriodo(pool, userId, args, rotulos) {
   const iv = intervalo(args);
   if (iv.erro) return iv;
-  const duracao = diasEntre(iv.de, iv.ate) + 1;
-  const anterior = { ate: somarDias(iv.de, -1) };
-  anterior.de = somarDias(anterior.ate, -(duracao - 1));
+  const anterior = periodoAnterior(iv);
   const [{ rows: atual }, { rows: antes }] = await Promise.all([
     pool.query(AGRUPADO, [userId, iv.de, iv.ate]),
     pool.query(AGRUPADO, [userId, anterior.de, anterior.ate]),
@@ -95,22 +106,34 @@ export async function resumoPeriodo(pool, userId, args, rotulos) {
   };
 }
 
-/** Lançamentos do período com filtros: até 30 itens, mais a quantidade e a soma de todos. */
-export async function buscarLancamentos(pool, userId, args, rotulos) {
+/**
+ * Lançamentos do período com filtros: até 30 itens, mais a quantidade e as somas de todos
+ * (gastos e entradas separados: estornos não se misturam aos gastos). ids = categorias da conta.
+ */
+export async function buscarLancamentos(pool, userId, args, rotulos, ids = null) {
   const iv = intervalo(args);
   if (iv.erro) return iv;
+  const categoria = args.categoria == null ? '' : String(args.categoria).trim();
+  if (categoria && !(ids ? ids.has(categoria) : CATEGORIA_RE.test(categoria))) {
+    return { erro: `Categoria desconhecida. Use um destes ids: ${ids ? [...ids].join(', ') : 'os da lista do sistema'}.` };
+  }
+  if (args.tipo != null && args.tipo !== '' && !['entrada', 'saida'].includes(args.tipo)) return { erro: 'tipo deve ser "entrada" ou "saida".' };
+  if (args.status != null && args.status !== '' && !['pago', 'pendente'].includes(args.status)) return { erro: 'status deve ser "pago" ou "pendente".' };
   const params = [userId, iv.de, iv.ate];
   const where = ['user_id = $1', 'data between $2 and $3'];
   const texto = String(args.texto ?? '').trim().slice(0, 60);
   if (texto) { params.push(`%${escaparLike(texto)}%`); where.push(`descricao ilike $${params.length} escape '\\'`); }
-  if (CATEGORIA_RE.test(String(args.categoria ?? ''))) { params.push(args.categoria); where.push(`categoria = $${params.length}`); }
+  if (categoria) { params.push(categoria); where.push(`categoria = ${params.length}`); }
   if (['entrada', 'saida'].includes(args.tipo)) { params.push(args.tipo); where.push(`tipo = $${params.length}`); }
   if (['pago', 'pendente'].includes(args.status)) { params.push(args.status); where.push(`status = $${params.length}`); }
   const limite = Math.min(MAX_ITENS, Math.max(1, Math.floor(Number(args.limite) || 20)));
   const filtro = where.join(' and ');
 
   const [{ rows: [soma] }, { rows: itens }] = await Promise.all([
-    pool.query(`select count(*)::int as quantidade, coalesce(sum(valor_restante), 0)::float8 as soma from transacoes where ${filtro}`, params),
+    pool.query(`select count(*)::int as quantidade,
+        coalesce(sum(valor_restante) filter (where tipo = 'saida'), 0)::float8 as soma_saidas,
+        coalesce(sum(valor_restante) filter (where tipo = 'entrada'), 0)::float8 as soma_entradas
+      from transacoes where ${filtro}`, params),
     pool.query(
       `select data, descricao, valor_restante, tipo, categoria, status from transacoes where ${filtro}
         order by data desc, criado_em desc limit $${params.length + 1}`, [...params, limite]),
@@ -118,7 +141,8 @@ export async function buscarLancamentos(pool, userId, args, rotulos) {
   return {
     periodo: iv,
     quantidade: Number(soma?.quantidade) || 0,
-    soma: r2(soma?.soma),
+    soma_saidas: r2(soma?.soma_saidas),
+    soma_entradas: r2(soma?.soma_entradas),
     itens: itens.map(i => ({
       data: String(i.data).slice(0, 10), descricao: i.descricao, valor: r2(i.valor_restante),
       tipo: i.tipo, categoria: rotulos(i.categoria, i.tipo), status: i.status,
@@ -169,12 +193,14 @@ export async function limitesDoMes(pool, userId, args, rotulos) {
     .reduce((a, g) => a + Number(g.total), 0);
   const categorias = limites.filter(l => l.valor != null && Number(l.valor) > 0).map((l) => {
     const gasto = r2(soma(l.categoria, 'pago'));
+    const previsto = r2(soma(l.categoria, 'pendente'));
     return {
       categoria: rotulos(l.categoria, 'saida'), limite: r2(l.valor), gasto,
-      previsto: r2(soma(l.categoria, 'pendente')), usado_pct: Math.round((gasto / Number(l.valor)) * 100),
+      previsto, usado_pct: Math.round(((gasto + previsto) / Number(l.valor)) * 100),
+      usado_pct_pago: Math.round((gasto / Number(l.valor)) * 100),
     };
   });
-  const diasRestantes = periodo.mes === hoje.slice(0, 7) ? diasEntre(hoje, periodo.ate) : null;
+  const diasRestantes = periodo.mes === hoje.slice(0, 7) ? diasEntre(hoje, periodo.ate) + 1 : null;   // conta hoje, como a tela
   return { mes: periodo.mes, dias_restantes: diasRestantes, categorias };
 }
 
@@ -194,12 +220,13 @@ export async function saldoEProjecao(pool, userId) {
     pool.query(porMes, [userId, tresAtras.de, mesPassado.ate, 'pago']),
     pool.query(porMes, [userId, proximo.de, daqui3.ate, 'pendente']),
   ]);
-  const media = tipo => r2(passados.filter(p => p.tipo === tipo).reduce((a, p) => a + Number(p.total), 0) / 3);
+  const mesesComDados = new Set(passados.map(p => p.mes)).size;
+  const media = tipo => r2(passados.filter(p => p.tipo === tipo).reduce((a, p) => a + Number(p.total), 0) / Math.max(1, mesesComDados));
   const meses = [...new Set(futuros.map(f => f.mes))];
   return {
     hoje,
     mes_atual: { mes: atual.mes, ...totais(doMes) },
-    media_3_meses: { entradas: media('entrada'), saidas: media('saida'), sobra: r2(media('entrada') - media('saida')) },
+    media_3_meses: { entradas: media('entrada'), saidas: media('saida'), sobra: r2(media('entrada') - media('saida')), meses_com_dados: mesesComDados },
     proximos_meses: meses.map(mesF => ({
       mes: mesF,
       a_pagar: r2(futuros.filter(f => f.mes === mesF && f.tipo === 'saida').reduce((a, f) => a + Number(f.total), 0)),

@@ -31,6 +31,7 @@ const MAX_HISTORICO = 40;        // mensagens enviadas ao Grok como histórico
 const MAX_VOLTAS = 4;            // chamadas ao Grok por mensagem (ferramentas de leitura)
 const ITENS_NO_HISTORICO = 30;   // proposta maior que isso volta ao Grok resumida
 
+const RESULTADO_ANTIGO = '{"omitido":"resultado de consulta anterior; consulte de novo se precisar dos números"}';
 const DATA_ARG = { type: 'string', description: 'AAAA-MM-DD' };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -120,15 +121,21 @@ const FERRAMENTAS = {
 function leitura(nome, descricao, propriedades, obrigatorios, consultar) {
   return {
     terminal: false,
-    definicao: () => ({
+    definicao: categorias => ({
       type: 'function',
       function: {
         name: nome, description: descricao,
-        parameters: { type: 'object', additionalProperties: false, properties: propriedades, required: obrigatorios },
+        parameters: {
+          type: 'object', additionalProperties: false, required: obrigatorios,
+          properties: propriedades.categoria
+            ? { ...propriedades, categoria: { ...propriedades.categoria, enum: idsDeCategorias(categorias) } }
+            : propriedades,
+        },
       },
     }),
-    executar: (ctx, args) => consultar(ctx.pool, ctx.userId, args ?? {}, (id, tipo) =>
-      (id ? ctx.categorias[tipo]?.find(c => c.id === id)?.rotulo ?? id : 'Sem categoria')),
+    executar: (ctx, args) => consultar(ctx.pool, ctx.userId, args ?? {},
+      (id, tipo) => (id ? ctx.categorias[tipo]?.find(c => c.id === id)?.rotulo ?? id : 'Sem categoria'),
+      new Set([...ctx.categorias.saida, ...ctx.categorias.entrada].map(c => c.id))),
   };
 }
 
@@ -223,7 +230,8 @@ function historicoParaGrok(linhas) {
         }
       }
     } else if (m.papel === 'ferramenta' && m.ferramenta_id) {
-      saida.push({ role: 'tool', tool_call_id: m.ferramenta_id, content: m.texto });
+      // Resultado de consulta de outra pergunta: não reenvia os números (ficam velhos e encarecem).
+      saida.push({ role: 'tool', tool_call_id: m.ferramenta_id, content: RESULTADO_ANTIGO });
     }
   }
   return saida;
@@ -247,6 +255,7 @@ Como agir:
 - Se o usuário corrigir uma proposta que ainda está aberta ("foi 200, não 150"), chame propor_lancamentos de novo com a lista inteira corrigida e passe o proposta_id dela em "substitui". Proposta nova: "substitui" é "".
 - O resultado de cada propor_lancamentos no histórico diz o que aconteceu com ela (aberta, lancada, descartada, substituida). Não proponha de novo o que já foi lançado, a não ser que o usuário peça.
 - Perguntas sobre o dinheiro (quanto gastou, saldo, contas a pagar, limites, comparações, se dá para comprar algo): use as ferramentas resumo_periodo, buscar_lancamentos, contas_pendentes, limites_do_mes e saldo_e_projecao e responda com os números que elas devolverem. Nunca invente valores: se a ferramenta não trouxe o dado, diga que não encontrou. "Esse mês" é do dia 1º ao último dia do mês atual; "mês passado" é o mês anterior inteiro.
+- Números de consultas anteriores (no histórico) podem estar desatualizados: para responder, consulte de novo.
 - Ao responder perguntas: a resposta primeiro, valores no formato R$ 1.234,56, no máximo uma lista curta. Conselhos curtos e práticos, baseados nos números (compare com a média dos meses, com o que falta pagar e com os limites), sem prometer resultados.
 - Pedido de compromisso ou lembrete ("dentista sexta 14h"): diga que isso se faz no "Adicionar rápido" da Agenda.
 - Arquivo OFX: diga que o "Importar extrato" (na página Transações) lê OFX de graça.
@@ -335,7 +344,7 @@ export async function responder({
         temperature: 0.2,
         messages: mensagensGrok,
         tools,
-        tool_choice: 'auto',
+        tool_choice: volta === MAX_VOLTAS - 1 ? 'none' : 'auto',
       }, { log, tempoLimiteMs: TEMPO_LIMITE_MS, textos: TEXTOS_IA });
       custoTotal += custoUsd ?? 0;
       tokensTotal += tokens;

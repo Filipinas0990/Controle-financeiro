@@ -40,7 +40,7 @@ test('resumo do período: os mesmos números da tela e comparação com o perío
   assert.equal(r.previsto, 1250);
   assert.deepEqual(r.saidas_por_categoria[0], { categoria: 'Alimentação', total: 600, qtd: 3 });
   assert.equal(r.periodo_anterior.saidas, 400);
-  assert.equal(r.periodo_anterior.de, '2026-10-31');
+  assert.equal(r.periodo_anterior.de, '2026-11-01');
   assert.equal(r.periodo_anterior.ate, '2026-11-30');
 });
 
@@ -69,7 +69,7 @@ test('datas inválidas ou intervalo grande demais voltam como erro curto para a 
 });
 
 test('busca por texto trata % como texto e limita a 30 itens', async () => {
-  const pool = poolFalso((s) => (s.includes('count(*)') ? [{ quantidade: 2, soma: 70 }] : [
+  const pool = poolFalso((s) => (s.includes('count(*)') ? [{ quantidade: 2, soma_saidas: 70, soma_entradas: 0 }] : [
     { data: '2026-12-10', descricao: 'Desconto 50%', valor_restante: 50, tipo: 'saida', categoria: 'alimentacao', status: 'pago' },
   ]));
   const r = await buscarLancamentos(pool, 'u', { de: '2026-12-01', ate: '2026-12-31', texto: '50%', limite: 500 }, rotulos);
@@ -78,7 +78,8 @@ test('busca por texto trata % como texto e limita a 30 itens', async () => {
   assert.match(sqlLista, /ilike \$\d+ escape/);
   assert.ok(params.includes(30));
   assert.equal(r.quantidade, 2);
-  assert.equal(r.soma, 70);
+  assert.equal(r.soma_saidas, 70);
+  assert.equal(r.soma_entradas, 0);
   assert.deepEqual(r.itens[0], { data: '2026-12-10', descricao: 'Desconto 50%', valor: 50, tipo: 'saida', categoria: 'Alimentação', status: 'pago' });
 });
 
@@ -89,7 +90,7 @@ test('limites do mês: gasto, previsto e % usado', async () => {
     return [];
   });
   const r = await limitesDoMes(pool, 'u', { mes: '2026-12' }, rotulos);
-  assert.deepEqual(r.categorias[0], { categoria: 'Alimentação', limite: 800, gasto: 600, previsto: 100, usado_pct: 75 });
+  assert.deepEqual(r.categorias[0], { categoria: 'Alimentação', limite: 800, gasto: 600, previsto: 100, usado_pct: 88, usado_pct_pago: 75 });
   assert.equal(r.mes, '2026-12');
 });
 
@@ -104,4 +105,42 @@ test('contas pendentes: totais e vencidas', async () => {
   assert.equal(r.a_receber, 800);
   assert.equal(r.vencidas, 1);
   assert.equal(r.itens[0].vencida, true);
+});
+
+test('busca: gastos e entradas (estornos) somados separados', async () => {
+  const pool = poolFalso((s) => (s.includes('count(*)') ? [{ quantidade: 3, soma_saidas: 120, soma_entradas: 20 }] : []));
+  const r = await buscarLancamentos(pool, 'u', { de: '2026-12-01', ate: '2026-12-31', texto: 'ifood' }, rotulos);
+  assert.equal(r.soma_saidas, 120);
+  assert.equal(r.soma_entradas, 20);
+  assert.match(pool.pedidos[0][0], /filter \(where tipo = 'saida'\)/);
+});
+
+test('busca: categoria, tipo ou status desconhecidos viram erro (não somem do filtro)', async () => {
+  const pool = poolFalso(() => [{ quantidade: 0, soma_saidas: 0, soma_entradas: 0 }]);
+  const ids = new Set(['alimentacao', 'transporte']);
+  const base = { de: '2026-12-01', ate: '2026-12-31' };
+  assert.match((await buscarLancamentos(pool, 'u', { ...base, categoria: 'Alimentação' }, rotulos, ids)).erro, /alimentacao/);
+  assert.ok((await buscarLancamentos(pool, 'u', { ...base, tipo: 'despesa' }, rotulos, ids)).erro);
+  assert.ok((await buscarLancamentos(pool, 'u', { ...base, status: 'quitado' }, rotulos, ids)).erro);
+  assert.equal(pool.pedidos.length, 0);
+  const ok = await buscarLancamentos(pool, 'u', { ...base, categoria: 'alimentacao' }, rotulos, ids);
+  assert.ok(!ok.erro);
+  assert.ok(pool.pedidos.some(([, p]) => p.includes('alimentacao')));
+});
+
+test('mês anterior de março é fevereiro inteiro', async () => {
+  const pool = poolFalso(() => []);
+  const r = await resumoPeriodo(pool, 'u', { de: '2027-03-01', ate: '2027-03-31' }, rotulos);
+  assert.deepEqual([r.periodo_anterior.de, r.periodo_anterior.ate], ['2027-02-01', '2027-02-28']);
+  const s = await resumoPeriodo(pool, 'u', { de: '2026-12-05', ate: '2026-12-11' }, rotulos);
+  assert.deepEqual([s.periodo_anterior.de, s.periodo_anterior.ate], ['2026-11-28', '2026-12-04']);   // período solto: mesma duração
+});
+
+test('média dos meses divide pelos meses que têm dados', async () => {
+  const pool = poolFalso((s, p) => (s.includes("to_char(date_trunc('month'") && p[3] === 'pago'
+    ? [{ mes: '2026-11', tipo: 'saida', total: 900 }, { mes: '2026-11', tipo: 'entrada', total: 3000 }] : []));
+  const r = await saldoEProjecao(pool, 'u');
+  assert.equal(r.media_3_meses.meses_com_dados, 1);
+  assert.equal(r.media_3_meses.saidas, 900);
+  assert.equal(r.media_3_meses.entradas, 3000);
 });

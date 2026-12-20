@@ -26,8 +26,8 @@ function grokFalso() {
 }
 
 /** Banco falso com o que o núcleo consulta; `gasto` = uso de IA do mês. */
-function poolFalso({ gasto = 0, categorias = [], existentes = [] } = {}) {
-  let conversa = null;
+function poolFalso({ gasto = 0, categorias = [], existentes = [], historico = [], conversaInicial = null } = {}) {
+  let conversa = conversaInicial;
   const query = async (sql, p = []) => {
     const s = sql.replace(/\s+/g, ' ').trim();
     if (s.includes('from usuarios')) return { rows: [{ tipo: 'pessoal' }] };
@@ -35,6 +35,7 @@ function poolFalso({ gasto = 0, categorias = [], existentes = [] } = {}) {
     if (s.includes('from uso_ia')) return { rows: [{ total: gasto }] };
     if (s.includes('from transacoes')) return { rows: existentes };
     if (s.startsWith('select id from conversas')) return { rows: conversa ? [conversa] : [] };
+    if (s.startsWith('select * from ( select id, ordem, papel')) return { rows: historico };
     if (s.startsWith('insert into conversas')) { conversa = { id: randomUUID() }; return { rows: [] }; }
     if (s.startsWith('insert into mensagens')) return { rows: [{ id: randomUUID(), papel: p[2], texto: p[3], proposta: p[7] && JSON.parse(p[7]) }] };
     return { rows: [] };
@@ -135,5 +136,45 @@ test('consultor: a IA chama duas ferramentas de leitura, recebe os resultados e 
   assert.deepEqual(inseridas, ['usuario', 'assistente', 'ferramenta', 'ferramenta', 'assistente']);
   assert.doesNotMatch(pedidos[0].messages[0].content, /só ajuda a lançar|ainda não vê os lançamentos/);
   assert.ok(pedidos[0].tools.some(t => t.function.name === 'saldo_e_projecao'));
+  await app.close();
+});
+
+test('consultas antigas voltam ao Grok resumidas (não o resultado inteiro, que fica velho e caro)', async () => {
+  const grok = grokFalso();
+  grok.resposta = [];
+  const historico = [
+    { id: 'm1', ordem: 1, papel: 'usuario', texto: 'quanto gastei?', anexos: [], chamadas: null, ferramenta_id: null, proposta: null },
+    { id: 'm2', ordem: 2, papel: 'assistente', texto: '', anexos: [], chamadas: [{ id: 'c1', type: 'function', function: { name: 'buscar_lancamentos', arguments: '{}' } }], ferramenta_id: null, proposta: null },
+    { id: 'm3', ordem: 3, papel: 'ferramenta', texto: JSON.stringify({ itens: 'x'.repeat(4000) }), anexos: [], chamadas: null, ferramenta_id: 'c1', proposta: null },
+    { id: 'm4', ordem: 4, papel: 'assistente', texto: 'Você gastou R$ 10,00.', anexos: [], chamadas: null, ferramenta_id: null, proposta: null },
+  ];
+  globalThis.fetch = async (url, opcoes) => {
+    grok.pedido = JSON.parse(opcoes.body);
+    return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'ok', tool_calls: [] } }], usage: {} }), { status: 200 });
+  };
+  const app = await appSoDoAssistente(poolFalso({ historico, conversaInicial: { id: 'conv' } }));
+  await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'e agora?' } });
+  const antigo = grok.pedido.messages.find(m => m.role === 'tool' && m.tool_call_id === 'c1');
+  assert.ok(antigo, 'o resultado antigo continua respondendo a chamada c1');
+  assert.ok(antigo.content.length < 200, String(antigo.content.length));
+  assert.match(grok.pedido.messages[0].content, /desatualizad/);
+  await app.close();
+});
+
+test('na última rodada a IA não pode pedir mais consultas', async () => {
+  const pedidos = [];
+  const leituraCall = n => ({ id: `r${n}`, type: 'function', function: { name: 'contas_pendentes', arguments: '{}' } });
+  globalThis.fetch = async (url, opcoes) => {
+    const pedido = JSON.parse(opcoes.body);
+    pedidos.push(pedido);
+    const final = pedido.tool_choice === 'none';
+    const msg = final ? { content: 'Resposta com o que já consultei.', tool_calls: [] } : { content: '', tool_calls: [leituraCall(pedidos.length)] };
+    return new Response(JSON.stringify({ choices: [{ finish_reason: final ? 'stop' : 'tool_calls', message: msg }], usage: {} }), { status: 200 });
+  };
+  const app = await appSoDoAssistente(poolFalso());
+  const r = await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'quanto devo?' } });
+  assert.equal(pedidos.length, 4);
+  assert.deepEqual(pedidos.map(p => p.tool_choice), ['auto', 'auto', 'auto', 'none']);
+  assert.equal(r.json().mensagens[1].texto, 'Resposta com o que já consultei.');
   await app.close();
 });
