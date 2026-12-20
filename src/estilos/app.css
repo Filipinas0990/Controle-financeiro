@@ -200,3 +200,41 @@
     }
   }
 }
+
+@layer utilities {
+  /* Barra de rolagem horizontal discreta do quadro de tarefas (estilo Trello). */
+  .rolagem-quadro {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.38) rgb(0 0 0 / 0.14);
+  }
+  .rolagem-quadro::-webkit-scrollbar { height: 10px; width: 10px; }
+  .rolagem-quadro::-webkit-scrollbar-track { background: rgb(0 0 0 / 0.14); border-radius: 9999px; margin: 0 12px; }
+  .rolagem-quadro::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.38); border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
+  .rolagem-quadro::-webkit-scrollbar-thumb:hover { background: rgb(255 255 255 / 0.56); background-clip: content-box; }
+
+  .rolagem-quadro-claro {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(13 30 61 / 0.22) rgb(13 30 61 / 0.05);
+  }
+  .rolagem-quadro-claro::-webkit-scrollbar { height: 10px; width: 10px; }
+  .rolagem-quadro-claro::-webkit-scrollbar-track { background: rgb(13 30 61 / 0.05); border-radius: 9999px; margin: 0 12px; }
+  .rolagem-quadro-claro::-webkit-scrollbar-thumb { background: rgb(13 30 61 / 0.22); border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
+  .rolagem-quadro-claro::-webkit-scrollbar-thumb:hover { background: rgb(13 30 61 / 0.35); background-clip: content-box; }
+
+  /* Barra de rolagem vertical fina dentro de cada coluna. */
+  .rolagem-coluna {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(13 30 61 / 0.18) transparent;
+  }
+  .rolagem-coluna::-webkit-scrollbar { width: 6px; }
+  .rolagem-coluna::-webkit-scrollbar-track { background: transparent; }
+  .rolagem-coluna::-webkit-scrollbar-thumb { background: rgb(13 30 61 / 0.18); border-radius: 9999px; }
+  .rolagem-coluna::-webkit-scrollbar-thumb:hover { background: rgb(13 30 61 / 0.32); }
+
+  /* Esconde a barra de rolagem mantendo o deslize (abas de quadros no topo). */
+  .sem-barra-rolagem {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .sem-barra-rolagem::-webkit-scrollbar { display: none; }
+}

@@ -9,10 +9,10 @@ import { Icone } from '../../componentes/Icone.jsx';
 import { Quadro } from './Quadro.jsx';
 
 /* ------------------------------------------------------------------ *
- *  Tarefas: os quadros da conta (abas no topo; seletor no celular) e o
- *  quadro aberto. Entrar sem nenhum quadro cria "Minhas tarefas" (só na
- *  chegada: apagar o último quadro deixa a tela vazia, com o botão de
- *  criar). O último quadro aberto fica lembrado neste navegador.
+ *  Tarefas: seletor de quadros no topo (abas roláveis no desktop;
+ *  seletor no celular), botão "+ Novo quadro" e o quadro aberto em
+ *  destaque (estilo Trello). Entrar sem nenhum quadro cria
+ *  "Minhas tarefas". O último quadro aberto fica salvo no navegador.
  * ------------------------------------------------------------------ */
 
 const CHAVE = 'cf_quadro_aberto';
@@ -25,7 +25,6 @@ export function Tarefas() {
   const quadros = quadrosDaConta();
   const [escolhido, setEscolhido] = useState(lerAberto);
   const [nomeNovo, setNomeNovo] = useState(null);
-  const [renomeando, setRenomeando] = useState(null);
   const [criando, setCriando] = useState(false);
   const conferiu = useRef(false);
 
@@ -48,11 +47,10 @@ export function Tarefas() {
     try { abrir(await criarQuadro(nome.slice(0, 60))); } catch (falha) { avisar(falha); }
   }
 
-  function salvarNome(e) {
-    e?.preventDefault();
-    const nome = (renomeando ?? '').replace(/\s+/g, ' ').trim();
-    setRenomeando(null);
-    if (nome && aberto && nome !== aberto.nome) renomearQuadro(aberto.id, nome.slice(0, 60)).catch(avisar);
+  function renomear(novoNome) {
+    if (aberto && novoNome && novoNome !== aberto.nome) {
+      renomearQuadro(aberto.id, novoNome).catch(avisar);
+    }
   }
 
   async function apagar() {
@@ -60,71 +58,113 @@ export function Tarefas() {
     const total = colunasDe(aberto.id).reduce((n, c) => n + cartoesDe(c.id).length, 0);
     const ok = await confirmar({
       titulo: `Apagar o quadro "${aberto.nome}"?`,
-      mensagem: total ? `As colunas e os ${total === 1 ? '1 cartão' : `${total} cartões`} dele também serão apagados.` : 'As colunas dele também serão apagadas.',
+      mensagem: total
+        ? `As listas e os ${total === 1 ? '1 cartão' : `${total} cartões`} dele também serão apagados.`
+        : 'As listas dele também serão apagadas.',
     });
     if (ok) apagarQuadro(aberto.id).catch(avisar);
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <h1 className="text-titulo font-extrabold leading-tight tracking-tighter">Tarefas</h1>
-        {/* Abas dos quadros (desktop) */}
-        <nav className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 max-sm:hidden" aria-label="Quadros">
-          {quadros.map(q => (
-            <button key={q.id} type="button" onClick={() => abrir(q.id)} aria-current={q.id === aberto?.id ? 'page' : undefined}
-                    className={cx('h-9 rounded-full px-4 text-sm font-semibold cursor-pointer transition-colors',
-                      q.id === aberto?.id ? 'bg-marca-600 text-white' : 'bg-superficie text-texto-2 shadow-card hover:text-texto')}>
-              {q.nome}
-            </button>
-          ))}
+    <section className="flex min-h-0 flex-1 flex-col gap-3.5 sm:gap-4">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <h1 className="shrink-0 text-titulo font-extrabold leading-tight tracking-tighter">Tarefas</h1>
+
+        {/* Abas dos quadros (tablet/desktop, com rolagem horizontal suave se houver muitos) */}
+        <nav
+          className="sem-barra-rolagem flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 max-sm:hidden"
+          aria-label="Quadros"
+        >
+          {quadros.map(q => {
+            const ativo = q.id === aberto?.id;
+            return (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => abrir(q.id)}
+                aria-current={ativo ? 'page' : undefined}
+                className={cx(
+                  'h-9 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap cursor-pointer transition-[background-color,color,box-shadow] duration-150',
+                  ativo
+                    ? 'bg-marca-600 text-white shadow-[0_2px_8px_rgb(0_71_186/0.28)]'
+                    : 'border border-borda bg-superficie text-texto-2 hover:border-borda-forte hover:text-texto',
+                )}
+              >
+                {q.nome}
+              </button>
+            );
+          })}
         </nav>
+
         {/* Seletor (celular) */}
         {quadros.length > 0 && (
-          <select className="order-last h-10 w-full rounded-lg border border-borda-forte bg-superficie px-3 text-[16px] font-semibold sm:hidden"
-                  value={aberto?.id ?? ''} onChange={e => abrir(e.target.value)} aria-label="Quadro">
+          <select
+            className="order-last h-10 w-full rounded-xl border border-borda-forte bg-superficie px-3 text-[16px] font-semibold text-texto shadow-xs sm:hidden"
+            value={aberto?.id ?? ''}
+            onChange={e => abrir(e.target.value)}
+            aria-label="Quadro"
+          >
             {quadros.map(q => <option key={q.id} value={q.id}>{q.nome}</option>)}
           </select>
         )}
+
         {nomeNovo == null ? (
-          <button type="button" className={cx(btn('marca'), 'max-sm:ml-auto')} onClick={() => setNomeNovo('')}><Icone nome="mais" />Novo quadro</button>
+          <button
+            type="button"
+            className={cx(btn('marca'), 'shrink-0 rounded-xl shadow-[0_2px_8px_rgb(0_71_186/0.22)] max-sm:ml-auto')}
+            onClick={() => setNomeNovo('')}
+          >
+            <Icone nome="mais" />Novo quadro
+          </button>
         ) : (
-          <form onSubmit={criar} className="flex items-center gap-2 max-sm:ml-auto">
-            <input className="h-10 w-48 rounded-lg border border-marca-600 bg-superficie px-3 text-md focus:outline-none sem-hover:text-[16px]"
-                   placeholder="Nome do quadro" value={nomeNovo} maxLength={60} autoFocus
-                   onChange={e => setNomeNovo(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') setNomeNovo(null); }} />
-            <button type="submit" className={btn('marca')}>Criar</button>
+          <form onSubmit={criar} className="flex shrink-0 items-center gap-1.5 max-sm:ml-auto">
+            <input
+              className="h-10 w-44 rounded-xl border border-marca-600 bg-superficie px-3 text-md font-medium shadow-xs focus:outline-none focus:ring-3 focus:ring-marca-600/18 sm:w-52 sem-hover:text-[16px]"
+              placeholder="Nome do quadro"
+              value={nomeNovo}
+              maxLength={60}
+              autoFocus
+              onChange={e => setNomeNovo(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') setNomeNovo(null); }}
+            />
+            <button type="submit" className={cx(btn('marca'), 'rounded-xl')}>Criar</button>
+            <button
+              type="button"
+              className={iconeBtn('padrao', { tamanho: 'sm' })}
+              onClick={() => setNomeNovo(null)}
+              aria-label="Cancelar"
+            >
+              <Icone nome="fechar" />
+            </button>
           </form>
         )}
       </header>
 
-      {aberto && (
-        <div className="flex items-center gap-2 text-sm text-texto-2">
-          {renomeando == null ? (
-            <>
-              <strong className="text-md text-texto">{aberto.nome}</strong>
-              <button type="button" className={iconeBtn('padrao', { tamanho: 'sm' })} onClick={() => setRenomeando(aberto.nome)} title="Renomear quadro" aria-label="Renomear quadro"><Icone nome="editar" /></button>
-              <button type="button" className={iconeBtn('perigo', { tamanho: 'sm' })} onClick={apagar} title="Apagar quadro" aria-label="Apagar quadro"><Icone nome="lixeira" /></button>
-              <span className="ml-auto text-xs text-texto-3 max-sm:hidden">Arraste os cartões entre as colunas · no celular, segure para arrastar</span>
-            </>
-          ) : (
-            <form onSubmit={salvarNome} className="flex items-center gap-2">
-              <input className="h-9 w-56 rounded-lg border border-marca-600 bg-superficie px-3 text-md font-semibold focus:outline-none sem-hover:text-[16px]"
-                     value={renomeando} maxLength={60} autoFocus onChange={e => setRenomeando(e.target.value)} onBlur={salvarNome}
-                     onKeyDown={e => { if (e.key === 'Escape') setRenomeando(null); }} />
-            </form>
-          )}
+      {aberto ? (
+        <Quadro quadro={aberto} onRenomear={renomear} onApagar={apagar} />
+      ) : criando || !estado.carregado ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-3xl border border-borda bg-superficie p-12 text-center shadow-card">
+          <span className="inline-grid size-12 place-items-center rounded-2xl bg-marca-50 text-marca-600 animate-pulsar">
+            <Icone nome="tarefas" className="size-6" />
+          </span>
+          <p className="text-md font-semibold text-texto-2">Preparando seu quadro…</p>
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-3xl border border-dashed border-borda-forte bg-superficie p-12 text-center">
+          <span className="inline-grid size-14 place-items-center rounded-2xl bg-marca-50 text-marca-600">
+            <Icone nome="tarefas" className="size-7" />
+          </span>
+          <div>
+            <h2 className="text-lg font-bold text-texto">Nenhum quadro criado</h2>
+            <p className="mt-1 max-w-sm text-sm text-texto-2">
+              Crie um quadro para organizar suas tarefas em listas e arrastar cartões entre elas.
+            </p>
+          </div>
+          <button type="button" className={cx(btn('marca'), 'mt-1 rounded-xl')} onClick={() => setNomeNovo('')}>
+            <Icone nome="mais" />Criar primeiro quadro
+          </button>
         </div>
       )}
-
-      {aberto ? <Quadro quadroId={aberto.id} />
-        : criando || !estado.carregado ? <p className="py-16 text-center text-md text-texto-2">Criando seu primeiro quadro…</p>
-        : (
-          <div className="flex flex-col items-center gap-3 py-16 text-center">
-            <p className="text-md text-texto-2">Nenhum quadro por aqui.</p>
-            <button type="button" className={btn('marca')} onClick={() => setNomeNovo('')}><Icone nome="mais" />Criar quadro</button>
-          </div>
-        )}
     </section>
   );
 }

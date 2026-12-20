@@ -47,6 +47,9 @@ export const ICONES = {
   olho:          '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   alca:          '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
   tarefas:       '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/>',
+  reticencias:   '<circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  filtro:        '<path d="M4 5h16l-6.2 7.4V18l-3.6 1.8v-7.4z"/>',
+  paleta:        '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.4-.7-.4-1.1 0-.9.8-1.6 1.7-1.6h2.1a4.3 4.3 0 0 0 4.3-4.3C21 6.6 17 3 12 3z"/><circle cx="7.8" cy="11.2" r="1.1"/><circle cx="10.2" cy="7.5" r="1.1"/><circle cx="14.5" cy="7.5" r="1.1"/><circle cx="16.8" cy="11" r="1.1"/>',
   /* Assistente IA */
   telegram:      '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
   clipe:         '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
