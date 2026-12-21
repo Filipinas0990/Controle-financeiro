@@ -57,7 +57,7 @@ function ItemLog({ log }) {
       <div className="flex min-w-0 flex-col gap-0.5 text-sm">
         <span>{capitalizar(log.acao)} <strong>{log.descricao}</strong>{log.valor ? ` · ${fmt(log.valor)}` : ''}</span>
         {log.extra && <small className="text-texto-2">{log.extra}</small>}
-        <time className="text-2xs text-texto-3" dateTime={log.criado_em}>{data} às {hora}</time>
+        <time className="font-mono text-2xs text-texto-3" dateTime={log.criado_em}>{data} às {hora}</time>
       </div>
     </div>
   );

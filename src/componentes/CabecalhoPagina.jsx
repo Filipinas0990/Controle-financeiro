@@ -1,5 +1,5 @@
 import { abrirModal } from '../lib/modais.js';
-import { btn, cx, eyebrow } from '../estilos/classes.js';
+import { btn, cx, eyebrow, tituloPagina } from '../estilos/classes.js';
 import { Icone } from './Icone.jsx';
 
 export function CabecalhoPagina({ eyebrow: rotulo, titulo, sub, acao = true }) {
@@ -7,7 +7,7 @@ export function CabecalhoPagina({ eyebrow: rotulo, titulo, sub, acao = true }) {
     <header className="flex flex-wrap items-end justify-between gap-6">
       <div>
         <p className={eyebrow()}>{rotulo}</p>
-        <h1 className="mt-2.5 mb-2 text-titulo font-extrabold leading-[1.15] tracking-tighter">{titulo}</h1>
+        <h1 className={cx('mt-2.5 mb-2', tituloPagina)}>{titulo}</h1>
         <p className="text-base text-texto-2">{sub}</p>
       </div>
       {/* Abaixo de lg o botão "+" da barra inferior faz o mesmo e não some ao rolar. */}

@@ -495,7 +495,7 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
                     style={{ width: `${pctFeito}%` }}
                   />
                 </span>
-                <span className="tabular-nums">{feitos}/{totalCartoes}</span>
+                <span className="font-mono">{feitos}/{totalCartoes}</span>
               </div>
             )}
           </div>
@@ -551,7 +551,7 @@ export function Quadro({ quadro, onRenomear, onApagar }) {
                 <Icone nome="filtro" />
                 <span>Filtros</span>
                 {(qtdFiltros > 0 || termoBusca) && (
-                  <span className="rounded-full bg-marca-600 px-1.5 py-0.25 text-3xs font-bold tabular-nums text-white">
+                  <span className="rounded-full bg-marca-600 px-1.5 py-0.25 font-mono text-3xs font-semibold text-white">
                     {qtdFiltros + (termoBusca ? 1 : 0)}
                   </span>
                 )}

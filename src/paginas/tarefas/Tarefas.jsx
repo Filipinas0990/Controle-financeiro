@@ -4,7 +4,7 @@ import { quadrosDaConta, garantirQuadroInicial, criarQuadro, renomearQuadro, apa
 import { confirmar } from '../../lib/modais.js';
 import { traduzirErro } from '../../lib/erros.js';
 import { toast } from '../../lib/toasts.js';
-import { btn, cx, iconeBtn } from '../../estilos/classes.js';
+import { btn, cx, iconeBtn, tituloPagina } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { Quadro } from './Quadro.jsx';
 
@@ -68,7 +68,7 @@ export function Tarefas() {
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3.5 sm:gap-4">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-        <h1 className="shrink-0 text-titulo font-extrabold leading-tight tracking-tighter">Tarefas</h1>
+        <h1 className={cx('shrink-0', tituloPagina)}>Tarefas</h1>
 
         {/* Abas dos quadros (tablet/desktop, com rolagem horizontal suave se houver muitos) */}
         <nav

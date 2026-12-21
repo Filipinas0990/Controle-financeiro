@@ -1,5 +1,5 @@
 import { useEstado } from '../../hooks/useEstado.js';
-import { cx } from '../../estilos/classes.js';
+import { cx, tituloPagina } from '../../estilos/classes.js';
 import { rel, mudarRel, periodoAtual } from './periodo.js';
 import { lancamentosDoPeriodo } from './dados.js';
 import { SeletorPeriodo } from './SeletorPeriodo.jsx';
@@ -23,7 +23,7 @@ export function Relatorios() {
   return (
     <section className="flex flex-col rounded-3xl border border-borda/80 bg-superficie shadow-card [print-color-adjust:exact] print:border-0 print:shadow-none">
       <header className="grid grid-cols-1 items-center gap-3 border-b border-borda px-4 py-4 sm:grid-cols-[1fr_auto_1fr] sm:px-7 sm:py-5">
-        <h1 className="text-xl font-bold max-sm:text-center">Relatórios</h1>
+        <h1 className={cx(tituloPagina, 'max-sm:text-center')}>Relatórios</h1>
         <SeletorPeriodo />
       </header>
 

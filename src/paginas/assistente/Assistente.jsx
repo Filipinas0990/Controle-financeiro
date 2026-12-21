@@ -5,7 +5,7 @@ import { chat, carregarConversa, enviarMensagem, novaConversa, temPropostaAberta
 import { abrirModal, confirmar } from '../../lib/modais.js';
 import { traduzirErro } from '../../lib/erros.js';
 import { toast } from '../../lib/toasts.js';
-import { btn, cx } from '../../estilos/classes.js';
+import { btn, cx, tituloPagina } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { Mensagem, Pensando } from './Mensagem.jsx';
 import { CaixaEnvio } from './CaixaEnvio.jsx';
@@ -153,7 +153,7 @@ export function Assistente() {
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-borda/70 px-4 py-4 sm:px-6 sm:py-5 lg:px-7">
         <Mascote tamanho={52} estado={ocupado ? 'pensando' : 'parado'} className="-my-1" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-extrabold leading-tight tracking-tighter max-sm:text-xl">Assistente IA</h1>
+          <h1 className={tituloPagina}>Assistente IA</h1>
           <p className="text-sm text-texto-2">Mande uma frase, foto ou PDF. Eu preparo os lançamentos e você confere antes de gravar.</p>
           {uso && <p className="mt-0.5 text-2xs text-texto-3">Uso da IA: {textoUso(uso.gastoUsd, uso.limiteUsd)}</p>}
         </div>

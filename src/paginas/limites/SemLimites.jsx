@@ -1,5 +1,5 @@
 import { abrirModal } from '../../lib/modais.js';
-import { btn, card, cx } from '../../estilos/classes.js';
+import { btn, card, cx, tituloPagina } from '../../estilos/classes.js';
 import { NavegacaoMes } from '../../componentes/BarraContexto.jsx';
 
 /* ------------------------------------------------------------------ *
@@ -12,7 +12,7 @@ export function SemLimites() {
     <section className={card('lista')}>
       {/* Desktop: título à esquerda e o mês no centro. Celular: um embaixo do outro. */}
       <header className="flex flex-col gap-1 border-b border-borda px-5 pt-4 pb-2 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-4 sm:px-7 sm:py-5">
-        <h1 className="text-xl font-bold tracking-snug">Limite de gastos</h1>
+        <h1 className={tituloPagina}>Limite de gastos</h1>
         <NavegacaoMes />
       </header>
 

@@ -79,20 +79,24 @@
   --color-g-trilho: #f0f3f8;
 
   /* Tipografia ------------------------------------------------------- */
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Inter no corpo, Fraunces nos títulos de página, JetBrains Mono em horários e contadores. */
+  --font-sans:   'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-titulo: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-mono:   'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-*: initial;
   --text-3xs:  0.66rem;
   --text-2xs:  0.72rem;
   --text-xs:   0.78rem;
   --text-sm:   0.84rem;
-  --text-md:   0.9rem;
-  --text-base: 0.95rem;
+  --text-md:   0.9333rem;   /* 14px: botões e textos de lista */
+  --text-base: 1.0667rem;   /* 16px: corpo */
   --text-lg:   1rem;
   --text-xl:   1.1rem;
   --text-2xl:  1.65rem;
   --text-kpi:    clamp(1.45rem, 2.1vw, 1.9rem);
   --text-titulo: clamp(1.7rem, 2.6vw, 2.15rem);
+  --text-pagina: clamp(28px, 2.8vw, 38px);   /* título de página (Fraunces) */
   --text-hero:   clamp(2rem, 3.4vw, 3rem);
   --text-eixo:   11px;              /* textos dentro dos SVGs */
   --text-eixo-lg: 12px;
@@ -185,6 +189,7 @@
     padding-right: env(safe-area-inset-right);
     background-color: var(--color-fundo);
     color: var(--color-texto);
+    font-size: 16px;
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
   }

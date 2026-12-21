@@ -3,7 +3,7 @@ import { useEstado } from '../../hooks/useEstado.js';
 import { useRota } from '../../hooks/useRota.js';
 import { carregarConta } from '../../lib/conta.js';
 import { traduzirErro } from '../../lib/erros.js';
-import { cx, erro as classeErro } from '../../estilos/classes.js';
+import { cx, erro as classeErro, tituloPagina } from '../../estilos/classes.js';
 import { AvisoDemo } from './pecas.jsx';
 import { AbaConta } from './AbaConta.jsx';
 import { AbaSenha } from './AbaSenha.jsx';
@@ -59,7 +59,7 @@ export function Ajustes() {
   return (
     <section className="flex flex-col rounded-3xl border border-borda/80 bg-superficie shadow-card">
       <header className="border-b border-borda px-4 py-4 sm:px-7 sm:py-5">
-        <h1 className="text-xl font-bold">Ajustes</h1>
+        <h1 className={tituloPagina}>Ajustes</h1>
         <p className="mt-0.5 text-sm text-texto-2">Sua conta, senha, metas financeiras, categorias e a chave da IA.</p>
       </header>
 

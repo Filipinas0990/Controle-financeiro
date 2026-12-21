@@ -56,6 +56,9 @@ const ICONE_BTN_TAMANHO = {
 export const iconeBtn = (variante = 'padrao', { tamanho = 'md' } = {}) =>
   cx(ICONE_BTN, ICONE_BTN_VARIANTE[variante], ICONE_BTN_TAMANHO[tamanho]);
 
+/** Título de página (h1): Fraunces 38px, peso 400. */
+export const tituloPagina = 'font-titulo text-pagina font-normal leading-[1.1] tracking-[-0.015em]';
+
 /** Link de texto com seta: "Ver todas →" */
 export const linkSeta = 'inline-flex items-center gap-1.5 text-sm font-bold text-marca-700 no-underline whitespace-nowrap cursor-pointer '
   + '[&_svg]:size-3.75 [&_svg]:transition-transform [&_svg]:duration-150 hover:[&_svg]:translate-x-0.5';

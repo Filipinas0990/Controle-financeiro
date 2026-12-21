@@ -3,7 +3,7 @@ import { itensDaAgenda, filtrarItens, diasDaGrade } from '../../lib/agenda.js';
 import { mudarMes, irParaMesAtual } from '../../lib/acoes.js';
 import { abrirModal } from '../../lib/modais.js';
 import { inicioDoMesIso, rotuloMes } from '../../lib/datas.js';
-import { btn, cx, iconeBtn } from '../../estilos/classes.js';
+import { btn, cx, iconeBtn, tituloPagina } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { BarraRapida } from './BarraRapida.jsx';
 import { FiltrosAgenda } from './FiltrosAgenda.jsx';
@@ -28,7 +28,7 @@ export function Agenda() {
   return (
     <section className="flex flex-col gap-5 rounded-3xl border border-borda/80 bg-superficie p-4 shadow-card [print-color-adjust:exact] sm:gap-6 sm:p-6 lg:p-7 print:border-0 print:p-0 print:shadow-none">
       <header className="flex flex-wrap items-center gap-x-8 gap-y-3">
-        <h1 className="text-titulo font-extrabold leading-tight tracking-tighter">Agenda</h1>
+        <h1 className={tituloPagina}>Agenda</h1>
         <div className="flex items-center gap-1.5">
           <button className={cx(iconeBtn('padrao', { tamanho: 'sm' }), 'print:hidden')} onClick={() => mudarMes(-1)} aria-label="Mês anterior">
             <Icone nome="chev-esq" />

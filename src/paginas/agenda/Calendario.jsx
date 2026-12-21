@@ -37,7 +37,7 @@ function Chip({ item }) {
       )}
     >
       <span className={cx('size-1.5 shrink-0 rounded-full', g.ponto)} aria-hidden="true" />
-      {item.hora && <b className="shrink-0 font-bold tabular-nums">{item.hora}</b>}
+      {item.hora && <b className="shrink-0 font-mono font-semibold">{item.hora}</b>}
       <span className={cx('truncate', item.concluido && 'line-through')}>{item.titulo}</span>
     </button>
   );

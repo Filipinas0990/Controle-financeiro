@@ -33,7 +33,7 @@ export function ColunaVisual({ coluna, cartoes, ultima, indice = 0, totalColunas
       <header className="flex items-center gap-2 px-3.5 pt-2.5 pb-2">
         <span className={cx('size-2.25 shrink-0 rounded-full', acento.ponto)} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate text-md font-extrabold text-texto">{coluna.nome}</span>
-        <span className="rounded-full bg-marca-900/8 px-2 py-0.5 text-2xs font-bold tabular-nums text-texto-2">
+        <span className="rounded-full bg-marca-900/8 px-2 py-0.5 font-mono text-2xs font-semibold text-texto-2">
           {cartoes.length}
         </span>
       </header>
@@ -209,7 +209,7 @@ export function Coluna({
 
         <span
           className={cx(
-            'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums',
+            'shrink-0 rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold',
             ultima && totalColunas >= 2 && totalColuna > 0 ? 'bg-verde-100 text-verde-700' : 'bg-marca-900/8 text-texto-2',
           )}
           title={filtrado ? `${cartoes.length} de ${totalColuna} visíveis` : `${totalColuna} ${totalColuna === 1 ? 'cartão' : 'cartões'}`}

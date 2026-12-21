@@ -39,7 +39,7 @@ export function Login() {
         <div className={logo(true)}><Logo claro /></div>
         <div className="animate-surgir">
           <p className={eyebrow('claro')}>Finanças pessoais e da empresa</p>
-          <h1 className="mt-3.5 mb-7 max-w-[14ch] text-hero font-extrabold leading-[1.08] tracking-tighter">Seu dinheiro, em perspectiva.</h1>
+          <h1 className="mt-3.5 mb-7 max-w-[14ch] font-titulo text-hero font-normal leading-[1.08] tracking-[-0.02em]">Seu dinheiro, em perspectiva.</h1>
           <ul className="flex flex-col gap-3.5">
             {VANTAGENS.map(v => (
               <li key={v} className="flex items-center gap-3 text-white/86">
