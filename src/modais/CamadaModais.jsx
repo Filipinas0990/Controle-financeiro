@@ -19,6 +19,11 @@ import { ModalApagarCategoria } from './ModalApagarCategoria.jsx';
 import { ModalTelegram } from './ModalTelegram.jsx';
 import { ModalCartaoTarefa } from './ModalCartaoTarefa.jsx';
 import { ModalMetaFinanceira } from './ModalMetaFinanceira.jsx';
+import { ModalFicha } from './ModalFicha.jsx';
+import { ModalEscolherExercicio } from './ModalEscolherExercicio.jsx';
+import { ModalAtividade } from './ModalAtividade.jsx';
+import { ModalExercicio } from './ModalExercicio.jsx';
+import { ModalMetasTreino } from './ModalMetasTreino.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Desenha as janelas abertas com abrirModal(tipo, props).
@@ -44,6 +49,11 @@ const TIPOS = {
   telegram:           ModalTelegram,
   'cartao-tarefa':    ModalCartaoTarefa,
   'meta-financeira':  ModalMetaFinanceira,
+  ficha:                ModalFicha,
+  'escolher-exercicio': ModalEscolherExercicio,
+  atividade:            ModalAtividade,
+  exercicio:            ModalExercicio,
+  'metas-treino':       ModalMetasTreino,
 };
 
 export function CamadaModais() {
