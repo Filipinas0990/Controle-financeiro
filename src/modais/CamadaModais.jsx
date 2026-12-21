@@ -24,6 +24,12 @@ import { ModalEscolherExercicio } from './ModalEscolherExercicio.jsx';
 import { ModalAtividade } from './ModalAtividade.jsx';
 import { ModalExercicio } from './ModalExercicio.jsx';
 import { ModalMetasTreino } from './ModalMetasTreino.jsx';
+import { ModalMateria } from './ModalMateria.jsx';
+import { ModalSessaoEstudo } from './ModalSessaoEstudo.jsx';
+import { ModalBaralho } from './ModalBaralho.jsx';
+import { ModalCartao } from './ModalCartao.jsx';
+import { ModalImportarCartoes } from './ModalImportarCartoes.jsx';
+import { ModalMetasEstudo } from './ModalMetasEstudo.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Desenha as janelas abertas com abrirModal(tipo, props).
@@ -54,6 +60,12 @@ const TIPOS = {
   atividade:            ModalAtividade,
   exercicio:            ModalExercicio,
   'metas-treino':       ModalMetasTreino,
+  materia:              ModalMateria,
+  'sessao-estudo':      ModalSessaoEstudo,
+  baralho:              ModalBaralho,
+  cartao:               ModalCartao,
+  'importar-cartoes':   ModalImportarCartoes,
+  'metas-estudo':       ModalMetasEstudo,
 };
 
 export function CamadaModais() {

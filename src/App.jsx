@@ -21,6 +21,8 @@ import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
 import { Assistente } from './paginas/assistente/Assistente.jsx';
 import { Tarefas } from './paginas/tarefas/Tarefas.jsx';
 import { Treinos } from './paginas/treinos/Treinos.jsx';
+import { Estudos } from './paginas/estudos/Estudos.jsx';
+import { VigiaFoco } from './componentes/VigiaFoco.jsx';
 import { Ajustes } from './paginas/ajustes/Ajustes.jsx';
 
 /* ------------------------------------------------------------------ *
@@ -38,6 +40,7 @@ const PAGINAS = {
   agenda:        { rotulo: 'Agenda',      Pagina: Agenda },
   tarefas:       { rotulo: 'Tarefas',     Pagina: Tarefas },
   treinos:       { rotulo: 'Treinos',     Pagina: Treinos },
+  estudos:       { rotulo: 'Estudos',     Pagina: Estudos },
   limites:       { rotulo: 'Limite de gastos', Pagina: Limites },
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
@@ -79,7 +82,10 @@ function Painel() {
   else if (!carregado) conteudo = <Esqueleto />;
   else                 conteudo = <Pagina />;
 
-  return <Moldura pagina={id} rotulo={rotulo}>{conteudo}</Moldura>;
+  return <>
+    <Moldura pagina={id} rotulo={rotulo}>{conteudo}</Moldura>
+    <VigiaFoco />
+  </>;
 }
 
 /** Enquanto a sessão é verificada. */

@@ -7,6 +7,7 @@ import {
 import { GRUPOS } from '../../lib/exercicios.js';
 import { abrirModal, confirmar } from '../../lib/modais.js';
 import { toast } from '../../lib/toasts.js';
+import { avisarFimDoTempo } from '../../lib/aviso.js';
 import { btn, card, cx, iconeBtn } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { fmtRelogio, lerNumero, useAgora } from './pecas.jsx';
@@ -19,23 +20,6 @@ import { fmtRelogio, lerNumero, useAgora } from './pecas.jsx';
  *  a cada toque; "Terminar" grava na conta só as séries marcadas.
  * ------------------------------------------------------------------ */
 
-/** Bipe curto e vibração no fim do descanso (sem arquivo de som). */
-function avisarFimDoDescanso() {
-  try { navigator.vibrate?.([180, 80, 180]); } catch { /* sem vibração */ }
-  try {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const vol = ctx.createGain();
-    osc.frequency.value = 880;
-    vol.gain.setValueAtTime(0.15, ctx.currentTime);
-    vol.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-    osc.connect(vol).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.45);
-    osc.onended = () => ctx.close();
-  } catch { /* navegador sem áudio */ }
-}
-
 export function AoVivo() {
   const treino = useLoja(aoVivo);
   const agora = useAgora(true, 500);
@@ -44,7 +28,7 @@ export function AoVivo() {
   // Fim do descanso: avisa uma vez e some.
   const restante = treino?.descanso ? Math.ceil((treino.descanso.ate - agora) / 1000) : null;
   useEffect(() => {
-    if (restante != null && restante <= 0) { avisarFimDoDescanso(); pularDescanso(); }
+    if (restante != null && restante <= 0) { avisarFimDoTempo(); pularDescanso(); }
   }, [restante]);
 
   // O título da aba mostra o descanso (dá para ver de outro app no celular).

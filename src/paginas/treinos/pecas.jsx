@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
 import { aoVivo, iniciarTreino } from '../../lib/treinos.js';
 import { confirmar } from '../../lib/modais.js';
 import { cx } from '../../estilos/classes.js';
+
+export { useAgora } from '../../hooks/useAgora.js';
 
 /* Peças comuns das telas de Treinos. */
 
@@ -20,17 +21,6 @@ export const fmtRelogio = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 export function lerNumero(texto) {
   const n = Number(String(texto).trim().replace(',', '.'));
   return String(texto).trim() && Number.isFinite(n) ? n : null;
-}
-
-/** Relógio que anda sozinho (para o tempo de treino e o descanso). */
-export function useAgora(ligado = true, passo = 1000) {
-  const [agora, setAgora] = useState(Date.now);
-  useEffect(() => {
-    if (!ligado) return undefined;
-    const t = setInterval(() => setAgora(Date.now()), passo);
-    return () => clearInterval(t);
-  }, [ligado, passo]);
-  return agora;
 }
 
 /** Começa um treino e abre a tela ao vivo; se já houver um em andamento, pergunta antes. */
