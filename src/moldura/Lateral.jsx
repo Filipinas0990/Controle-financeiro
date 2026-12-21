@@ -34,7 +34,7 @@ export const itemMenu = (ativo = false, recolhida = false) => cx(
 
 /**
  * Menu lateral: cartão flutuante no desktop, gaveta no celular.
- * A conta (nome, configurações, ajuda, sair) fica aqui, no cartão do rodapé.
+ * A conta (nome, ajustes, ajuda, sair) fica aqui, no cartão do rodapé.
  */
 export function Lateral({
   pagina,
@@ -49,7 +49,8 @@ export function Lateral({
   const estado = useEstado();
   const espaco = ESPACOS[estado.contexto] ?? ESPACOS.pessoal;
   const nome = estado.demo ? 'Visitante' : nomeDoUsuario(estado.usuario);
-  const subtitulo = estado.demo ? 'Modo demonstração' : (estado.usuario?.email || espaco.conta);
+  const arroba = estado.usuario?.username ? `@${estado.usuario.username}` : '';
+  const subtitulo = estado.demo ? 'Modo demonstração' : (arroba || estado.usuario?.email || espaco.conta);
 
   return (
     <aside
@@ -137,26 +138,6 @@ export function Lateral({
           })}
         </nav>
 
-        <div className={cx('my-3 border-t border-borda/60', recolhida ? 'mx-2 lg:mx-1.5' : 'mx-2')} />
-
-        <button
-          type="button"
-          className={itemMenu(false, recolhida)}
-          title={recolhida ? 'Configurações' : undefined}
-          onClick={() => { aoFecharPopover(); aoFecharMenu?.(); abrirModal('configuracoes'); }}
-        >
-          <span className="inline-flex"><Icone nome="ajustes" /></span>
-          <span className={cx('truncate', recolhida && 'lg:hidden')}>Configurações</span>
-        </button>
-        <button
-          type="button"
-          className={itemMenu(false, recolhida)}
-          title={recolhida ? 'Ajuda e orientações' : undefined}
-          onClick={() => { aoFecharPopover(); aoFecharMenu?.(); abrirModal('ajuda'); }}
-        >
-          <span className="inline-flex"><Icone nome="ajuda" /></span>
-          <span className={cx('truncate', recolhida && 'lg:hidden')}>Ajuda e orientações</span>
-        </button>
       </div>
 
       {/* Rodapé fixo da sidebar: pílula do perfil + selo do espaço + botão principal */}
@@ -177,13 +158,13 @@ export function Lateral({
                 <strong className="truncate text-sm">{nome}</strong>
                 <span className="truncate text-xs text-texto-2">{subtitulo}</span>
               </div>
-              <button
-                type="button"
-                className={cx(itemPopover, '[&_svg]:text-texto-2')}
-                onClick={() => { aoFecharPopover(); aoFecharMenu?.(); abrirModal('configuracoes'); }}
+              <a
+                href="#/ajustes"
+                className={cx(itemPopover, 'text-texto no-underline [&_svg]:text-texto-2')}
+                onClick={() => { aoFecharPopover(); aoFecharMenu?.(); }}
               >
-                <Icone nome="ajustes" />Configurações
-              </button>
+                <Icone nome="ajustes" />Ajustes
+              </a>
               <button
                 type="button"
                 className={cx(itemPopover, '[&_svg]:text-texto-2')}

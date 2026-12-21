@@ -14,7 +14,7 @@ const URL_STT = 'https://api.x.ai/v1/stt';
 /** { texto, duracao (s), custoUsd } */
 export async function transcrever(config, buffer, nome = 'audio.ogg') {
   // xaiChave vem de iaDaConta (chave-ia.js): a da conta que mandou o áudio.
-  if (!config.xaiChave) throw erroHttp(409, 'Para ouvir áudios, cadastre a sua chave da xAI em Configurações (no app).', 'ia_sem_chave');
+  if (!config.xaiChave) throw erroHttp(409, 'Para ouvir áudios, cadastre a sua chave da xAI em Ajustes (no app).', 'ia_sem_chave');
   const form = new FormData();
   form.append('model', 'grok-voice-transcribe-2.0');
   form.append('language', 'pt');

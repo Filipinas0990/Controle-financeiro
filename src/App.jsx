@@ -20,12 +20,14 @@ import { Projecoes } from './paginas/projecoes/Projecoes.jsx';
 import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
 import { Assistente } from './paginas/assistente/Assistente.jsx';
 import { Tarefas } from './paginas/tarefas/Tarefas.jsx';
+import { Ajustes } from './paginas/ajustes/Ajustes.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Páginas
  *
  *  Para criar uma nova: uma pasta em src/paginas/, uma entrada aqui e
- *  um item no menu lateral (src/moldura/Lateral.jsx). A URL é #/id.
+ *  um item no menu lateral (src/moldura/Lateral.jsx). A URL é #/id (o que
+ *  vier depois de outra barra fica para a página, como #/ajustes/senha).
  * ------------------------------------------------------------------ */
 
 const PAGINAS = {
@@ -37,6 +39,7 @@ const PAGINAS = {
   limites:       { rotulo: 'Limite de gastos', Pagina: Limites },
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
+  ajustes:       { rotulo: 'Ajustes',     Pagina: Ajustes },   // pelo menu da conta
 };
 
 export function App() {
@@ -59,7 +62,8 @@ export function App() {
 function Painel() {
   const { erro, carregado } = useEstado();
   const rota = useRota();
-  const id = PAGINAS[rota] ? rota : 'visao-geral';
+  const base = rota.split('/')[0];
+  const id = PAGINAS[base] ? base : 'visao-geral';
   const { rotulo, Pagina } = PAGINAS[id];
 
   // Lembretes dos compromissos enquanto o app está aberto.

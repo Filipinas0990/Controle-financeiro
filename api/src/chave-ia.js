@@ -6,14 +6,14 @@ import { conferirLimite } from './uso-ia.js';
  *  Chave da xAI de cada conta
  *
  *  Não existe chave compartilhada: cada pessoa cadastra a sua em
- *  Configurações (rotas/conta.js) e paga o próprio uso. Toda chamada de
+ *  Ajustes (rotas/conta.js) e paga o próprio uso. Toda chamada de
  *  IA (extrato, assistente, Telegram, voz) passa por iaDaConta, que
  *  devolve a config com a chave daquela conta.
  * ------------------------------------------------------------------ */
 
 const URL_MODELOS = 'https://api.x.ai/v1/language-models';
 
-export const MENSAGEM_SEM_CHAVE = 'Para usar a IA, cadastre a sua chave da xAI em Configurações (no menu da sua conta, no app).';
+export const MENSAGEM_SEM_CHAVE = 'Para usar a IA, cadastre a sua chave da xAI em Ajustes (no menu da sua conta, no app).';
 
 /**
  * A config com `xaiChave` desta conta, já conferido o limite do mês.
@@ -29,7 +29,7 @@ export async function iaDaConta(pool, config, userId) {
   try {
     chave = decifrar(config.chaveCifra, linha.xai_chave, userId);
   } catch {
-    throw erroHttp(409, 'Não consegui abrir a sua chave da xAI. Cadastre ela de novo em Configurações.', 'ia_chave_ilegivel');
+    throw erroHttp(409, 'Não consegui abrir a sua chave da xAI. Cadastre ela de novo em Ajustes.', 'ia_chave_ilegivel');
   }
   await conferirLimite(pool, config, userId);
   return { ...config, xaiChave: chave };

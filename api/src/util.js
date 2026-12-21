@@ -46,6 +46,9 @@ export function montarUpdate(tabela, colunas, campos, { id, userId }) {
   };
 }
 
+/** Senha mínima: vale para o criar-usuario e para a troca em Ajustes. */
+export const SENHA_MINIMA = 8;
+
 /** Tira user_id da resposta: o cliente não precisa dele. */
 export const semDono = ({ user_id, ...resto }) => resto;
 

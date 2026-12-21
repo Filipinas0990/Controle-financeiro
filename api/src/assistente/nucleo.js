@@ -37,7 +37,7 @@ const DATA_ARG = { type: 'string', description: 'AAAA-MM-DD' };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TEXTOS_IA = {
-  desligada: 'Para usar o assistente, cadastre a sua chave da xAI em Configurações (no menu da sua conta).',
+  desligada: 'Para usar o assistente, cadastre a sua chave da xAI em Ajustes (no menu da sua conta).',
   demorou:   'A IA demorou demais para responder. Tente de novo ou mande um arquivo menor.',
   recusou:   'A IA não conseguiu ler esta mensagem. Se mandou arquivo, tente uma foto mais nítida ou outro PDF.',
   falhou:    'A IA falhou ao responder. Tente de novo em instantes.',

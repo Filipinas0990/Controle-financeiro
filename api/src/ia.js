@@ -91,7 +91,7 @@ export function limparLancamentos(itens, categorias, hoje, { comStatus = false }
 
 /* Mensagens padrão (as da leitura de extrato); o assistente troca algumas. */
 const TEXTOS = {
-  desligada: 'Para ler PDF, foto ou CSV, cadastre a sua chave da xAI em Configurações (no menu da sua conta).',
+  desligada: 'Para ler PDF, foto ou CSV, cadastre a sua chave da xAI em Ajustes (no menu da sua conta).',
   demorou:   'A IA demorou demais para ler o extrato. Tente um arquivo menor.',
   recusou:   'A IA não conseguiu ler este arquivo. Tente outro formato (OFX, PDF ou uma foto mais nítida).',
   falhou:    'A IA falhou ao ler o extrato. Tente de novo em instantes.',

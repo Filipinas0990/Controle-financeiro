@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { lerConfigBanco } from '../config.js';
 import { criarPool } from '../banco.js';
 import { migrar } from '../migrar.js';
+import { SENHA_MINIMA } from '../util.js';
 
 /* ------------------------------------------------------------------ *
  *  npm run criar-usuario: cria uma conta (o app não tem cadastro)
@@ -23,7 +24,6 @@ import { migrar } from '../migrar.js';
  *  ela é lida da primeira linha da entrada padrão.
  * ------------------------------------------------------------------ */
 
-const SENHA_MINIMA = 8;
 
 // O que o --tipo (ou a resposta no terminal) aceita → tipo gravado no banco.
 const TIPOS = {

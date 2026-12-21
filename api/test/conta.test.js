@@ -6,7 +6,7 @@ import { COOKIE_SESSAO } from '../src/rotas/auth.js';
 import { cifrar, decifrar } from '../src/cifra.js';
 import { iaDaConta } from '../src/chave-ia.js';
 
-/* Configurações da conta e chave de IA por conta. Rode com: cd api && node --test "test/*.test.js" */
+/* Ajustes da conta e chave de IA por conta. Rode com: cd api && node --test "test/*.test.js" */
 
 const CIFRA = 'cd'.repeat(32);
 const CHAVE = `xai-${'A1b2'.repeat(20)}`;
@@ -26,7 +26,7 @@ const poolCom = xaiChave => ({ query: async sql => (sql.includes('xai_chave') ? 
 
 test('iaDaConta: sem chave cadastrada, diz onde cadastrar', async () => {
   await assert.rejects(iaDaConta(poolCom(null), { chaveCifra: CIFRA }, 'u'),
-    e => e.statusCode === 409 && e.codigo === 'ia_sem_chave' && /Configurações/.test(e.message));
+    e => e.statusCode === 409 && e.codigo === 'ia_sem_chave' && /Ajustes/.test(e.message));
 });
 
 test('iaDaConta: devolve a config com a chave daquela conta', async () => {
@@ -44,18 +44,43 @@ test('iaDaConta: chave cifrada para outra conta não serve', async () => {
 async function montar() {
   const conta = {
     id: 'u', email: 'filipe@exemplo.com', nome: 'Filipe', tipo: 'pessoal',
-    senha_hash: await bcrypt.hash('senha-certa', 4), xai_chave: null, xai_chave_final: null,
+    senha_hash: await bcrypt.hash('senha-certa', 4), xai_chave: null, xai_chave_final: null, username: null,
   };
+  const metas = [];   // tabela metas falsa (de todas as contas)
+  let proximo = 0;
   const query = async (sql, p = []) => {
     const s = sql.replace(/\s+/g, ' ').trim();
     if (s.includes('from uso_ia')) return { rows: [{ total: 0.25 }] };
     if (s.startsWith('select email, senha_hash from usuarios')) return { rows: [conta] };
-    if (s.startsWith('select id, email, nome, tipo, xai_chave is not null as ia')) return { rows: [{ ...conta, ia: conta.xai_chave != null }] };
+    if (s.startsWith('select id, email, nome, username, tipo, xai_chave is not null as ia')) return { rows: [{ ...conta, ia: conta.xai_chave != null }] };
+    if (s.startsWith('select count(*)::int as total from metas')) return { rows: [{ total: metas.filter(m => m.user_id === p[0]).length }] };
+    if (s.startsWith('select * from metas')) return { rows: metas.filter(m => m.user_id === p[0] && m.contexto === p[1]) };
+    if (s.startsWith('insert into metas')) {
+      const colunas = s.slice(s.indexOf('(') + 1, s.indexOf(')')).split(', ');
+      const partes = s.slice(s.indexOf('values (') + 8, s.lastIndexOf(')')).split(', ');
+      const meta = { id: `00000000-0000-4000-8000-${String(++proximo).padStart(12, '0')}`, valor_guardado: 0, prazo: null };
+      colunas.forEach((c, i) => { if (partes[i] !== 'default') meta[c] = p[Number(partes[i].slice(1)) - 1]; });
+      metas.push(meta);
+      return { rows: [meta] };
+    }
+    if (s.startsWith('update metas set')) {
+      const colunas = s.slice('update metas set '.length, s.indexOf(' where')).split(', ').map(c => c.split(' = ')[0]);
+      const meta = metas.find(m => m.id === p.at(-2) && m.user_id === p.at(-1));
+      if (meta) colunas.forEach((c, i) => { meta[c] = p[i]; });
+      return { rows: meta ? [meta] : [] };
+    }
+    if (s.startsWith('delete from metas')) {
+      const i = metas.findIndex(m => m.id === p[0] && m.user_id === p[1]);
+      if (i >= 0) metas.splice(i, 1);
+      return { rows: [], rowCount: i >= 0 ? 1 : 0 };
+    }
+    if (s.startsWith('update usuarios set senha_hash')) { conta.senha_hash = p[0]; return { rows: [] }; }
     if (s.startsWith('update usuarios set xai_chave = null')) { conta.xai_chave = null; conta.xai_chave_final = null; return { rows: [] }; }
     if (s.startsWith('update usuarios set xai_chave = $1')) { [conta.xai_chave, conta.xai_chave_final] = p; return { rows: [] }; }
     if (s.startsWith('update usuarios set')) {
       const colunas = s.slice('update usuarios set '.length, s.indexOf(' where')).split(', ').map(c => c.split(' = ')[0]);
-      if (colunas.includes('email') && p[colunas.indexOf('email')] === 'usado@exemplo.com') throw Object.assign(new Error('duplicado'), { code: '23505' });
+      if (colunas.includes('email') && p[colunas.indexOf('email')] === 'usado@exemplo.com') throw Object.assign(new Error('duplicado'), { code: '23505', constraint: 'usuarios_email_key' });
+      if (colunas.includes('username') && p[colunas.indexOf('username')] === 'usado') throw Object.assign(new Error('duplicado'), { code: '23505', constraint: 'usuarios_username_unico' });
       colunas.forEach((c, i) => { conta[c] = p[i]; });
       return { rows: [] };
     }
@@ -66,7 +91,7 @@ async function montar() {
   await app.ready();
   const cookies = { [COOKIE_SESSAO]: app.jwt.sign({ sub: 'u' }) };
   const pedir = (method, url, payload) => app.inject({ method, url, payload, cookies });
-  return { app, conta, pedir };
+  return { app, conta, metas, pedir };
 }
 
 test('conta: sem sessão, 401', async () => {
@@ -140,5 +165,93 @@ test('conta: muda o nome; o e-mail só com a senha atual e sem repetir o de outr
 
   // Mesmo e-mail de antes: não pede senha (nada muda).
   assert.equal((await pedir('PATCH', '/api/conta', { email: 'novo@exemplo.com', nome: 'Filipe' })).statusCode, 200);
+  await app.close();
+});
+
+test('conta: username sem @, minúsculo, único e removível', async () => {
+  const { app, conta, pedir } = await montar();
+  const ok = await pedir('PATCH', '/api/conta', { username: ' @Filipe.O ' });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(conta.username, 'filipe.o');
+  assert.equal(ok.json().usuario.username, 'filipe.o');
+
+  for (const ruim of ['ab', 'com espaço', 'joão', 'x'.repeat(31)]) {
+    const r = await pedir('PATCH', '/api/conta', { username: ruim });
+    assert.equal(r.statusCode, 400, ruim);
+    assert.equal(r.json().codigo, 'username_invalido');
+  }
+  assert.equal(conta.username, 'filipe.o');
+
+  const repetido = await pedir('PATCH', '/api/conta', { username: 'usado' });
+  assert.equal(repetido.statusCode, 409);
+  assert.equal(repetido.json().codigo, 'username_em_uso');
+
+  assert.equal((await pedir('PATCH', '/api/conta', { username: '' })).statusCode, 200);
+  assert.equal(conta.username, null);
+  await app.close();
+});
+
+test('conta: troca a senha só com a atual certa e a nova com 8 ou mais', async () => {
+  const { app, conta, pedir } = await montar();
+  const curta = await pedir('PUT', '/api/conta/senha', { senha_atual: 'senha-certa', senha_nova: '1234567' });
+  assert.equal(curta.statusCode, 400);
+  assert.equal(curta.json().codigo, 'senha_curta');
+
+  const errada = await pedir('PUT', '/api/conta/senha', { senha_atual: 'errada', senha_nova: 'senha-nova-boa' });
+  assert.equal(errada.statusCode, 403);
+  assert.ok(await bcrypt.compare('senha-certa', conta.senha_hash), 'a senha não pode mudar');
+
+  const igual = await pedir('PUT', '/api/conta/senha', { senha_atual: 'senha-certa', senha_nova: 'senha-certa' });
+  assert.equal(igual.json().codigo, 'senha_igual');
+
+  const certa = await pedir('PUT', '/api/conta/senha', { senha_atual: 'senha-certa', senha_nova: 'senha-nova-boa' });
+  assert.equal(certa.statusCode, 204);
+  assert.ok(await bcrypt.compare('senha-nova-boa', conta.senha_hash));
+  assert.ok(!certa.body.includes('senha'));
+  await app.close();
+});
+
+test('metas: cria, altera e apaga só as da própria conta', async () => {
+  const { app, metas, pedir } = await montar();
+  const criada = await pedir('POST', '/api/metas', { contexto: 'pessoal', nome: '  Reserva   de emergência ', valor_alvo: 10000, prazo: '2027-12-31', user_id: 'outra' });
+  assert.equal(criada.statusCode, 201);
+  const meta = criada.json();
+  assert.equal(meta.nome, 'Reserva de emergência');
+  assert.equal(meta.user_id, undefined, 'a resposta não traz o dono');
+  assert.equal(metas[0].user_id, 'u', 'o dono vem da sessão, nunca do corpo');
+
+  const alterada = await pedir('PATCH', `/api/metas/${meta.id}`, { valor_guardado: 2500 });
+  assert.equal(alterada.statusCode, 200);
+  assert.equal(alterada.json().valor_guardado, 2500);
+
+  const lista = await pedir('GET', '/api/metas?contexto=pessoal');
+  assert.equal(lista.json().length, 1);
+  assert.equal((await pedir('GET', '/api/metas?contexto=empresa')).json().length, 0);
+
+  // Meta de outra conta: some como se não existisse.
+  metas.push({ id: '00000000-0000-4000-8000-999999999999', user_id: 'outra', contexto: 'pessoal', nome: 'Alheia', valor_alvo: 1, valor_guardado: 0 });
+  assert.equal((await pedir('PATCH', '/api/metas/00000000-0000-4000-8000-999999999999', { nome: 'Minha' })).statusCode, 404);
+  assert.equal((await pedir('DELETE', '/api/metas/00000000-0000-4000-8000-999999999999')).statusCode, 404);
+  assert.equal(metas[1].nome, 'Alheia');
+
+  assert.equal((await pedir('DELETE', `/api/metas/${meta.id}`)).statusCode, 204);
+  assert.equal(metas.filter(m => m.user_id === 'u').length, 0);
+  await app.close();
+});
+
+test('metas: recusa valor, prazo e nome inválidos e passa do limite', async () => {
+  const { app, metas, pedir } = await montar();
+  const base = { contexto: 'pessoal', nome: 'Viagem', valor_alvo: 3000 };
+  assert.equal((await pedir('POST', '/api/metas', { ...base, valor_alvo: 0 })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/metas', { ...base, valor_guardado: -1 })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/metas', { ...base, prazo: '31/12/2027' })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/metas', { ...base, nome: '   ' })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/metas', { ...base, contexto: 'outro' })).statusCode, 400);
+  assert.equal(metas.length, 0);
+
+  for (let i = 0; i < 50; i++) metas.push({ id: `m${i}`, user_id: 'u', contexto: 'pessoal' });
+  const demais = await pedir('POST', '/api/metas', base);
+  assert.equal(demais.statusCode, 409);
+  assert.equal(demais.json().codigo, 'metas_demais');
   await app.close();
 });

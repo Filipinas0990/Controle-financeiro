@@ -18,7 +18,7 @@ import { ModalCategoria } from './ModalCategoria.jsx';
 import { ModalApagarCategoria } from './ModalApagarCategoria.jsx';
 import { ModalTelegram } from './ModalTelegram.jsx';
 import { ModalCartaoTarefa } from './ModalCartaoTarefa.jsx';
-import { ModalConfiguracoes } from './ModalConfiguracoes.jsx';
+import { ModalMetaFinanceira } from './ModalMetaFinanceira.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Desenha as janelas abertas com abrirModal(tipo, props).
@@ -43,7 +43,7 @@ const TIPOS = {
   'apagar-categoria': ModalApagarCategoria,
   telegram:           ModalTelegram,
   'cartao-tarefa':    ModalCartaoTarefa,
-  configuracoes:      ModalConfiguracoes,
+  'meta-financeira':  ModalMetaFinanceira,
 };
 
 export function CamadaModais() {
