@@ -79,7 +79,8 @@ const textoCartao = (texto, lado) => {
   return t;
 };
 
-const naoAchou = oque => erroHttp(404, `${oque} não existe mais.`, 'nao_encontrado');
+/** 404 no padrão da API: "<recurso>_inexistente". */
+const naoAchou = (oque, recurso) => erroHttp(404, `${oque} não existe mais.`, `${recurso}_inexistente`);
 
 const hojeUtc = () => new Date().toISOString().slice(0, 10);
 
@@ -113,7 +114,7 @@ export async function rotasEstudos(app) {
   app.post('/materias', { schema: { body: corpo(MATERIA, ['nome']) } }, async (request, reply) => {
     const userId = request.user.sub;
     if (await contar('materias', userId) >= MAX_MATERIAS) {
-      throw erroHttp(409, `Dá para ter até ${MAX_MATERIAS} matérias. Arquive ou apague uma que não estuda mais.`, 'materias_demais');
+      throw erroHttp(409, `Dá para ter até ${MAX_MATERIAS} matérias. Arquive ou apague uma que não estuda mais.`, 'limite_materias');
     }
     const dados = { ...request.body, nome: limpo(request.body.nome, 'a matéria') };
     const { texto, valores } = montarInsert('materias', ['nome', 'cor', 'meta_semana_min', 'arquivada'], [dados], { user_id: userId });
@@ -126,14 +127,14 @@ export async function rotasEstudos(app) {
     if (campos.nome !== undefined) campos.nome = limpo(campos.nome, 'a matéria');
     const { texto, valores } = montarUpdate('materias', ['nome', 'cor', 'meta_semana_min', 'arquivada'], campos, { id: request.params.id, userId: request.user.sub });
     const { rows: [materia] } = await app.pool.query(texto, valores).catch(materiaRepetida);
-    if (!materia) throw naoAchou('Essa matéria');
+    if (!materia) throw naoAchou('Essa matéria', 'materia');
     return semDono(materia);
   });
 
   // As sessões e os baralhos ficam, sem matéria.
   app.delete('/materias/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from materias where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
-    if (!rowCount) throw naoAchou('Essa matéria');
+    if (!rowCount) throw naoAchou('Essa matéria', 'materia');
     return reply.code(204).send();
   });
 
@@ -168,13 +169,13 @@ export async function rotasEstudos(app) {
     textoOpcional(campos, 'assunto');
     const { texto, valores } = montarUpdate('sessoes_estudo', COLUNAS_SESSAO, campos, { id: request.params.id, userId: request.user.sub });
     const { rows: [sessao] } = await app.pool.query(texto, valores);
-    if (!sessao) throw naoAchou('Essa sessão');
+    if (!sessao) throw naoAchou('Essa sessão', 'sessao');
     return semDono(sessao);
   });
 
   app.delete('/sessoes-estudo/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from sessoes_estudo where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
-    if (!rowCount) throw naoAchou('Essa sessão');
+    if (!rowCount) throw naoAchou('Essa sessão', 'sessao');
     return reply.code(204).send();
   });
 
@@ -197,7 +198,7 @@ export async function rotasEstudos(app) {
   app.post('/baralhos', { schema: { body: corpo(BARALHO, ['nome']) } }, async (request, reply) => {
     const userId = request.user.sub;
     if (await contar('baralhos', userId) >= MAX_BARALHOS) {
-      throw erroHttp(409, `Dá para ter até ${MAX_BARALHOS} baralhos.`, 'baralhos_demais');
+      throw erroHttp(409, `Dá para ter até ${MAX_BARALHOS} baralhos.`, 'limite_baralhos');
     }
     const dados = { ...request.body, nome: limpo(request.body.nome, 'o baralho') };
     const { texto, valores } = montarInsert('baralhos', ['nome', 'materia_id'], [dados], { user_id: userId });
@@ -211,13 +212,13 @@ export async function rotasEstudos(app) {
     if (campos.nome !== undefined) campos.nome = limpo(campos.nome, 'o baralho');
     const { texto, valores } = montarUpdate('baralhos', ['nome', 'materia_id'], campos, { id: request.params.id, userId: request.user.sub });
     const { rows: [baralho] } = await app.pool.query(texto, valores);
-    if (!baralho) throw naoAchou('Esse baralho');
+    if (!baralho) throw naoAchou('Esse baralho', 'baralho');
     return semDono(baralho);
   });
 
   app.delete('/baralhos/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from baralhos where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
-    if (!rowCount) throw naoAchou('Esse baralho');
+    if (!rowCount) throw naoAchou('Esse baralho', 'baralho');
     return reply.code(204).send();
   });
 
@@ -225,7 +226,7 @@ export async function rotasEstudos(app) {
 
   async function conferirBaralho(id, userId) {
     const { rows } = await app.pool.query('select id from baralhos where id = $1 and user_id = $2', [id, userId]);
-    if (!rows.length) throw naoAchou('Esse baralho');
+    if (!rows.length) throw naoAchou('Esse baralho', 'baralho');
   }
 
   app.get('/baralhos/:id/cartoes', { schema: { params: PARAM_ID } }, async request => {
@@ -249,7 +250,7 @@ export async function rotasEstudos(app) {
     const { rows: [{ n }] } = await app.pool.query(
       'select count(*)::int as n from cartoes_revisao where baralho_id = $1 and user_id = $2', [baralhoId, userId]);
     if (n + request.body.cartoes.length > MAX_CARTOES_BARALHO) {
-      throw erroHttp(409, `Um baralho tem até ${MAX_CARTOES_BARALHO} cartões. Divida em outro baralho.`, 'cartoes_demais');
+      throw erroHttp(409, `Um baralho tem até ${MAX_CARTOES_BARALHO} cartões. Divida em outro baralho.`, 'limite_cartoes');
     }
     const linhas = request.body.cartoes.map(c => ({ frente: textoCartao(c.frente, 'frente'), verso: textoCartao(c.verso, 'verso') }));
     const { texto, valores } = montarInsert('cartoes_revisao', ['frente', 'verso'], linhas,
@@ -282,13 +283,13 @@ export async function rotasEstudos(app) {
     if (campos.verso !== undefined) campos.verso = textoCartao(campos.verso, 'verso');
     const { texto, valores } = montarUpdate('cartoes_revisao', ['frente', 'verso', 'baralho_id'], campos, { id: request.params.id, userId: request.user.sub });
     const { rows: [cartao] } = await app.pool.query(texto, valores);
-    if (!cartao) throw naoAchou('Esse cartão');
+    if (!cartao) throw naoAchou('Esse cartão', 'cartao');
     return semDono(cartao);
   });
 
   app.delete('/cartoes-revisao/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from cartoes_revisao where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
-    if (!rowCount) throw naoAchou('Esse cartão');
+    if (!rowCount) throw naoAchou('Esse cartão', 'cartao');
     return reply.code(204).send();
   });
 
@@ -308,7 +309,7 @@ export async function rotasEstudos(app) {
     const data = conferirHoje(request.body.data);
     const { rows: [atual] } = await app.pool.query(
       'select intervalo_dias, facilidade, repeticoes from cartoes_revisao where id = $1 and user_id = $2', [request.params.id, userId]);
-    if (!atual) throw naoAchou('Esse cartão');
+    if (!atual) throw naoAchou('Esse cartão', 'cartao');
 
     const proximo = agendarCartao(atual, nota);
     const { rows: [cartao] } = await app.pool.query(
@@ -324,7 +325,7 @@ export async function rotasEstudos(app) {
        select * from c`,
       [request.params.id, userId, proximo.intervalo_dias, proximo.facilidade, proximo.repeticoes,
         somarDiasIso(data, proximo.intervalo_dias), data, nota === 'errei' ? 0 : 1]);
-    if (!cartao) throw naoAchou('Esse cartão');
+    if (!cartao) throw naoAchou('Esse cartão', 'cartao');
     return reply.code(201).send(semDono(cartao));
   });
 

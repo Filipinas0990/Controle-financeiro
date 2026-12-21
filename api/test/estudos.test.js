@@ -89,7 +89,9 @@ test('resposta: nota inventada, data longe de hoje e cartão de outra conta', as
   assert.equal(longe.json().codigo, 'data_fora_de_hoje');
   await app.close();
   const outra = await montar({ existe: false });
-  assert.equal((await outra.pedir('POST', `/cartoes-revisao/${ID}/respostas`, { nota: 'bom', data: hoje() })).statusCode, 404);
+  const sumiu = await outra.pedir('POST', `/cartoes-revisao/${ID}/respostas`, { nota: 'bom', data: hoje() });
+  assert.equal(sumiu.statusCode, 404);
+  assert.equal(sumiu.json().codigo, 'cartao_inexistente');
   await outra.app.close();
 });
 
@@ -109,13 +111,17 @@ test('cartões: cria vários de uma vez, já vencidos, com o texto limpo', async
 
   const cheio = await montar({ contagem: 1999 });
   const r2 = await cheio.pedir('POST', `/baralhos/${ID}/cartoes`, { cartoes: [{ frente: 'a', verso: 'b' }, { frente: 'c', verso: 'd' }] });
-  assert.equal(r2.json().codigo, 'cartoes_demais');
+  assert.equal(r2.json().codigo, 'limite_cartoes');
   await cheio.app.close();
 });
 
-test('cartões: listar de baralho que não é da conta dá 404', async () => {
+test('404 no padrão <recurso>_inexistente (baralho, matéria, sessão)', async () => {
   const { app, pedir } = await montar({ existe: false });
-  assert.equal((await pedir('GET', `/baralhos/${ID}/cartoes`)).statusCode, 404);
+  const r = await pedir('GET', `/baralhos/${ID}/cartoes`);
+  assert.equal(r.statusCode, 404);
+  assert.equal(r.json().codigo, 'baralho_inexistente');
+  assert.equal((await pedir('DELETE', `/materias/${ID}`)).json().codigo, 'materia_inexistente');
+  assert.equal((await pedir('PATCH', `/sessoes-estudo/${ID}`, { minutos: 10 })).json().codigo, 'sessao_inexistente');
   await app.close();
 });
 
@@ -141,7 +147,7 @@ test('matérias: nome limpo, cor da lista, nome repetido dá 409 e limite cheio'
   assert.equal((await rep.pedir('POST', '/materias', { nome: 'Direito Civil' })).json().codigo, 'materia_repetida');
   await rep.app.close();
   const cheio = await montar({ contagem: 40 });
-  assert.equal((await cheio.pedir('POST', '/materias', { nome: 'Mais uma' })).json().codigo, 'materias_demais');
+  assert.equal((await cheio.pedir('POST', '/materias', { nome: 'Mais uma' })).json().codigo, 'limite_materias');
   await cheio.app.close();
 });
 
