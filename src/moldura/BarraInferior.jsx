@@ -1,4 +1,6 @@
+import { useEstado } from '../hooks/useEstado.js';
 import { abrirModal } from '../lib/modais.js';
+import { areasOcultas, areaVisivel, ITENS_MENU } from '../lib/areas.js';
 import { cx } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 
@@ -13,10 +15,11 @@ import { Icone } from '../componentes/Icone.jsx';
 // A barra tem h-16 (64px) mais a margem da barra de início do iPhone. A folga
 // embaixo do conteúdo (Moldura.jsx) e a altura dos avisos (Toasts.jsx) contam com isso.
 
-const ANTES  = [{ id: 'visao-geral', rotulo: 'Visão geral' }, { id: 'transacoes', rotulo: 'Transações' }];
-const DEPOIS = [{ id: 'projecoes', rotulo: 'Projeções' }, { id: 'relatorios', rotulo: 'Relatórios' }];
+// Visão geral e mais três: as preferidas abaixo que a conta deixou ligadas (Ajustes → Menu).
+const PREFERIDAS = ['transacoes', 'projecoes', 'relatorios', 'tarefas', 'agenda', 'treinos', 'estudos', 'limites', 'assistente'];
+const item = id => ITENS_MENU.find(i => i.id === id);
 
-function Item({ id, rotulo, ativo }) {
+function Item({ id, rotulo, icone, ativo }) {
   return (
     <a
       href={`#/${id}`}
@@ -30,7 +33,7 @@ function Item({ id, rotulo, ativo }) {
         'grid h-7 w-12 place-items-center rounded-full transition-colors duration-150 [&_svg]:size-5',
         ativo && 'bg-marca-100 text-marca-700',
       )}>
-        <Icone nome={id} />
+        <Icone nome={icone || id} />
       </span>
       <span className="max-w-full truncate">{rotulo}</span>
     </a>
@@ -38,6 +41,14 @@ function Item({ id, rotulo, ativo }) {
 }
 
 export function BarraInferior({ pagina }) {
+  const estado = useEstado();
+  const ocultas = areasOcultas(estado);
+  const [primeira, ...resto] = [item('visao-geral'), ...PREFERIDAS.filter(id => areaVisivel(id, ocultas)).slice(0, 3).map(item)];
+  // O botão de nova transação fica no meio, se Transações estiver ligada.
+  const comBotao = areaVisivel('transacoes', ocultas);
+  const antes = [primeira, ...resto.slice(0, 1)];
+  const depois = resto.slice(1);
+  const colunas = antes.length + depois.length + (comBotao ? 1 : 0);
   return (
     <nav
       className={cx(
@@ -46,9 +57,9 @@ export function BarraInferior({ pagina }) {
       )}
       aria-label="Navegação rápida"
     >
-      <div className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
-        {ANTES.map(item => <Item key={item.id} {...item} ativo={item.id === pagina} />)}
-        <button
+      <div className="mx-auto grid h-16 max-w-lg items-center px-1" style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))` }}>
+        {antes.map(i => <Item key={i.id} {...i} ativo={i.id === pagina} />)}
+        {comBotao && <button
           type="button"
           className="mx-auto grid size-12 place-items-center rounded-full bg-marca-700 text-white shadow-[0_6px_16px_rgb(0_59_156/0.35)] cursor-pointer transition-[background-color,transform] duration-150 active:scale-95 hover:bg-marca-800"
           onClick={() => abrirModal('transacao')}
@@ -56,8 +67,8 @@ export function BarraInferior({ pagina }) {
           title="Nova transação"
         >
           <Icone nome="mais" className="size-6 stroke-[2.2]" />
-        </button>
-        {DEPOIS.map(item => <Item key={item.id} {...item} ativo={item.id === pagina} />)}
+        </button>}
+        {depois.map(i => <Item key={i.id} {...i} ativo={i.id === pagina} />)}
       </div>
     </nav>
   );

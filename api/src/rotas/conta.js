@@ -3,6 +3,7 @@ import { erroHttp, SENHA_MINIMA, TEXTO } from '../util.js';
 import { cifrar, decifrar } from '../cifra.js';
 import { PROVEDORES, listarModelos, modeloSugerido, provedoresPublicos, recursosPadrao } from '../provedores-ia.js';
 import { usoDoMes } from '../uso-ia.js';
+import { AREAS } from '../compartilhado/areas.js';
 
 /* ------------------------------------------------------------------ *
  *  /api/v1/conta: configurações da própria conta
@@ -10,6 +11,7 @@ import { usoDoMes } from '../uso-ia.js';
  *  GET    /conta               nome, username, e-mail, tipo e situação da IA
  *  PATCH  /conta               nome, username e/ou e-mail (trocar o e-mail pede a senha atual)
  *  PUT    /conta/senha         troca a senha (pede a atual)
+ *  PUT    /conta/menu          áreas que saem do menu → { ocultas: ['treinos', …] }
  *  POST   /conta/ia/verificacao  confere a chave no provedor → { modelos, sugerido }
  *                                (POST porque a chave vai no corpo, nunca na URL)
  *  PUT    /conta/ia            escolhe provedor e modelo (e cadastra a chave)
@@ -28,12 +30,15 @@ export async function rotasConta(app, { config }) {
 
   async function resumo(userId) {
     const { rows: [u] } = await app.pool.query(
-      `select id, email, nome, username, tipo, ia_chave is not null as ia, ia_chave_final, ia_provedor, ia_modelo, ia_recursos
+      `select id, email, nome, username, tipo, ia_chave is not null as ia, ia_chave_final, ia_provedor, ia_modelo, ia_recursos, areas_ocultas
          from usuarios where id = $1`, [userId]);
     if (!u) throw erroHttp(401, 'Sua sessão expirou. Entre de novo.', 'sem_sessao');
     const provedor = PROVEDORES[u.ia_provedor] ? u.ia_provedor : 'xai';   // chaves antigas eram da xAI
     return {
-      usuario: { id: u.id, email: u.email, nome: u.nome, username: u.username ?? null, tipo: u.tipo, ia: u.ia },
+      usuario: {
+        id: u.id, email: u.email, nome: u.nome, username: u.username ?? null, tipo: u.tipo, ia: u.ia,
+        areas_ocultas: u.areas_ocultas ?? null,
+      },
       ia: {
         temChave:  u.ia,
         provedor:  u.ia ? provedor : null,
@@ -109,6 +114,23 @@ export async function rotasConta(app, { config }) {
         throw falha;
       }
     }
+    return resumo(userId);
+  });
+
+  // Lista inteira das desligadas (vazia = tudo no menu). Também marca que a escolha foi feita.
+  app.put('/conta/menu', {
+    config: { rateLimit: { max: 60, timeWindow: '15 minutes' } },
+    schema: {
+      body: {
+        type: 'object', required: ['ocultas'], additionalProperties: false,
+        properties: { ocultas: { type: 'array', maxItems: 50, uniqueItems: true, items: { type: 'string', enum: Object.keys(AREAS) } } },
+      },
+    },
+  }, async request => {
+    const userId = request.user.sub;
+    const ordem = Object.keys(AREAS);
+    const ocultas = [...request.body.ocultas].sort((a, b) => ordem.indexOf(a) - ordem.indexOf(b));
+    await app.pool.query('update usuarios set areas_ocultas = $1 where id = $2', [ocultas, userId]);
     return resumo(userId);
   });
 

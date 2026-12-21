@@ -30,6 +30,7 @@ import { ModalBaralho } from './ModalBaralho.jsx';
 import { ModalCartao } from './ModalCartao.jsx';
 import { ModalImportarCartoes } from './ModalImportarCartoes.jsx';
 import { ModalMetasEstudo } from './ModalMetasEstudo.jsx';
+import { ModalAreas } from './ModalAreas.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Desenha as janelas abertas com abrirModal(tipo, props).
@@ -66,6 +67,7 @@ const TIPOS = {
   cartao:               ModalCartao,
   'importar-cartoes':   ModalImportarCartoes,
   'metas-estudo':       ModalMetasEstudo,
+  areas:                ModalAreas,
 };
 
 export function CamadaModais() {

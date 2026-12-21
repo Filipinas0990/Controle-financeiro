@@ -1,23 +1,12 @@
 import { useEstado } from '../hooks/useEstado.js';
 import { abrirModal } from '../lib/modais.js';
 import { sair, sairDemo } from '../lib/sessao.js';
+import { areasOcultas, areaVisivel, itensVisiveis } from '../lib/areas.js';
 import { cx } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { Logo, logo } from '../componentes/Logo.jsx';
 import { Avatar, nomeDoUsuario } from './Avatar.jsx';
 
-const ITENS = [
-  { id: 'visao-geral', rotulo: 'Visão geral' },
-  { id: 'transacoes',  rotulo: 'Transações' },
-  { id: 'assistente',  rotulo: 'Assistente IA', icone: 'brilho' },
-  { id: 'agenda',      rotulo: 'Agenda', icone: 'calendario' },
-  { id: 'tarefas',     rotulo: 'Tarefas', icone: 'tarefas' },
-  { id: 'treinos',     rotulo: 'Treinos', icone: 'haltere', novo: true },
-  { id: 'estudos',     rotulo: 'Estudos', icone: 'capelo', novo: true },
-  { id: 'limites',     rotulo: 'Limites' },
-  { id: 'projecoes',   rotulo: 'Projeções' },
-  { id: 'relatorios',  rotulo: 'Relatórios' },
-];
 
 const ESPACOS = {
   pessoal: { rotulo: 'Pessoal', icone: 'usuario', descricao: 'Salário, casa e gastos do dia a dia', conta: 'Conta pessoal' },
@@ -53,6 +42,9 @@ export function Lateral({
   const nome = estado.demo ? 'Visitante' : nomeDoUsuario(estado.usuario);
   const arroba = estado.usuario?.username ? `@${estado.usuario.username}` : '';
   const subtitulo = estado.demo ? 'Modo demonstração' : (arroba || estado.usuario?.email || espaco.conta);
+  // Só as áreas que a conta deixou ligadas (Ajustes → Menu).
+  const ocultas = areasOcultas(estado);
+  const itens = itensVisiveis(ocultas);
 
   return (
     <aside
@@ -104,7 +96,7 @@ export function Lateral({
       {/* Área rolável de navegação */}
       <div className={cx('min-h-0 flex-1 overflow-y-auto overscroll-contain py-2', recolhida ? 'px-3 lg:px-2' : 'px-3')}>
         <nav className="flex flex-col gap-0.5" aria-label="Páginas">
-          {ITENS.map((item) => {
+          {itens.map((item) => {
             const ativo = item.id === pagina;
             return (
               <a
@@ -221,8 +213,8 @@ export function Lateral({
           {estado.demo ? 'Modo demonstração' : espaco.conta}
         </p>
 
-        {/* Botão de ação principal no rodapé */}
-        <button
+        {/* Botão de ação principal no rodapé (some se Transações estiver desligada) */}
+        {areaVisivel('transacoes', ocultas) && <button
           type="button"
           onClick={() => { aoFecharPopover(); aoFecharMenu?.(); abrirModal('transacao'); }}
           title={recolhida ? 'Nova transação' : undefined}
@@ -234,7 +226,7 @@ export function Lateral({
         >
           <Icone nome="mais" />
           <span className={cx(recolhida && 'lg:hidden')}>Nova transação</span>
-        </button>
+        </button>}
       </div>
     </aside>
   );

@@ -5,6 +5,9 @@ import { acompanharSessao } from './lib/sessao.js';
 import { carregarTudo } from './lib/carga.js';
 import { ligarLembretes, desligarLembretes } from './lib/lembretes.js';
 import { traduzirErro } from './lib/erros.js';
+import { abrirModal } from './lib/modais.js';
+import { estado } from './lib/estado.js';
+import { precisaEscolherAreas, salvarAreas } from './lib/areas.js';
 import { btn, cx, grade, kpis } from './estilos/classes.js';
 import { LogoIcone } from './componentes/Logo.jsx';
 import { Vazio, textoVazio } from './componentes/EstadoVazio.jsx';
@@ -74,6 +77,9 @@ function Painel() {
   // Lembretes dos compromissos enquanto o app está aberto.
   useEffect(() => { ligarLembretes(); return desligarLembretes; }, []);
 
+  // Primeiro acesso: a pessoa escolhe as áreas do menu. Fechar sem escolher deixa tudo ligado.
+  useEffect(() => { if (carregado) perguntarAreas(); }, [carregado]);
+
   // Página nova começa do topo.
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [id]);
 
@@ -86,6 +92,13 @@ function Painel() {
     <Moldura pagina={id} rotulo={rotulo}>{conteudo}</Moldura>
     <VigiaFoco />
   </>;
+}
+
+let perguntouPara = null;   // conta que já viu a pergunta nesta aba
+function perguntarAreas() {
+  if (!precisaEscolherAreas() || perguntouPara === estado.usuario.id) return;
+  perguntouPara = estado.usuario.id;
+  abrirModal('areas', { aoFechar: () => { if (precisaEscolherAreas()) salvarAreas([]).catch(() => {}); } });
 }
 
 /** Enquanto a sessão é verificada. */

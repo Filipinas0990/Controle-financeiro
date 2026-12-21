@@ -6,7 +6,7 @@ O método diz a ação: `GET` lê, `POST` cria, `PATCH` muda só os campos envia
 | Área | Rotas |
 |---|---|
 | Sessão | `POST /sessao` entra · `GET /sessao` quem sou · `DELETE /sessao` sai · `POST /usuarios` cria conta (token) |
-| Conta | `GET PATCH /conta` · `PUT /conta/senha` · `PUT DELETE /conta/ia` · `POST /conta/ia/verificacao` confere a chave da IA |
+| Conta | `GET PATCH /conta` · `PUT /conta/senha` · `PUT /conta/menu` áreas escondidas do menu · `PUT DELETE /conta/ia` · `POST /conta/ia/verificacao` confere a chave da IA |
 | Meses | `GET POST /meses` (um ou vários) · `PATCH /meses/:id` |
 | Lançamentos | `GET POST /transacoes` (um ou vários) · `PATCH DELETE /transacoes/:id` · `POST /transacoes/:id/abatimentos` paga uma parte · `GET /abatimentos?transacao_id=` |
 | Histórico | `GET /logs?mes_id=` · `POST /logs` |
