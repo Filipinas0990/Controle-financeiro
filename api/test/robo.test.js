@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarRobo } from '../src/telegram/robo.js';
+import { cifrar } from '../src/cifra.js';
+
+const CIFRA = 'ab'.repeat(32);   // CHAVE_CIFRA de teste
 
 /* O robô do Telegram com Telegram, assistente e banco falsos. Rode com: cd api && node --test "test/*.test.js" */
 
@@ -41,6 +44,7 @@ function montar({ contas = [], codigo = null, dono = null, erroResponder = null,
     if (s.includes('from telegram_vinculos v')) { if (quebrar) throw new Error('banco fora'); return { rows: contas }; }
     if (s.startsWith('delete from telegram_codigos')) return { rows: codigo ? [{ user_id: codigo }] : [] };
     if (s.startsWith('select tipo, nome from usuarios')) return { rows: [{ tipo: 'pessoal', nome: 'Filipe' }] };
+    if (s.startsWith('select xai_chave from usuarios')) return { rows: [{ xai_chave: cifrar(CIFRA, 'xai-falsa', p[0]) }] };
     if (s.includes('count(*)')) return { rows: [{ total: 0 }] };
     if (s.includes('from telegram_pendencias')) return { rows: pendencia ? [pendencia] : [], rowCount: pendencia ? 1 : 0 };
     if (s.startsWith('select user_id from mensagens')) return { rows: dono ? [{ user_id: dono }] : [] };
@@ -50,7 +54,7 @@ function montar({ contas = [], codigo = null, dono = null, erroResponder = null,
   };
   const robo = criarRobo({
     pool: { query, connect: async () => ({ query, release() {} }) },
-    config: { sttUsdHora: 0.1, xaiChave: 'falsa' },
+    config: { sttUsdHora: 0.1, chaveCifra: CIFRA },
     log: { info() {}, warn() {}, error() {} },
     telegram, responder, lancarProposta,
     categoriasParaIa: async () => ({ contexto: 'pessoal', saida: [{ id: 'alimentacao', rotulo: 'Alimentação' }], entrada: [] }),

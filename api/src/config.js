@@ -6,10 +6,22 @@
  *  (npm run dev em api/), do mesmo arquivo (node --env-file=.env).
  * ------------------------------------------------------------------ */
 
+import { chaveCifraValida } from './cifra.js';
+
 function exigir(nome) {
   const valor = process.env[nome];
   if (!valor) {
     console.error(`Variável de ambiente ${nome} não definida. Veja o arquivo .env.example.`);
+    process.exit(1);
+  }
+  return valor;
+}
+
+function lerChaveCifra() {
+  const valor = process.env.CHAVE_CIFRA || '';
+  if (!valor) return null;
+  if (!chaveCifraValida(valor)) {
+    console.error('CHAVE_CIFRA precisa ter 64 caracteres hexadecimais. Gere uma com: openssl rand -hex 32');
     process.exit(1);
   }
   return valor;
@@ -44,8 +56,9 @@ export function lerConfig() {
     cookieSeguro: booleano('COOKIE_SECURE', true),
     duracaoSessaoDias: Number(process.env.SESSAO_DIAS) || 7,
     nivelLog:     process.env.LOG_LEVEL || 'info',
-    // Leitura de extratos com IA (opcional: sem chave, só o OFX funciona).
-    xaiChave:     process.env.XAI_API_KEY || null,
+    // IA: cada conta cadastra a própria chave da xAI (Configurações). A
+    // CHAVE_CIFRA cifra essas chaves no banco; sem ela, ninguém cadastra chave.
+    chaveCifra:   lerChaveCifra(),
     xaiModelo:    process.env.XAI_MODELO || 'grok-4.3',
     // Limite mensal de custo de IA por conta, em dólares (0 = sem limite).
     limiteMensalUsd: numero('XAI_LIMITE_MENSAL_USD', 3),

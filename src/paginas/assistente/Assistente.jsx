@@ -11,6 +11,7 @@ import { Mensagem, Pensando } from './Mensagem.jsx';
 import { CaixaEnvio } from './CaixaEnvio.jsx';
 import { BoasVindas } from './BoasVindas.jsx';
 import { Mascote } from './Mascote.jsx';
+import { AvisoChaveIa } from '../../componentes/AvisoChaveIa.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Assistente IA
@@ -169,6 +170,7 @@ export function Assistente() {
       </header>
 
       <div className="flex flex-1 flex-col gap-5 px-4 py-5 sm:px-6 lg:px-7" role="log" aria-label="Conversa com o assistente">
+        <AvisoChaveIa texto="O assistente usa a sua própria chave da xAI. Cadastre a chave para começar." />
         {corpo}
         {ocupado && <Pensando texto={c.enviando ? 'Pensando…' : 'Lendo o arquivo…'} />}
       </div>

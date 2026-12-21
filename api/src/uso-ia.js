@@ -3,7 +3,8 @@ import { erroHttp } from './util.js';
 /* ------------------------------------------------------------------ *
  *  Uso de IA por conta e limite mensal
  *
- *  Todos os usuários usam a mesma chave da xAI (a do dono do servidor).
+ *  Cada conta usa a própria chave da xAI (chave-ia.js) e paga o próprio uso;
+ *  o limite fica como trava de segurança contra gasto fora do comum.
  *  Cada chamada registra o custo em uso_ia; antes de cada chamada, a conta
  *  é conferida contra XAI_LIMITE_MENSAL_USD (0 = sem limite). O mês é o
  *  do calendário de Brasília.

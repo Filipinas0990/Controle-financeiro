@@ -5,6 +5,9 @@ import Fastify from 'fastify';
 import { rotasAssistente } from '../src/rotas/assistente.js';
 import { construirApp } from '../src/app.js';
 import { COOKIE_SESSAO } from '../src/rotas/auth.js';
+import { cifrar } from '../src/cifra.js';
+
+const CIFRA = 'ab'.repeat(32);   // CHAVE_CIFRA de teste
 
 /* Rota do assistente com o Grok e o banco falsos. Rode com: cd api && node --test "test/*.test.js" */
 
@@ -30,6 +33,8 @@ function poolFalso({ gasto = 0, categorias = [], existentes = [], historico = []
   let conversa = conversaInicial;
   const query = async (sql, p = []) => {
     const s = sql.replace(/\s+/g, ' ').trim();
+    // A chave da xAI da conta, cifrada como no banco de verdade (o id da conta é o dado autenticado).
+    if (s.startsWith('select xai_chave from usuarios')) return { rows: [{ xai_chave: cifrar(CIFRA, 'xai-falsa', p[0]) }] };
     if (s.includes('from usuarios')) return { rows: [{ tipo: 'pessoal', nome: 'Filipe Oliveira' }] };
     if (s.includes('from categorias')) return { rows: categorias };
     if (s.includes('from uso_ia')) return { rows: [{ total: gasto }] };
@@ -47,7 +52,7 @@ async function appSoDoAssistente(pool) {
   const app = Fastify({ logger: false });
   app.decorate('pool', pool);
   app.decorate('autenticar', async request => { request.user = { sub: 'u' }; });
-  await app.register(async api => { await api.register(rotasAssistente, { config: { xaiChave: 'falsa', xaiModelo: 'grok-4.3', limiteMensalUsd: 3 } }); }, { prefix: '/api' });
+  await app.register(async api => { await api.register(rotasAssistente, { config: { chaveCifra: CIFRA, xaiModelo: 'grok-4.3', limiteMensalUsd: 3 } }); }, { prefix: '/api' });
   return app;
 }
 
@@ -79,7 +84,7 @@ test('conta no limite do mês: 429 limite_ia e a IA nem é chamada', async () =>
   const grok = grokFalso();
   const config = {
     segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false,
-    xaiChave: 'falsa', xaiModelo: 'grok-4.3', limiteMensalUsd: 3,
+    chaveCifra: CIFRA, xaiModelo: 'grok-4.3', limiteMensalUsd: 3,
   };
   const app = await construirApp({ config, pool: poolFalso({ gasto: 3.2 }), central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();

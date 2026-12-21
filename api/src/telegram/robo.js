@@ -1,6 +1,7 @@
 import { emTransacao } from '../banco.js';
 import { categoriasParaIa as categoriasParaIaReal } from '../categorias-conta.js';
-import { conferirLimite, registrarUso } from '../uso-ia.js';
+import { registrarUso } from '../uso-ia.js';
+import { iaDaConta } from '../chave-ia.js';
 import { transcrever } from '../voz.js';
 import { montarResumo, escapar, proximaConta, confirmacaoLancado, confirmacaoDescartado } from './resumo.js';
 import { textoDoPdf, SenhaPdf, PdfSemTexto } from './pdf.js';
@@ -177,9 +178,9 @@ export function criarRobo({ pool, config, log, telegram, responder, lancarPropos
         pedido.textoAnexo = decodificar(buf).slice(0, 150_000);
         pedido.anexos = [{ tipo: 'texto', nome: arq.nome }];
       } else if (arq?.tipo === 'voz') {
-        await conferirLimite(pool, config, conta.userId);
+        const ia = await iaDaConta(pool, config, conta.userId);   // chave da própria conta + limite do mês
         const buf = await telegram.baixar(arq.file_id);
-        const { texto, custoUsd } = await transcrever(config, buf, arq.nome);
+        const { texto, custoUsd } = await transcrever(ia, buf, arq.nome);
         await registrarUso(pool, conta.userId, 'voz', custoUsd);
         if (!texto) return await enviar(chatId, TXT.vozVazia);
         pedido.texto = [entrada.texto, texto].filter(Boolean).join('\n');

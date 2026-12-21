@@ -5,7 +5,8 @@ import {
   idsDeCategorias, limparLancamentos,
 } from '../ia.js';
 import { categoriasParaIa } from '../categorias-conta.js';
-import { conferirLimite, registrarUso } from '../uso-ia.js';
+import { registrarUso } from '../uso-ia.js';
+import { iaDaConta } from '../chave-ia.js';
 import { marcarRepetidos } from './repetidos.js';
 import { resumoPeriodo, buscarLancamentos, contasPendentes, limitesDoMes, saldoEProjecao } from './consultas.js';
 
@@ -36,7 +37,7 @@ const DATA_ARG = { type: 'string', description: 'AAAA-MM-DD' };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TEXTOS_IA = {
-  desligada: 'O assistente não está ligado no servidor (falta XAI_API_KEY no .env).',
+  desligada: 'Para usar o assistente, cadastre a sua chave da xAI em Configurações (no menu da sua conta).',
   demorou:   'A IA demorou demais para responder. Tente de novo ou mande um arquivo menor.',
   recusou:   'A IA não conseguiu ler esta mensagem. Se mandou arquivo, tente uma foto mais nítida ou outro PDF.',
   falhou:    'A IA falhou ao responder. Tente de novo em instantes.',
@@ -334,7 +335,7 @@ export async function responder({
 
   const { rows: [usuario] } = await pool.query('select tipo, nome from usuarios where id = $1', [userId]);
   if (!usuario) throw erroHttp(401, 'Sua sessão expirou. Entre de novo.', 'sem_sessao');
-  await conferirLimite(pool, config, userId);
+  const ia = await iaDaConta(pool, config, userId);   // chave da própria conta + limite do mês
   const cats = await categoriasParaIa(pool, userId);
   const ctx = { pool, userId, contexto: cats.contexto, hoje, categorias: { saida: cats.saida, entrada: cats.entrada } };
 
@@ -365,7 +366,7 @@ export async function responder({
 
   try {
     for (let volta = 0; volta < MAX_VOLTAS && !final; volta++) {
-      const { escolha, custoUsd, tokens } = await chamarGrok(config, {
+      const { escolha, custoUsd, tokens } = await chamarGrok(ia, {
         temperature: 0.4,   // um pouco de variação no jeito de falar (os números vêm das ferramentas)
         messages: mensagensGrok,
         tools,

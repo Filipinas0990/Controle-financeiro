@@ -3,7 +3,8 @@ import {
   chamarGrok, hojeNoBrasil, regrasDeLancamento, listaDeCategorias, idsDeCategorias,
   limparLancamentos, CORPO_CATEGORIAS, IMAGEM,
 } from '../ia.js';
-import { conferirLimite, registrarUso } from '../uso-ia.js';
+import { registrarUso } from '../uso-ia.js';
+import { iaDaConta } from '../chave-ia.js';
 
 /* ------------------------------------------------------------------ *
  *  /api/extratos/ler: lê um extrato com IA (Grok, da xAI)
@@ -81,7 +82,7 @@ export async function rotasExtratos(app, { config }) {
   }, async request => {
     const { texto, imagens = [], categorias } = request.body;
     const hoje = hojeNoBrasil();
-    await conferirLimite(app.pool, config, request.user.sub);
+    const ia = await iaDaConta(app.pool, config, request.user.sub);   // chave da própria conta + limite do mês
 
     const conteudo = [];
     if (texto) conteudo.push({ type: 'text', text: `Texto do extrato:\n\n${texto}` });
@@ -90,7 +91,7 @@ export async function rotasExtratos(app, { config }) {
       for (const url of imagens) conteudo.push({ type: 'image_url', image_url: { url, detail: 'high' } });
     }
 
-    const { escolha, custoUsd, tokens } = await chamarGrok(config, {
+    const { escolha, custoUsd, tokens } = await chamarGrok(ia, {
       temperature: 0,
       messages: [
         { role: 'system', content: instrucoes(categorias, hoje) },

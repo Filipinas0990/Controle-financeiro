@@ -11,6 +11,7 @@ import { toast } from '../lib/toasts.js';
 import { btn, campo, campoInput, campoRotulo, cx, erro as classeErro, linkSeta } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { ItemLancamento } from '../componentes/ItemLancamento.jsx';
+import { AvisoChaveIa } from '../componentes/AvisoChaveIa.jsx';
 import { Modal, modalInfo } from './Modal.jsx';
 
 /* ------------------------------------------------------------------ *
@@ -204,9 +205,10 @@ export function ModalImportar({ id }) {
           <input ref={entrada} type="file" className="sr-only" accept={ACEITOS} multiple onChange={e => escolher(e.target.files)} />
         </label>
         {erro && <p className={classeErro} role="alert">{erro}</p>}
+        <AvisoChaveIa texto="Para ler PDF, foto ou CSV, cadastre a sua chave da xAI. OFX funciona sem chave." />
         <div className={modalInfo}>
           <span><b>OFX (recomendado):</b> lido aqui mesmo, sem custo. Quase todo banco exporta: procure “Exportar extrato” e escolha OFX ou Money.</span>
-          <span><b>PDF, foto ou CSV:</b> lido pelo Grok (IA), por uns centavos de dólar por extrato.</span>
+          <span><b>PDF, foto ou CSV:</b> lido pelo Grok (IA) com a sua chave da xAI, por uns centavos de dólar por extrato.</span>
           <span>Nada é salvo antes de você revisar.</span>
         </div>
       </>

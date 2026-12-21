@@ -91,7 +91,7 @@ export function limparLancamentos(itens, categorias, hoje, { comStatus = false }
 
 /* Mensagens padrão (as da leitura de extrato); o assistente troca algumas. */
 const TEXTOS = {
-  desligada: 'A leitura com IA não está ligada no servidor (falta XAI_API_KEY no .env).',
+  desligada: 'Para ler PDF, foto ou CSV, cadastre a sua chave da xAI em Configurações (no menu da sua conta).',
   demorou:   'A IA demorou demais para ler o extrato. Tente um arquivo menor.',
   recusou:   'A IA não conseguiu ler este arquivo. Tente outro formato (OFX, PDF ou uma foto mais nítida).',
   falhou:    'A IA falhou ao ler o extrato. Tente de novo em instantes.',
@@ -104,7 +104,8 @@ const TEXTOS = {
  */
 export async function chamarGrok(config, corpo, { log, tempoLimiteMs = 150_000, textos = {} } = {}) {
   const t = { ...TEXTOS, ...textos };
-  if (!config.xaiChave) throw erroHttp(503, t.desligada, 'ia_desligada');
+  // xaiChave vem de iaDaConta (chave-ia.js): a da conta que pediu.
+  if (!config.xaiChave) throw erroHttp(409, t.desligada, 'ia_sem_chave');
 
   let resposta;
   try {
