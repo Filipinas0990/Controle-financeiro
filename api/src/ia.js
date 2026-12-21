@@ -1,16 +1,18 @@
 import { erroHttp } from './util.js';
+import { PROVEDORES, recursosPadrao } from './provedores-ia.js';
+import { chamarAnthropic, instrucaoJson } from './ia-anthropic.js';
 
 /* ------------------------------------------------------------------ *
- *  IA (Grok, da xAI): o que a leitura de extratos e o assistente dividem
+ *  IA da conta: o que a leitura de extratos e o assistente dividem
  *
- *  - chamarGrok: o pedido à xAI, com tempo limite e erros em português
+ *  - chamarIa: o pedido ao provedor da conta (xAI, OpenAI, Claude…), com
+ *    tempo limite e erros em português
  *  - regrasDeLancamento / listaDeCategorias: as regras de leitura
  *  - limparLancamentos: confere cada item que a IA devolveu
  *
  *  O conteúdo enviado (texto, fotos, extrato) nunca vai para o log.
  * ------------------------------------------------------------------ */
 
-const URL_XAI = 'https://api.x.ai/v1/chat/completions';
 export const MAX_LANCAMENTOS = 500;
 
 /* Categorias que o app manda junto (vivem no front, em lib/categorias.js).
@@ -91,32 +93,61 @@ export function limparLancamentos(itens, categorias, hoje, { comStatus = false }
 
 /* Mensagens padrão (as da leitura de extrato); o assistente troca algumas. */
 const TEXTOS = {
-  desligada: 'Para ler PDF, foto ou CSV, cadastre a sua chave da xAI em Ajustes (no menu da sua conta).',
+  desligada: 'Para ler PDF, foto ou CSV, cadastre a chave da sua IA em Ajustes (no menu da sua conta).',
   demorou:   'A IA demorou demais para ler o extrato. Tente um arquivo menor.',
   recusou:   'A IA não conseguiu ler este arquivo. Tente outro formato (OFX, PDF ou uma foto mais nítida).',
   falhou:    'A IA falhou ao ler o extrato. Tente de novo em instantes.',
 };
 
+const temImagem = mensagens => (mensagens ?? []).some(m => Array.isArray(m.content) && m.content.some(p => p?.type === 'image_url'));
+
 /**
- * Um pedido a /chat/completions. `corpo` é tudo menos o modelo
- * (messages, tools, response_format…). Devolve a primeira escolha, o custo
- * em dólares (null se a xAI não informar) e os tokens.
+ * Um pedido de IA com o provedor, o modelo e a chave da conta (cfg.ia,
+ * montado por iaDaConta). `corpo` é um pedido chat/completions sem o
+ * modelo (messages, tools, response_format…). Devolve a primeira escolha,
+ * o custo em dólares (null se o provedor não informar) e os tokens.
  */
-export async function chamarGrok(config, corpo, { log, tempoLimiteMs = 150_000, textos = {} } = {}) {
+export async function chamarIa(cfg, corpo, { log, tempoLimiteMs = 150_000, textos = {}, maxTokens } = {}) {
   const t = { ...TEXTOS, ...textos };
-  // xaiChave vem de iaDaConta (chave-ia.js): a da conta que pediu.
-  if (!config.xaiChave) throw erroHttp(409, t.desligada, 'ia_sem_chave');
+  if (!cfg.ia?.chave) throw erroHttp(409, t.desligada, 'ia_sem_chave');
+  const recursos = cfg.ia.recursos ?? recursosPadrao(cfg.ia.provedor);
+  if (!recursos.imagem && temImagem(corpo.messages)) {
+    throw erroHttp(422, 'O modelo de IA escolhido não lê imagens. Para fotos e PDF escaneado, escolha em Ajustes um modelo que leia imagens.', 'ia_sem_imagem');
+  }
+  const ia = { ...cfg, ia: { ...cfg.ia, recursos } };
+  if (cfg.ia.provedor === 'anthropic') return chamarAnthropic(ia, corpo, { log, tempoLimiteMs, textos: t, maxTokens });
+  return chamarCompativel(ia, corpo, { log, tempoLimiteMs, textos: t });
+}
+
+/** Provedores no formato chat/completions (xAI, OpenAI, Gemini, DeepSeek, OpenRouter, Groq, Mistral). */
+async function chamarCompativel(cfg, corpo, { log, tempoLimiteMs, textos: t }) {
+  const { provedor, chave, modelo, recursos } = cfg.ia;
+  const p = PROVEDORES[provedor];
+  if (!p?.base) throw erroHttp(409, 'A IA cadastrada não existe mais. Escolha outra em Ajustes.', 'ia_sem_chave');
+
+  // _blocos é só do Claude (ia-anthropic.js): os outros provedores não aceitam campos a mais.
+  const messages = (corpo.messages ?? []).map(({ _blocos, ...m }) => m);
+  const pedido = { model: modelo, ...corpo, messages };
+  if (corpo.response_format?.type === 'json_schema' && !recursos.estrutura) {
+    // Sem JSON Schema no provedor: o esquema vai nas instruções e a resposta é lida com lerJson.
+    const instrucao = instrucaoJson(corpo.response_format.json_schema?.schema);
+    pedido.messages = [{ role: 'system', content: instrucao }, ...messages];
+    if (p.jsonObjeto) pedido.response_format = { type: 'json_object' };
+    else delete pedido.response_format;
+  }
+  if (p.semTemperatura) delete pedido.temperature;   // os modelos de raciocínio da OpenAI só aceitam o padrão
+  if (p.custo === 'openrouter') pedido.usage = { include: true };
 
   let resposta;
   try {
-    resposta = await fetch(URL_XAI, {
+    resposta = await fetch(`${p.base}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.xaiChave}` },
-      body: JSON.stringify({ model: config.xaiModelo, ...corpo }),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${chave}` },
+      body: JSON.stringify(pedido),
       signal: AbortSignal.timeout(tempoLimiteMs),
     });
   } catch (falha) {
-    log?.warn({ erro: falha.name }, 'Sem resposta da xAI');
+    log?.warn({ erro: falha.name, provedor }, 'Sem resposta do provedor de IA');
     throw erroHttp(502, falha.name === 'TimeoutError'
       ? t.demorou
       : 'Não deu para falar com a IA agora. Tente de novo em instantes.', 'ia_indisponivel');
@@ -125,11 +156,15 @@ export async function chamarGrok(config, corpo, { log, tempoLimiteMs = 150_000, 
   const dados = await resposta.json().catch(() => null);
   if (!resposta.ok) {
     // Guarda o motivo no log (sem o conteúdo enviado) para dar para investigar.
-    log?.warn({ status: resposta.status, motivo: String(dados?.error?.message ?? dados?.error ?? dados?.code ?? '').slice(0, 300) }, 'xAI recusou o pedido');
+    const erro = Array.isArray(dados) ? dados[0]?.error : dados?.error;
+    log?.warn({ status: resposta.status, provedor, motivo: String(erro?.message ?? erro ?? dados?.code ?? '').slice(0, 300) }, 'Provedor de IA recusou o pedido');
     if (resposta.status === 401 || resposta.status === 403) {
-      throw erroHttp(502, 'A chave da xAI foi recusada ou ficou sem crédito. Confira em console.x.ai.', 'ia_chave');
+      throw erroHttp(502, `A chave da ${p.nome} foi recusada ou ficou sem crédito. Confira em ${p.painel}.`, 'ia_chave');
     }
-    if (resposta.status === 429) {
+    if (resposta.status === 404) {
+      throw erroHttp(422, `O modelo ${modelo} não está disponível na ${p.nome}. Escolha outro em Ajustes.`, 'ia_modelo');
+    }
+    if (resposta.status === 402 || resposta.status === 429) {
       throw erroHttp(503, 'A IA está ocupada ou o crédito acabou. Tente de novo em alguns minutos.', 'ia_ocupada');
     }
     if (resposta.status === 400 || resposta.status === 413 || resposta.status === 422) {
@@ -138,10 +173,25 @@ export async function chamarGrok(config, corpo, { log, tempoLimiteMs = 150_000, 
     throw erroHttp(502, t.falhou, 'ia_indisponivel');
   }
 
-  const custo = Number(dados?.usage?.cost_in_usd_ticks) / 1e10;   // a xAI conta em "ticks": 10^10 por dólar
+  let custo = null;
+  if (p.custo === 'xai') custo = Number(dados?.usage?.cost_in_usd_ticks) / 1e10;   // a xAI conta em "ticks": 10^10 por dólar
+  if (p.custo === 'openrouter') custo = Number(dados?.usage?.cost);
   return {
     escolha:  dados?.choices?.[0],
     custoUsd: Number.isFinite(custo) ? custo : null,
     tokens:   Number(dados?.usage?.total_tokens) || 0,
   };
+}
+
+/** Lê o JSON de uma resposta (aceita bloco de código e texto em volta). Lança se não houver JSON. */
+export function lerJson(texto) {
+  const limpo = String(texto ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  try {
+    return JSON.parse(limpo);
+  } catch {
+    const inicio = limpo.indexOf('{');
+    const fim = limpo.lastIndexOf('}');
+    if (inicio < 0 || fim <= inicio) throw new SyntaxError('A resposta não tem JSON.');
+    return JSON.parse(limpo.slice(inicio, fim + 1));
+  }
 }

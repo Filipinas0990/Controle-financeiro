@@ -8,7 +8,7 @@ import { pareceOfx, lerOfx } from './ofx.js';
  *
  *  OFX: lido aqui mesmo, sem IA e sem custo.
  *  PDF, foto, CSV: o navegador prepara (texto do PDF, foto reduzida) e a
- *  API pede ao Grok para ler (POST /api/extratos/ler).
+ *  API pede à IA da conta para ler (POST /api/extratos/ler).
  *  Nada é salvo aqui: quem salva é a tela de revisão.
  * ------------------------------------------------------------------ */
 

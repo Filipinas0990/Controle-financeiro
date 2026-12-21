@@ -25,7 +25,7 @@ const ABAS = [
   ['senha', 'Senha'],
   ['metas', 'Metas financeiras'],
   ['categorias', 'Categorias'],
-  ['ia', 'Chave da IA'],
+  ['ia', 'IA'],
 ];
 
 export function Ajustes() {
@@ -53,7 +53,7 @@ export function Ajustes() {
   else if (aba === 'metas') painel = <AbaMetas />;
   else if (erroCarga) painel = <p className={classeErro} role="alert">{erroCarga}</p>;
   else if (!conta) painel = <p className="py-6 text-md text-texto-2">Carregando…</p>;
-  else if (aba === 'ia') painel = <AbaIa ia={conta.ia} aoSalvar={setConta} />;
+  else if (aba === 'ia') painel = <AbaIa ia={conta.ia} provedores={conta.provedores ?? []} aoSalvar={setConta} />;
   else painel = <AbaConta usuario={conta.usuario} aoSalvar={setConta} />;
 
   return (

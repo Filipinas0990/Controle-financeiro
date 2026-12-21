@@ -16,7 +16,7 @@ import { AvisoChaveIa } from '../../componentes/AvisoChaveIa.jsx';
 /* ------------------------------------------------------------------ *
  *  Assistente IA
  *
- *  Chat com o Grok: a pessoa manda texto, foto ou PDF e recebe cartões
+ *  Chat com a IA da conta: a pessoa manda texto, foto ou PDF e recebe cartões
  *  de lançamento para conferir. A lógica (conversa no banco, preparo dos
  *  arquivos, lançar) fica em lib/assistente.js.
  *
@@ -170,7 +170,7 @@ export function Assistente() {
       </header>
 
       <div className="flex flex-1 flex-col gap-5 px-4 py-5 sm:px-6 lg:px-7" role="log" aria-label="Conversa com o assistente">
-        <AvisoChaveIa texto="O assistente usa a sua própria chave da xAI. Cadastre a chave para começar." />
+        <AvisoChaveIa texto="O assistente usa a IA que você escolher, com a sua chave. Cadastre para começar." />
         {corpo}
         {ocupado && <Pensando texto={c.enviando ? 'Pensando…' : 'Lendo o arquivo…'} />}
       </div>

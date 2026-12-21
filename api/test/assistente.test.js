@@ -33,8 +33,8 @@ function poolFalso({ gasto = 0, categorias = [], existentes = [], historico = []
   let conversa = conversaInicial;
   const query = async (sql, p = []) => {
     const s = sql.replace(/\s+/g, ' ').trim();
-    // A chave da xAI da conta, cifrada como no banco de verdade (o id da conta é o dado autenticado).
-    if (s.startsWith('select xai_chave from usuarios')) return { rows: [{ xai_chave: cifrar(CIFRA, 'xai-falsa', p[0]) }] };
+    // A IA da conta (xAI), com a chave cifrada como no banco de verdade (o id da conta é o dado autenticado).
+    if (s.startsWith('select ia_chave, ia_provedor')) return { rows: [{ ia_chave: cifrar(CIFRA, 'xai-falsa', p[0]), ia_provedor: 'xai', ia_modelo: 'grok-4.3', ia_recursos: null }] };
     if (s.includes('from usuarios')) return { rows: [{ tipo: 'pessoal', nome: 'Filipe Oliveira' }] };
     if (s.includes('from categorias')) return { rows: categorias };
     if (s.includes('from uso_ia')) return { rows: [{ total: gasto }] };

@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { erroHttp, SENHA_MINIMA, TEXTO } from '../util.js';
-import { cifrar } from '../cifra.js';
-import { conferirChaveNaXai } from '../chave-ia.js';
+import { cifrar, decifrar } from '../cifra.js';
+import { PROVEDORES, listarModelos, modeloSugerido, provedoresPublicos, recursosPadrao } from '../provedores-ia.js';
 import { usoDoMes } from '../uso-ia.js';
 
 /* ------------------------------------------------------------------ *
@@ -10,15 +10,16 @@ import { usoDoMes } from '../uso-ia.js';
  *  GET    /conta           nome, username, e-mail, tipo e situação da IA
  *  PATCH  /conta           nome, username e/ou e-mail (trocar o e-mail pede a senha atual)
  *  PUT    /conta/senha     troca a senha (pede a atual)
- *  PUT    /conta/chave-ia  cadastra ou troca a chave da xAI (conferida na xAI)
- *  DELETE /conta/chave-ia  tira a chave
+ *  POST   /conta/ia/modelos  confere a chave no provedor e lista os modelos
+ *  PUT    /conta/ia          escolhe provedor e modelo (e cadastra a chave)
+ *  DELETE /conta/ia          tira a IA da conta
  *
  *  A chave nunca volta: a resposta diz só se há chave e os 4 últimos
  *  caracteres. Ela também nunca vai para o log.
  * ------------------------------------------------------------------ */
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CHAVE_XAI = /^xai-[A-Za-z0-9_-]{20,}$/;
+const CHAVE_FORMATO = /^[A-Za-z0-9_.:-]{16,300}$/;
 const USERNAME = /^[a-z0-9_.]{3,30}$/;
 
 export async function rotasConta(app, { config }) {
@@ -26,18 +27,22 @@ export async function rotasConta(app, { config }) {
 
   async function resumo(userId) {
     const { rows: [u] } = await app.pool.query(
-      `select id, email, nome, username, tipo, xai_chave is not null as ia, xai_chave_final
+      `select id, email, nome, username, tipo, ia_chave is not null as ia, ia_chave_final, ia_provedor, ia_modelo, ia_recursos
          from usuarios where id = $1`, [userId]);
     if (!u) throw erroHttp(401, 'Sua sessão expirou. Entre de novo.', 'sem_sessao');
+    const provedor = PROVEDORES[u.ia_provedor] ? u.ia_provedor : 'xai';   // chaves antigas eram da xAI
     return {
       usuario: { id: u.id, email: u.email, nome: u.nome, username: u.username ?? null, tipo: u.tipo, ia: u.ia },
       ia: {
         temChave:  u.ia,
-        final:     u.ia ? u.xai_chave_final : null,
-        modelo:    config.xaiModelo,
+        provedor:  u.ia ? provedor : null,
+        modelo:    u.ia ? (u.ia_modelo || (provedor === 'xai' ? config.xaiModelo : null)) : null,
+        final:     u.ia ? u.ia_chave_final : null,
+        leImagem:  { ...recursosPadrao(provedor), ...(u.ia_recursos ?? {}) }.imagem,
         gastoUsd:  await usoDoMes(app.pool, userId),
         limiteUsd: Number(config.limiteMensalUsd) || 0,
       },
+      provedores: provedoresPublicos(),
     };
   }
 
@@ -134,34 +139,92 @@ export async function rotasConta(app, { config }) {
     return reply.code(204).send();
   });
 
-  app.put('/conta/chave-ia', {
+  /* ---------- IA da conta ---------- */
+
+  const PROVEDOR = { type: 'string', pattern: '^[a-z]{2,20}$' };
+  const CHAVE = { type: 'string', minLength: 1, maxLength: 300 };
+  const MODELO = { type: 'string', pattern: '^[A-Za-z0-9._:/@+-]{1,120}$' };
+
+  function exigirCifra() {
+    if (!config.chaveCifra) throw erroHttp(503, 'O servidor ainda não guarda chaves de IA (falta CHAVE_CIFRA no .env).', 'ia_sem_cifra');
+  }
+
+  /** A chave nova (conferida no formato) ou a já guardada, se for do mesmo provedor. */
+  async function chaveParaUsar(userId, provedor, chaveNova) {
+    const p = PROVEDORES[provedor];
+    if (!p) throw erroHttp(400, 'Escolha uma IA da lista.', 'provedor_invalido');
+    if (chaveNova !== undefined) {
+      const chave = chaveNova.trim();
+      if (!CHAVE_FORMATO.test(chave) || (p.prefixo && !chave.startsWith(p.prefixo))) {
+        throw erroHttp(400, p.prefixo
+          ? `Isso não parece uma chave da ${p.nome}: ela começa com "${p.prefixo}".`
+          : `Isso não parece uma chave da ${p.nome}. Copie a chave inteira, em ${p.painel}.`, 'chave_invalida');
+      }
+      return { chave, nova: true };
+    }
+    const { rows: [linha] } = await app.pool.query('select ia_chave, ia_provedor from usuarios where id = $1', [userId]);
+    if (!linha?.ia_chave || (linha.ia_provedor ?? 'xai') !== provedor) {
+      throw erroHttp(400, `Cole a chave da ${p.nome}.`, 'chave_faltando');
+    }
+    try {
+      return { chave: decifrar(config.chaveCifra, linha.ia_chave, userId), nova: false };
+    } catch {
+      throw erroHttp(409, 'Não consegui abrir a chave guardada. Cole ela de novo.', 'ia_chave_ilegivel');
+    }
+  }
+
+  // Confere a chave no provedor e devolve os modelos (nada é guardado aqui).
+  app.post('/conta/ia/modelos', {
+    config: { rateLimit: { max: 30, timeWindow: '15 minutes' } },
+    schema: {
+      body: { type: 'object', required: ['provedor'], additionalProperties: false, properties: { provedor: PROVEDOR, chave: CHAVE } },
+    },
+  }, async request => {
+    exigirCifra();
+    const { provedor } = request.body;
+    const { chave } = await chaveParaUsar(request.user.sub, provedor, request.body.chave);
+    const modelos = await listarModelos(provedor, chave, request.log);
+    if (!modelos.length) throw erroHttp(409, `A ${PROVEDORES[provedor].nome} não ofereceu nenhum modelo para esta chave.`, 'sem_modelos');
+    const ids = modelos.map(m => m.id);
+    return { modelos: ids, sugerido: modeloSugerido(provedor, ids, config) };
+  });
+
+  // Escolhe provedor e modelo; com `chave`, cadastra (ou troca) a chave também.
+  app.put('/conta/ia', {
     config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
     schema: {
       body: {
-        type: 'object',
-        required: ['chave'],
-        additionalProperties: false,
-        properties: { chave: { type: 'string', minLength: 1, maxLength: 300 } },
+        type: 'object', required: ['provedor', 'modelo'], additionalProperties: false,
+        properties: { provedor: PROVEDOR, modelo: MODELO, chave: CHAVE },
       },
     },
   }, async request => {
+    exigirCifra();
     const userId = request.user.sub;
-    if (!config.chaveCifra) {
-      throw erroHttp(503, 'O servidor ainda não guarda chaves de IA (falta CHAVE_CIFRA no .env).', 'ia_sem_cifra');
+    const { provedor, modelo } = request.body;
+    const { chave, nova } = await chaveParaUsar(userId, provedor, request.body.chave);
+    const modelos = await listarModelos(provedor, chave, request.log);
+    const escolhido = modelos.find(m => m.id === modelo);
+    if (!escolhido) throw erroHttp(400, `A ${PROVEDORES[provedor].nome} não oferece o modelo "${modelo}" para esta chave. Escolha um da lista.`, 'modelo_invalido');
+
+    const recursos = JSON.stringify(escolhido.recursos);
+    if (nova) {
+      await app.pool.query(
+        'update usuarios set ia_chave = $1, ia_chave_final = $2, ia_provedor = $3, ia_modelo = $4, ia_recursos = $5 where id = $6',
+        [cifrar(config.chaveCifra, chave, userId), chave.slice(-4), provedor, modelo, recursos, userId]);
+    } else {
+      await app.pool.query('update usuarios set ia_provedor = $1, ia_modelo = $2, ia_recursos = $3 where id = $4',
+        [provedor, modelo, recursos, userId]);
     }
-    const chave = request.body.chave.trim();
-    if (!CHAVE_XAI.test(chave)) throw erroHttp(400, 'Isso não parece uma chave da xAI: ela começa com "xai-".', 'chave_invalida');
-    await conferirChaveNaXai(chave, request.log);
-    await app.pool.query('update usuarios set xai_chave = $1, xai_chave_final = $2 where id = $3',
-      [cifrar(config.chaveCifra, chave, userId), chave.slice(-4), userId]);
-    request.log.info('Chave de IA cadastrada');
+    request.log.info({ provedor, modelo, chaveNova: nova }, 'IA da conta definida');
     return resumo(userId);
   });
 
-  app.delete('/conta/chave-ia', async request => {
+  app.delete('/conta/ia', async request => {
     const userId = request.user.sub;
-    await app.pool.query('update usuarios set xai_chave = null, xai_chave_final = null where id = $1', [userId]);
-    request.log.info('Chave de IA removida');
+    await app.pool.query(
+      'update usuarios set ia_chave = null, ia_chave_final = null, ia_provedor = null, ia_modelo = null, ia_recursos = null where id = $1', [userId]);
+    request.log.info('IA da conta removida');
     return resumo(userId);
   });
 }

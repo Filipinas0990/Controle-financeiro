@@ -1,7 +1,7 @@
 import { emTransacao } from '../banco.js';
 import { erroHttp } from '../util.js';
 import {
-  chamarGrok, hojeNoBrasil, diaDaSemanaNoBrasil, regrasDeLancamento, listaDeCategorias,
+  chamarIa, hojeNoBrasil, diaDaSemanaNoBrasil, regrasDeLancamento, listaDeCategorias,
   idsDeCategorias, limparLancamentos,
 } from '../ia.js';
 import { categoriasParaIa } from '../categorias-conta.js';
@@ -14,7 +14,7 @@ import { resumoPeriodo, buscarLancamentos, contasPendentes, limitesDoMes, saldoE
  *  Núcleo do Assistente IA: o "cérebro", usado pelo app e pelo Telegram
  *
  *  responder() recebe a mensagem (texto, imagens, texto de arquivo), monta
- *  o histórico da conversa aberta, conversa com o Grok (laço de
+ *  o histórico da conversa aberta, conversa com a IA (laço de
  *  ferramentas) e grava tudo numa transação: a mensagem da pessoa, as
  *  intermediárias e a resposta (com a proposta, se houver).
  *
@@ -28,16 +28,16 @@ import { resumoPeriodo, buscarLancamentos, contasPendentes, limitesDoMes, saldoE
  * ------------------------------------------------------------------ */
 
 const TEMPO_LIMITE_MS = 150_000;
-const MAX_HISTORICO = 40;        // mensagens enviadas ao Grok como histórico
-const MAX_VOLTAS = 4;            // chamadas ao Grok por mensagem (ferramentas de leitura)
-const ITENS_NO_HISTORICO = 30;   // proposta maior que isso volta ao Grok resumida
+const MAX_HISTORICO = 40;        // mensagens enviadas à IA como histórico
+const MAX_VOLTAS = 4;            // chamadas à IA por mensagem (ferramentas de leitura)
+const ITENS_NO_HISTORICO = 30;   // proposta maior que isso volta à IA resumida
 
 const RESULTADO_ANTIGO = '{"omitido":"resultado de consulta anterior; consulte de novo se precisar dos números"}';
 const DATA_ARG = { type: 'string', description: 'AAAA-MM-DD' };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TEXTOS_IA = {
-  desligada: 'Para usar o assistente, cadastre a sua chave da xAI em Ajustes (no menu da sua conta).',
+  desligada: 'Para usar o assistente, escolha a sua IA e cadastre a chave em Ajustes (no menu da sua conta).',
   demorou:   'A IA demorou demais para responder. Tente de novo ou mande um arquivo menor.',
   recusou:   'A IA não conseguiu ler esta mensagem. Se mandou arquivo, tente uma foto mais nítida ou outro PDF.',
   falhou:    'A IA falhou ao responder. Tente de novo em instantes.',
@@ -88,7 +88,7 @@ function definicaoPropor(categorias) {
 /**
  * Registro das ferramentas. terminal: true mostra algo à pessoa e encerra a
  * vez; terminal: false (as de leitura do futuro consultor) executa, devolve
- * o resultado ao Grok e o laço continua. executar(ctx, args) recebe
+ * o resultado à IA e o laço continua. executar(ctx, args) recebe
  * ctx = { pool, userId, contexto, hoje, categorias }.
  */
 const FERRAMENTAS = {
@@ -118,7 +118,7 @@ const FERRAMENTAS = {
     {}, [], saldoEProjecao),
 };
 
-/** Ferramenta de leitura do consultor: definição para o Grok e execução filtrada pela conta. */
+/** Ferramenta de leitura do consultor: definição para a IA e execução filtrada pela conta. */
 function leitura(nome, descricao, propriedades, obrigatorios, consultar) {
   return {
     terminal: false,
@@ -144,7 +144,7 @@ const definicoes = categorias => Object.values(FERRAMENTAS).map(f => f.definicao
 
 /**
  * Junta as chamadas de propor_lancamentos de uma resposta numa proposta só.
- * O Grok às vezes manda a mesma chamada duas vezes em paralelo: chamadas com
+ * A IA às vezes manda a mesma chamada duas vezes em paralelo: chamadas com
  * o mesmo conteúdo contam uma vez só (senão o cartão vem com itens dobrados).
  * Itens repetidos dentro de uma chamada ficam (dois cafés iguais no extrato).
  */
@@ -186,7 +186,7 @@ const OBSERVACAO = {
   substituida: 'Substituída por uma proposta corrigida.',
 };
 
-/** O que volta ao Grok como resultado de propor_lancamentos, conforme o que a pessoa fez. */
+/** O que volta à IA como resultado de propor_lancamentos, conforme o que a pessoa fez. */
 function resultadoProposta(mensagem) {
   const p = mensagem.proposta || {};
   const todos = Array.isArray(p.itens) ? p.itens : [];
@@ -204,7 +204,7 @@ function resultadoProposta(mensagem) {
   return JSON.stringify(r);
 }
 
-/* ---------- Histórico → mensagens do Grok ---------- */
+/* ---------- Histórico → mensagens da IA ---------- */
 
 function textoDoUsuario(m) {
   const marcas = (m.anexos || []).map(a => (a.tipo === 'pdf'
@@ -213,7 +213,7 @@ function textoDoUsuario(m) {
   return [m.texto, ...marcas].filter(Boolean).join('\n') || '(mensagem vazia)';
 }
 
-function historicoParaGrok(linhas) {
+function historicoParaIa(linhas) {
   // A janela pode começar no meio de uma resposta (resultado de ferramenta
   // sem a chamada): começa sempre numa mensagem da pessoa.
   const inicio = linhas.findIndex(l => l.papel === 'usuario');
@@ -350,11 +350,11 @@ export async function responder({
     historico = rows;
   }
 
-  // Conversa com o Grok: só grava no banco se tudo der certo.
+  // Conversa com a IA: só grava no banco se tudo der certo.
   const nome = primeiroNome(usuario.nome);
-  const mensagensGrok = [
+  const mensagensIa = [
     { role: 'system', content: instrucoes(ctx.contexto, ctx.categorias, hoje, nome) },
-    ...historicoParaGrok(historico),
+    ...historicoParaIa(historico),
     { role: 'system', content: lembreteDeTom(nome) },
     { role: 'user', content: conteudoNovo(corpo) },
   ];
@@ -366,12 +366,12 @@ export async function responder({
 
   try {
     for (let volta = 0; volta < MAX_VOLTAS && !final; volta++) {
-      const { escolha, custoUsd, tokens } = await chamarGrok(ia, {
+      const { escolha, custoUsd, tokens } = await chamarIa(ia, {
         temperature: 0.4,   // um pouco de variação no jeito de falar (os números vêm das ferramentas)
-        messages: mensagensGrok,
+        messages: mensagensIa,
         tools,
         tool_choice: volta === MAX_VOLTAS - 1 ? 'none' : 'auto',
-      }, { log, tempoLimiteMs: TEMPO_LIMITE_MS, textos: TEXTOS_IA });
+      }, { log, tempoLimiteMs: TEMPO_LIMITE_MS, textos: TEXTOS_IA, maxTokens: 16_000 });
       custoTotal += custoUsd ?? 0;
       tokensTotal += tokens;
 
@@ -416,12 +416,13 @@ export async function responder({
         break;
       }
 
-      // Ferramentas de leitura (consultor): executa e devolve ao Grok.
+      // Ferramentas de leitura (consultor): executa e devolve à IA.
       const chamadasGuardadas = chamadas.map(c => chamadaCompacta(c, (() => {
         try { return JSON.parse(c.function.arguments || '{}'); } catch { return {}; }
       })()));
       intermediarias.push({ papel: 'assistente', texto: resposta, chamadas: chamadasGuardadas });
-      mensagensGrok.push({ role: 'assistant', content: resposta || null, tool_calls: chamadasGuardadas });
+      // _blocos (só no Claude): a resposta original, que volta igual na próxima volta.
+      mensagensIa.push({ role: 'assistant', content: resposta || null, tool_calls: chamadasGuardadas, ...(msg._blocos && { _blocos: msg._blocos }) });
       for (const c of chamadas) {
         const ferramenta = FERRAMENTAS[c.function.name];
         let resultado;
@@ -434,7 +435,7 @@ export async function responder({
         }
         const conteudo = JSON.stringify(resultado).slice(0, 60_000);
         intermediarias.push({ papel: 'ferramenta', texto: conteudo, ferramentaId: String(c.id) });
-        mensagensGrok.push({ role: 'tool', tool_call_id: String(c.id), content: conteudo });
+        mensagensIa.push({ role: 'tool', tool_call_id: String(c.id), content: conteudo });
       }
     }
   } finally {
@@ -482,7 +483,7 @@ export async function responder({
   });
 
   log?.info({
-    modelo: config.xaiModelo, origem, tokens: tokensTotal, custoUsd: custoTotal || null,
+    modelo: ia.ia.modelo, provedor: ia.ia.provedor, origem, tokens: tokensTotal, custoUsd: custoTotal || null,
     itens: final.proposta?.itens.length ?? 0, voltas: intermediarias.filter(m => m.papel === 'assistente').length + 1,
     ms: Date.now() - inicioMs,
   }, 'Assistente respondeu');

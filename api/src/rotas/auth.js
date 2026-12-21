@@ -20,7 +20,7 @@ const RENOVAR_APOS_S = 24 * 60 * 60; // renova a sessão de quem usa o app todo 
 let hashFantasma = null;
 const obterHashFantasma = async () => (hashFantasma ??= await bcrypt.hash('senha-que-ninguem-usa', 12));
 
-// ia: a conta tem chave da xAI cadastrada (o front avisa onde cadastrar).
+// ia: a conta tem uma IA cadastrada (o front avisa onde cadastrar).
 const publico = u => ({ id: u.id, email: u.email, nome: u.nome, username: u.username ?? null, tipo: u.tipo, ia: !!u.ia });
 
 export async function rotasAuth(app, { config }) {
@@ -53,7 +53,7 @@ export async function rotasAuth(app, { config }) {
   }, async (request, reply) => {
     const email = request.body.email.trim().toLowerCase();
     const { rows: [usuario] } = await app.pool.query(
-      'select id, email, nome, username, tipo, senha_hash, xai_chave is not null as ia from usuarios where email = $1', [email]);
+      'select id, email, nome, username, tipo, senha_hash, ia_chave is not null as ia from usuarios where email = $1', [email]);
 
     const confere = await bcrypt.compare(request.body.senha, usuario?.senha_hash ?? await obterHashFantasma());
     if (!usuario || !confere) {
@@ -70,7 +70,7 @@ export async function rotasAuth(app, { config }) {
 
   app.get('/auth/eu', { preHandler: app.autenticar }, async (request, reply) => {
     const { rows: [usuario] } = await app.pool.query(
-      'select id, email, nome, username, tipo, xai_chave is not null as ia from usuarios where id = $1', [request.user.sub]);
+      'select id, email, nome, username, tipo, ia_chave is not null as ia from usuarios where id = $1', [request.user.sub]);
     if (!usuario) {
       // Conta apagada enquanto a sessão ainda valia.
       reply.clearCookie(COOKIE_SESSAO, { path: opcoesCookie.path });

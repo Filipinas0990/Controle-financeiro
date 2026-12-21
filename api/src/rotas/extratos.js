@@ -1,13 +1,13 @@
 import { erroHttp } from '../util.js';
 import {
-  chamarGrok, hojeNoBrasil, regrasDeLancamento, listaDeCategorias, idsDeCategorias,
+  chamarIa, lerJson, hojeNoBrasil, regrasDeLancamento, listaDeCategorias, idsDeCategorias,
   limparLancamentos, CORPO_CATEGORIAS, IMAGEM,
 } from '../ia.js';
 import { registrarUso } from '../uso-ia.js';
 import { iaDaConta } from '../chave-ia.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/extratos/ler: lê um extrato com IA (Grok, da xAI)
+ *  /api/extratos/ler: lê um extrato com a IA da conta
  *
  *  O navegador já faz a parte pesada: tira o texto do PDF (ou desenha as
  *  páginas escaneadas como imagem) e diminui as fotos. Aqui chega só o
@@ -16,7 +16,7 @@ import { iaDaConta } from '../chave-ia.js';
  *  rota normal de transações.
  *
  *  Arquivo OFX nem passa por aqui: é lido no navegador, sem custo.
- *  O conteúdo do extrato nunca vai para o log. O pedido à xAI e as regras
+ *  O conteúdo do extrato nunca vai para o log. O pedido à IA e as regras
  *  de leitura ficam em src/ia.js (o assistente usa os mesmos).
  * ------------------------------------------------------------------ */
 
@@ -91,14 +91,14 @@ export async function rotasExtratos(app, { config }) {
       for (const url of imagens) conteudo.push({ type: 'image_url', image_url: { url, detail: 'high' } });
     }
 
-    const { escolha, custoUsd, tokens } = await chamarGrok(ia, {
+    const { escolha, custoUsd, tokens } = await chamarIa(ia, {
       temperature: 0,
       messages: [
         { role: 'system', content: instrucoes(categorias, hoje) },
         { role: 'user', content: conteudo },
       ],
       response_format: { type: 'json_schema', json_schema: { name: 'extrato', strict: true, schema: esquema(categorias) } },
-    }, { log: request.log, tempoLimiteMs: TEMPO_LIMITE_MS });
+    }, { log: request.log, tempoLimiteMs: TEMPO_LIMITE_MS, maxTokens: 32_000 });
     await registrarUso(app.pool, request.user.sub, 'extrato', custoUsd);
 
     if (escolha?.finish_reason === 'length') {
@@ -106,14 +106,14 @@ export async function rotasExtratos(app, { config }) {
     }
     let lido;
     try {
-      lido = JSON.parse(escolha?.message?.content ?? '');
+      lido = lerJson(escolha?.message?.content);
     } catch {
-      request.log.warn({ finish: escolha?.finish_reason }, 'Resposta da xAI fora do formato');
+      request.log.warn({ finish: escolha?.finish_reason, provedor: ia.ia.provedor }, 'Resposta da IA fora do formato');
       throw erroHttp(502, 'A IA respondeu fora do formato esperado. Tente de novo.', 'ia_formato');
     }
 
     const lancamentos = limparLancamentos(lido?.lancamentos, categorias, hoje);
-    request.log.info({ modelo: config.xaiModelo, lancamentos: lancamentos.length, tokens, custoUsd }, 'Extrato lido');
+    request.log.info({ provedor: ia.ia.provedor, modelo: ia.ia.modelo, lancamentos: lancamentos.length, tokens, custoUsd }, 'Extrato lido');
     return {
       lancamentos,
       aviso: String(lido?.aviso ?? '').trim().slice(0, 300),

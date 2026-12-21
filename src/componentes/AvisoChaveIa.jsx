@@ -5,7 +5,7 @@ import { btn, cx } from '../estilos/classes.js';
 import { Icone } from './Icone.jsx';
 
 /* ------------------------------------------------------------------ *
- *  Aviso "cadastre a sua chave da xAI" (cada conta usa a própria).
+ *  Aviso "cadastre a chave da sua IA" (cada conta usa a própria).
  *  Some sozinho quando a conta tem chave ou na demonstração.
  * ------------------------------------------------------------------ */
 

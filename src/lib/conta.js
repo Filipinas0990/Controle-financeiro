@@ -5,8 +5,8 @@ import { estado, avisarMudanca } from './estado.js';
  *  Ajustes da conta (/api/conta)
  *
  *  Cada resposta traz { usuario, ia }: o usuario atualiza o estado na
- *  hora (nome e @ no menu, aviso de chave no assistente). A chave da
- *  xAI só vai (PUT); nunca volta, só "temChave" e os 4 últimos caracteres.
+ *  hora (nome e @ no menu, aviso de chave no assistente). A chave da IA
+ *  só vai (POST/PUT); nunca volta, só "temChave" e os 4 últimos caracteres.
  * ------------------------------------------------------------------ */
 
 export const SENHA_MINIMA = 8;   // igual à da API (api/src/util.js)
@@ -26,9 +26,15 @@ export const salvarPerfil = campos => api('/conta', { metodo: 'PATCH', corpo: ca
 
 export const trocarSenha = (atual, nova) => api('/conta/senha', { metodo: 'PUT', corpo: { senha_atual: atual, senha_nova: nova } });
 
-export const salvarChaveIa = chave => api('/conta/chave-ia', { metodo: 'PUT', corpo: { chave } }).then(aplicar);
+/** Confere a chave no provedor e lista os modelos. Sem chave, usa a guardada (mesmo provedor). → { modelos, sugerido } */
+export const listarModelosIa = (provedor, chave) =>
+  api('/conta/ia/modelos', { metodo: 'POST', corpo: chave ? { provedor, chave } : { provedor } });
 
-export const removerChaveIa = () => api('/conta/chave-ia', { metodo: 'DELETE' }).then(aplicar);
+/** Escolhe provedor e modelo; com chave, cadastra (ou troca) a chave também. */
+export const salvarIa = ({ provedor, modelo, chave }) =>
+  api('/conta/ia', { metodo: 'PUT', corpo: chave ? { provedor, modelo, chave } : { provedor, modelo } }).then(aplicar);
+
+export const removerIa = () => api('/conta/ia', { metodo: 'DELETE' }).then(aplicar);
 
 /** Para os avisos: a conta precisa cadastrar a chave para usar a IA? */
 export const faltaChaveIa = () => !estado.demo && !!estado.usuario && !estado.usuario.ia;

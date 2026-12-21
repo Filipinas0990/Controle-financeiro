@@ -44,7 +44,7 @@ function montar({ contas = [], codigo = null, dono = null, erroResponder = null,
     if (s.includes('from telegram_vinculos v')) { if (quebrar) throw new Error('banco fora'); return { rows: contas }; }
     if (s.startsWith('delete from telegram_codigos')) return { rows: codigo ? [{ user_id: codigo }] : [] };
     if (s.startsWith('select tipo, nome from usuarios')) return { rows: [{ tipo: 'pessoal', nome: 'Filipe' }] };
-    if (s.startsWith('select xai_chave from usuarios')) return { rows: [{ xai_chave: cifrar(CIFRA, 'xai-falsa', p[0]) }] };
+    if (s.startsWith('select ia_chave, ia_provedor')) return { rows: [{ ia_chave: cifrar(CIFRA, 'xai-falsa', p[0]), ia_provedor: 'xai', ia_modelo: 'grok-4.3', ia_recursos: null }] };
     if (s.includes('count(*)')) return { rows: [{ total: 0 }] };
     if (s.includes('from telegram_pendencias')) return { rows: pendencia ? [pendencia] : [], rowCount: pendencia ? 1 : 0 };
     if (s.startsWith('select user_id from mensagens')) return { rows: dono ? [{ user_id: dono }] : [] };

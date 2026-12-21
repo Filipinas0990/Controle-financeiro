@@ -111,7 +111,7 @@ export function ModalImportar({ id }) {
     conteudo = (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <Icone nome="relogio" className="size-8 animate-pulsar text-marca-600" />
-        <p className="text-md font-semibold">{usaIa(arquivos) ? 'O Grok está lendo o extrato…' : 'Lendo o arquivo…'}</p>
+        <p className="text-md font-semibold">{usaIa(arquivos) ? 'A IA está lendo o extrato…' : 'Lendo o arquivo…'}</p>
         {usaIa(arquivos) && <p className="text-sm text-texto-2">Pode levar até um minuto.</p>}
       </div>
     );
@@ -141,7 +141,7 @@ export function ModalImportar({ id }) {
           <p className="text-xs text-texto-2">
             {leitura.origem === 'ofx'
               ? 'Lido do arquivo OFX, sem custo. Confira antes de importar.'
-              : `${['Lido pelo Grok', custoTexto(leitura.custoUsd)].filter(Boolean).join(' · ')}. Confira antes de importar: a IA pode errar.`}
+              : `${['Lido pela IA', custoTexto(leitura.custoUsd)].filter(Boolean).join(' · ')}. Confira antes de importar: a IA pode errar.`}
           </p>
         </div>
         {leitura.aviso && (
@@ -205,10 +205,10 @@ export function ModalImportar({ id }) {
           <input ref={entrada} type="file" className="sr-only" accept={ACEITOS} multiple onChange={e => escolher(e.target.files)} />
         </label>
         {erro && <p className={classeErro} role="alert">{erro}</p>}
-        <AvisoChaveIa texto="Para ler PDF, foto ou CSV, cadastre a sua chave da xAI. OFX funciona sem chave." />
+        <AvisoChaveIa texto="Para ler PDF, foto ou CSV, escolha a sua IA e cadastre a chave. OFX funciona sem chave." />
         <div className={modalInfo}>
           <span><b>OFX (recomendado):</b> lido aqui mesmo, sem custo. Quase todo banco exporta: procure “Exportar extrato” e escolha OFX ou Money.</span>
-          <span><b>PDF, foto ou CSV:</b> lido pelo Grok (IA) com a sua chave da xAI, por uns centavos de dólar por extrato.</span>
+          <span><b>PDF, foto ou CSV:</b> lido pela IA que você escolheu em Ajustes, com a sua chave, por uns centavos de dólar por extrato.</span>
           <span>Nada é salvo antes de você revisar.</span>
         </div>
       </>

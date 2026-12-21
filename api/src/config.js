@@ -56,7 +56,7 @@ export function lerConfig() {
     cookieSeguro: booleano('COOKIE_SECURE', true),
     duracaoSessaoDias: Number(process.env.SESSAO_DIAS) || 7,
     nivelLog:     process.env.LOG_LEVEL || 'info',
-    // IA: cada conta cadastra a própria chave da xAI (Ajustes). A
+    // IA: cada conta escolhe a IA e cadastra a própria chave (Ajustes). A
     // CHAVE_CIFRA cifra essas chaves no banco; sem ela, ninguém cadastra chave.
     chaveCifra:   lerChaveCifra(),
     xaiModelo:    process.env.XAI_MODELO || 'grok-4.3',

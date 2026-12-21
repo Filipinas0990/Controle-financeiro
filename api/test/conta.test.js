@@ -22,21 +22,28 @@ test('cifra: volta igual, mas não abre em outra conta nem mexida', () => {
   assert.throws(() => decifrar(CIFRA, [v, iv, tag, `A${dados.slice(1)}`].join(':'), 'conta-1'));
 });
 
-const poolCom = xaiChave => ({ query: async sql => (sql.includes('xai_chave') ? { rows: [{ xai_chave: xaiChave }] } : { rows: [{ total: 0 }] }) });
+const linhaIa = (chave, extra = {}) => ({ ia_chave: chave, ia_provedor: 'xai', ia_modelo: null, ia_recursos: null, ...extra });
+const poolCom = linha => ({ query: async sql => (sql.includes('ia_chave') ? { rows: [linha] } : { rows: [{ total: 0 }] }) });
 
 test('iaDaConta: sem chave cadastrada, diz onde cadastrar', async () => {
-  await assert.rejects(iaDaConta(poolCom(null), { chaveCifra: CIFRA }, 'u'),
+  await assert.rejects(iaDaConta(poolCom(linhaIa(null)), { chaveCifra: CIFRA }, 'u'),
     e => e.statusCode === 409 && e.codigo === 'ia_sem_chave' && /Ajustes/.test(e.message));
 });
 
-test('iaDaConta: devolve a config com a chave daquela conta', async () => {
-  const ia = await iaDaConta(poolCom(cifrar(CIFRA, CHAVE, 'u')), { chaveCifra: CIFRA, xaiModelo: 'grok-4.3' }, 'u');
-  assert.equal(ia.xaiChave, CHAVE);
-  assert.equal(ia.xaiModelo, 'grok-4.3');
+test('iaDaConta: devolve provedor, modelo, recursos e a chave daquela conta', async () => {
+  // Chave antiga (só xAI, sem modelo): vale o modelo do .env.
+  const antiga = await iaDaConta(poolCom(linhaIa(cifrar(CIFRA, CHAVE, 'u'))), { chaveCifra: CIFRA, xaiModelo: 'grok-4.3' }, 'u');
+  assert.deepEqual(antiga.ia, { provedor: 'xai', chave: CHAVE, modelo: 'grok-4.3', recursos: { imagem: true, estrutura: true, esforco: false } });
+
+  const claude = await iaDaConta(poolCom(linhaIa(cifrar(CIFRA, 'sk-ant-chave-de-teste-123456', 'u'),
+    { ia_provedor: 'anthropic', ia_modelo: 'claude-haiku-5-5', ia_recursos: { imagem: true, estrutura: true, esforco: true } })), { chaveCifra: CIFRA }, 'u');
+  assert.equal(claude.ia.provedor, 'anthropic');
+  assert.equal(claude.ia.modelo, 'claude-haiku-5-5');
+  assert.equal(claude.ia.recursos.esforco, true);
 });
 
 test('iaDaConta: chave cifrada para outra conta não serve', async () => {
-  await assert.rejects(iaDaConta(poolCom(cifrar(CIFRA, CHAVE, 'outra')), { chaveCifra: CIFRA }, 'u'),
+  await assert.rejects(iaDaConta(poolCom(linhaIa(cifrar(CIFRA, CHAVE, 'outra'))), { chaveCifra: CIFRA }, 'u'),
     e => e.codigo === 'ia_chave_ilegivel');
 });
 
@@ -44,7 +51,7 @@ test('iaDaConta: chave cifrada para outra conta não serve', async () => {
 async function montar() {
   const conta = {
     id: 'u', email: 'filipe@exemplo.com', nome: 'Filipe', tipo: 'pessoal',
-    senha_hash: await bcrypt.hash('senha-certa', 4), xai_chave: null, xai_chave_final: null, username: null,
+    senha_hash: await bcrypt.hash('senha-certa', 4), ia_chave: null, ia_chave_final: null, ia_provedor: null, ia_modelo: null, ia_recursos: null, username: null,
   };
   const metas = [];   // tabela metas falsa (de todas as contas)
   let proximo = 0;
@@ -52,7 +59,8 @@ async function montar() {
     const s = sql.replace(/\s+/g, ' ').trim();
     if (s.includes('from uso_ia')) return { rows: [{ total: 0.25 }] };
     if (s.startsWith('select email, senha_hash from usuarios')) return { rows: [conta] };
-    if (s.startsWith('select id, email, nome, username, tipo, xai_chave is not null as ia')) return { rows: [{ ...conta, ia: conta.xai_chave != null }] };
+    if (s.startsWith('select id, email, nome, username, tipo, ia_chave is not null as ia')) return { rows: [{ ...conta, ia: conta.ia_chave != null }] };
+    if (s.startsWith('select ia_chave, ia_provedor from usuarios')) return { rows: [conta] };
     if (s.startsWith('select count(*)::int as total from metas')) return { rows: [{ total: metas.filter(m => m.user_id === p[0]).length }] };
     if (s.startsWith('select * from metas')) return { rows: metas.filter(m => m.user_id === p[0] && m.contexto === p[1]) };
     if (s.startsWith('insert into metas')) {
@@ -75,13 +83,13 @@ async function montar() {
       return { rows: [], rowCount: i >= 0 ? 1 : 0 };
     }
     if (s.startsWith('update usuarios set senha_hash')) { conta.senha_hash = p[0]; return { rows: [] }; }
-    if (s.startsWith('update usuarios set xai_chave = null')) { conta.xai_chave = null; conta.xai_chave_final = null; return { rows: [] }; }
-    if (s.startsWith('update usuarios set xai_chave = $1')) { [conta.xai_chave, conta.xai_chave_final] = p; return { rows: [] }; }
     if (s.startsWith('update usuarios set')) {
-      const colunas = s.slice('update usuarios set '.length, s.indexOf(' where')).split(', ').map(c => c.split(' = ')[0]);
-      if (colunas.includes('email') && p[colunas.indexOf('email')] === 'usado@exemplo.com') throw Object.assign(new Error('duplicado'), { code: '23505', constraint: 'usuarios_email_key' });
-      if (colunas.includes('username') && p[colunas.indexOf('username')] === 'usado') throw Object.assign(new Error('duplicado'), { code: '23505', constraint: 'usuarios_username_unico' });
-      colunas.forEach((c, i) => { conta[c] = p[i]; });
+      const pares = s.slice('update usuarios set '.length, s.indexOf(' where')).split(', ').map(c => c.split(' = '));
+      const colunas = pares.map(([c]) => c);
+      const valorDe = v => (v === 'null' ? null : p[Number(v.slice(1)) - 1]);
+      if (colunas.includes('email') && valorDe(pares[colunas.indexOf('email')][1]) === 'usado@exemplo.com') throw Object.assign(new Error('duplicado'), { code: '23505', constraint: 'usuarios_email_key' });
+      if (colunas.includes('username') && valorDe(pares[colunas.indexOf('username')][1]) === 'usado') throw Object.assign(new Error('duplicado'), { code: '23505', constraint: 'usuarios_username_unico' });
+      pares.forEach(([c, v]) => { const valor = valorDe(v); conta[c] = c === 'ia_recursos' && valor ? JSON.parse(valor) : valor; });
       return { rows: [] };
     }
     return { rows: [] };
@@ -100,45 +108,81 @@ test('conta: sem sessão, 401', async () => {
   await app.close();
 });
 
-test('conta: cadastra a chave conferida na xAI, guarda cifrada e nunca devolve', async () => {
-  const { app, conta, pedir } = await montar();
+/** Provedor falso: responde a lista de modelos (e conta os pedidos). */
+function provedorFalso({ status = 200, modelos = ['gpt-5-mini', 'gpt-5', 'text-embedding-3-small', 'whisper-1', 'dall-e-3'] } = {}) {
   const pedidos = [];
-  globalThis.fetch = async (url, opcoes) => { pedidos.push([url, opcoes.headers.Authorization]); return new Response('{"models":[]}', { status: 200 }); };
+  globalThis.fetch = async (url, opcoes = {}) => {
+    pedidos.push({ url: String(url), auth: opcoes.headers?.Authorization });
+    if (status !== 200) return new Response('{}', { status });
+    return new Response(JSON.stringify({ data: modelos.map(id => ({ id })) }), { status: 200 });
+  };
+  return pedidos;
+}
 
-  const r = await pedir('PUT', '/api/conta/chave-ia', { chave: `  ${CHAVE}  ` });
+const CHAVE_OPENAI = `sk-proj-${'Z9y8'.repeat(10)}`;
+
+test('conta: confere a chave, lista os modelos de conversa e guarda tudo cifrado', async () => {
+  const { app, conta, pedir } = await montar();
+  const pedidos = provedorFalso();
+
+  const lista = await pedir('POST', '/api/conta/ia/modelos', { provedor: 'openai', chave: `  ${CHAVE_OPENAI} ` });
+  assert.equal(lista.statusCode, 200);
+  assert.deepEqual(lista.json().modelos, ['gpt-5', 'gpt-5-mini'], 'sem embeddings, voz ou imagem');
+  assert.equal(lista.json().sugerido, 'gpt-5-mini');
+  assert.equal(pedidos[0].url, 'https://api.openai.com/v1/models');
+  assert.equal(pedidos[0].auth, `Bearer ${CHAVE_OPENAI}`);
+  assert.equal(conta.ia_chave, null, 'listar não guarda nada');
+
+  const r = await pedir('PUT', '/api/conta/ia', { provedor: 'openai', modelo: 'gpt-5-mini', chave: CHAVE_OPENAI });
   assert.equal(r.statusCode, 200);
-  assert.equal(pedidos.length, 1);
-  assert.match(pedidos[0][0], /language-models/);
-  assert.equal(pedidos[0][1], `Bearer ${CHAVE}`);
-  assert.ok(!r.body.includes(CHAVE), 'a resposta não pode trazer a chave');
-  assert.deepEqual(r.json().ia.temChave, true);
-  assert.equal(r.json().ia.final, CHAVE.slice(-4));
+  assert.ok(!r.body.includes(CHAVE_OPENAI), 'a resposta não pode trazer a chave');
+  assert.deepEqual(
+    { temChave: r.json().ia.temChave, provedor: r.json().ia.provedor, modelo: r.json().ia.modelo, final: r.json().ia.final },
+    { temChave: true, provedor: 'openai', modelo: 'gpt-5-mini', final: CHAVE_OPENAI.slice(-4) });
   assert.equal(r.json().usuario.ia, true);
-  assert.ok(conta.xai_chave.startsWith('v1:') && !conta.xai_chave.includes(CHAVE), 'no banco, só cifrada');
-  assert.equal(decifrar(CIFRA, conta.xai_chave, 'u'), CHAVE);
+  assert.ok(r.json().provedores.some(p => p.id === 'anthropic'));
+  assert.ok(conta.ia_chave.startsWith('v1:') && !conta.ia_chave.includes(CHAVE_OPENAI), 'no banco, só cifrada');
+  assert.equal(decifrar(CIFRA, conta.ia_chave, 'u'), CHAVE_OPENAI);
+  assert.deepEqual(conta.ia_recursos, { imagem: true, estrutura: true, esforco: false });
 
-  const lida = await pedir('GET', '/api/conta');
-  assert.ok(!lida.body.includes(CHAVE));
-  assert.equal(lida.json().ia.gastoUsd, 0.25);
+  // Trocar só o modelo usa a chave guardada (do mesmo provedor).
+  const outro = await pedir('PUT', '/api/conta/ia', { provedor: 'openai', modelo: 'gpt-5' });
+  assert.equal(outro.statusCode, 200);
+  assert.equal(conta.ia_modelo, 'gpt-5');
+  assert.equal(pedidos.at(-1).auth, `Bearer ${CHAVE_OPENAI}`);
 
-  const sem = await pedir('DELETE', '/api/conta/chave-ia');
+  // Outro provedor sem chave nova: pede a chave.
+  const semChave = await pedir('PUT', '/api/conta/ia', { provedor: 'gemini', modelo: 'gemini-2.5-flash' });
+  assert.equal(semChave.json().codigo, 'chave_faltando');
+  assert.equal(conta.ia_provedor, 'openai');
+
+  const sem = await pedir('DELETE', '/api/conta/ia');
   assert.equal(sem.json().ia.temChave, false);
-  assert.equal(conta.xai_chave, null);
+  assert.equal(conta.ia_chave, null);
+  assert.equal(conta.ia_provedor, null);
   await app.close();
 });
 
-test('conta: chave fora do formato ou recusada pela xAI não é guardada', async () => {
+test('conta: chave fora do formato, recusada ou modelo que o provedor não tem não são guardados', async () => {
   const { app, conta, pedir } = await montar();
-  let chamadas = 0;
-  globalThis.fetch = async () => { chamadas++; return new Response('{}', { status: 401 }); };
-  const formato = await pedir('PUT', '/api/conta/chave-ia', { chave: 'sk-123' });
+  let pedidos = provedorFalso({ status: 401 });
+  const formato = await pedir('PUT', '/api/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: 'sk-123456789012345678' });
   assert.equal(formato.statusCode, 400);
   assert.equal(formato.json().codigo, 'chave_invalida');
-  assert.equal(chamadas, 0);
-  const recusada = await pedir('PUT', '/api/conta/chave-ia', { chave: CHAVE });
+  assert.match(formato.json().erro, /xai-/);
+  assert.equal(pedidos.length, 0);
+
+  const recusada = await pedir('PUT', '/api/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: CHAVE });
   assert.equal(recusada.statusCode, 400);
   assert.equal(recusada.json().codigo, 'chave_recusada');
-  assert.equal(conta.xai_chave, null);
+
+  pedidos = provedorFalso({ modelos: ['grok-4.3'] });
+  const modelo = await pedir('PUT', '/api/conta/ia', { provedor: 'xai', modelo: 'grok-inventado', chave: CHAVE });
+  assert.equal(modelo.json().codigo, 'modelo_invalido');
+
+  const provedor = await pedir('PUT', '/api/conta/ia', { provedor: 'inventada', modelo: 'x', chave: CHAVE });
+  assert.equal(provedor.json().codigo, 'provedor_invalido');
+  assert.equal(conta.ia_chave, null);
   await app.close();
 });
 

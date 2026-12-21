@@ -15,6 +15,7 @@
     "dev": "node --watch --env-file=.env src/servidor.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.23.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/jwt": "^10.2.9",
     "@fastify/rate-limit": "^11.3.0",
