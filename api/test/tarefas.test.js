@@ -50,7 +50,7 @@ test('novo quadro já vem com as 3 colunas, numa transação', async () => {
 test('o 31º quadro é recusado', async () => {
   const { app, pedir } = await montar({ contagem: 30 });
   const r = await pedir('POST', '/api/v1/quadros', { nome: 'Mais um' });
-  assert.equal(r.statusCode, 400);
+  assert.equal(r.statusCode, 409);
   assert.equal(r.json().codigo, 'limite_quadros');
   await app.close();
 });
@@ -98,7 +98,7 @@ test('renumerar colunas de um quadro de outra conta: 404, sem mexer em nada', as
 test('arrastar cartão para coluna cheia (500) é recusado; a contagem trava a coluna de destino', async () => {
   const { app, sql, pedir } = await montar({ contagem: 500 });
   const r = await pedir('PATCH', `/api/v1/cartoes/${ID}`, { coluna_id: '00000000-0000-0000-0000-0000000000bb', ordem: 2 });
-  assert.equal(r.statusCode, 400);
+  assert.equal(r.statusCode, 409);
   assert.equal(r.json().codigo, 'limite_cartoes');
   assert.ok(!sql.some(([s]) => s.startsWith('update')));
   const textos = sql.map(([s]) => s);

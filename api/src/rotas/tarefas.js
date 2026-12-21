@@ -41,7 +41,13 @@ const EDITAVEIS = {
   colunas: { nome: NOME, ordem: ORDEM },
   cartoes: { coluna_id: UUID, titulo: TITULO, descricao: DESCRICAO, prazo: PRAZO, etiqueta: ETIQUETA, ordem: ORDEM },
 };
-const NAO_ACHOU = { quadros: 'Quadro', colunas: 'Coluna', cartoes: 'Cartão' };
+// 404 de cada tabela: { erro, codigo } no singular, como no resto da API.
+const NAO_ACHOU = {
+  quadros: ['Quadro não encontrado.', 'quadro_inexistente'],
+  colunas: ['Coluna não encontrada.', 'coluna_inexistente'],
+  cartoes: ['Cartão não encontrado.', 'cartao_inexistente'],
+};
+const naoAchou = tabela => erroHttp(404, ...NAO_ACHOU[tabela]);
 // Pai de cada tabela: [tabela do pai, coluna que aponta para ele].
 const PAI = { colunas: ['quadros', 'quadro_id'], cartoes: ['colunas', 'coluna_id'] };
 
@@ -50,7 +56,7 @@ const limpar = texto => (typeof texto === 'string' ? texto.replace(/\s+/g, ' ').
 /** Trava a linha do pai (da conta) até o fim da transação; 404 se não existe. */
 async function travarPai(cliente, tabelaPai, id, userId) {
   const { rows } = await cliente.query(`select id from ${tabelaPai} where id = $1 and user_id = $2 for update`, [id, userId]);
-  if (!rows.length) throw erroHttp(404, `${NAO_ACHOU[tabelaPai]} não encontrado.`, `${tabelaPai}_inexistente`);
+  if (!rows.length) throw naoAchou(tabelaPai);
 }
 
 /** Recusa se o pai já tem o máximo de filhos (sem contar `semContar`, o item que está sendo movido). */
@@ -60,7 +66,7 @@ async function conferirLimite(cliente, tabela, paiId, userId, semContar = null) 
     `select count(*)::int as total from ${tabela} where ${campo} = $1 and user_id = $2${semContar ? ' and id <> $3' : ''}`,
     semContar ? [paiId, userId, semContar] : [paiId, userId]);
   if (total >= LIMITE[tabela]) {
-    throw erroHttp(400, tabela === 'cartoes' ? `Esta coluna já tem ${LIMITE.cartoes} cartões.` : `Este quadro já tem ${LIMITE.colunas} colunas.`, `limite_${tabela}`);
+    throw erroHttp(409, tabela === 'cartoes' ? `Esta coluna já tem ${LIMITE.cartoes} cartões.` : `Este quadro já tem ${LIMITE.colunas} colunas.`, `limite_${tabela}`);
   }
 }
 
@@ -99,7 +105,7 @@ export async function rotasTarefas(app) {
       const { texto, valores } = montarUpdate(tabela, Object.keys(EDITAVEIS[tabela]), campos, { id: request.params.id, userId });
       const atualizar = async (cliente) => {
         const { rows: [linha] } = await cliente.query(texto, valores);
-        if (!linha) throw erroHttp(404, `${NAO_ACHOU[tabela]} não encontrado.`, `${tabela}_inexistente`);
+        if (!linha) throw naoAchou(tabela);
         return semDono(linha);
       };
       // Cartão indo para outra coluna: a de destino é travada e não pode passar do limite.
@@ -116,7 +122,7 @@ export async function rotasTarefas(app) {
     app.delete(`/${tabela}/:id`, { schema: { params: PARAM_ID } }, async (request, reply) => {
       const { rowCount } = await app.pool.query(
         `delete from ${tabela} where id = $1 and user_id = $2`, [request.params.id, request.user.sub]);
-      if (!rowCount) throw erroHttp(404, `${NAO_ACHOU[tabela]} não encontrado.`, `${tabela}_inexistente`);
+      if (!rowCount) throw naoAchou(tabela);
       return reply.code(204).send();
     });
   }
@@ -129,7 +135,7 @@ export async function rotasTarefas(app) {
       const { rows: [{ total }] } = await cliente.query('select count(*)::int as total from quadros where user_id = $1', [userId]);
       // Quadro da primeira visita: só se a conta ainda não tem nenhum (duas abas não criam dois).
       if (request.body.inicial && total > 0) throw erroHttp(409, 'A conta já tem um quadro.', 'quadro_existente');
-      if (total >= LIMITE.quadros) throw erroHttp(400, `Você chegou ao máximo de ${LIMITE.quadros} quadros.`, 'limite_quadros');
+      if (total >= LIMITE.quadros) throw erroHttp(409, `Você chegou ao máximo de ${LIMITE.quadros} quadros.`, 'limite_quadros');
       let { ordem } = request.body;
       if (ordem == null) {
         ({ rows: [{ proxima: ordem }] } = await cliente.query(

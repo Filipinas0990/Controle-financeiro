@@ -55,7 +55,7 @@ test('fichas: recusa dia 8, dia repetido, item sem séries e limite cheio', asyn
   const cheio = await montar({ contagem: 30 });
   const r = await cheio.pedir('POST', '/fichas', FICHA);
   assert.equal(r.statusCode, 409);
-  assert.equal(r.json().codigo, 'fichas_demais');
+  assert.equal(r.json().codigo, 'limite_fichas');
   await cheio.app.close();
 });
 

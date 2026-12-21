@@ -2,6 +2,9 @@ import { montarInsert, semDono, listaDeIds, UUID, TEXTO_OPCIONAL } from '../util
 
 /* ------------------------------------------------------------------ *
  *  /api/v1/logs: histórico de atividades
+ *
+ *    GET    /logs?mes_id=a,b   os últimos 500 dos meses
+ *    POST   /logs              registra um (201 com o registro)
  * ------------------------------------------------------------------ */
 
 const COLUNAS = ['mes_id', 'acao', 'descricao', 'valor', 'extra'];
@@ -43,7 +46,7 @@ export async function rotasLogs(app) {
 
   app.post('/logs', { schema: { body: NOVO } }, async (request, reply) => {
     const { texto, valores } = montarInsert('logs', COLUNAS, [request.body], { user_id: request.user.sub });
-    const { rows } = await app.pool.query(texto, valores);
-    return reply.code(201).send(rows.map(semDono));
+    const { rows: [log] } = await app.pool.query(texto, valores);
+    return reply.code(201).send(semDono(log));
   });
 }

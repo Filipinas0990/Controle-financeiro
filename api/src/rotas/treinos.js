@@ -103,7 +103,7 @@ const comJson = (campos, ...chaves) => {
   return saida;
 };
 
-const naoAchou = oque => erroHttp(404, `${oque} não existe mais.`, 'nao_encontrado');
+const naoAchou = (oque, codigo) => erroHttp(404, `${oque} não existe mais.`, `${codigo}_inexistente`);
 
 export async function rotasTreinos(app) {
   app.addHook('onRequest', app.autenticar);
@@ -126,7 +126,7 @@ export async function rotasTreinos(app) {
   app.post('/exercicios', { schema: { body: corpo(EXERCICIO, ['nome', 'grupo']) } }, async (request, reply) => {
     const userId = request.user.sub;
     if (await contar('exercicios', userId) >= MAX_EXERCICIOS) {
-      throw erroHttp(409, `Dá para ter até ${MAX_EXERCICIOS} exercícios próprios.`, 'exercicios_demais');
+      throw erroHttp(409, `Dá para ter até ${MAX_EXERCICIOS} exercícios próprios.`, 'limite_exercicios');
     }
     const dados = { ...request.body, nome: limpo(request.body.nome, 'o exercício') };
     const { texto, valores } = montarInsert('exercicios', ['nome', 'grupo', 'equipamento'], [dados], { user_id: userId });
@@ -139,14 +139,14 @@ export async function rotasTreinos(app) {
     if (campos.nome !== undefined) campos.nome = limpo(campos.nome, 'o exercício');
     const { texto, valores } = montarUpdate('exercicios', ['nome', 'grupo', 'equipamento'], campos, { id: request.params.id, userId: request.user.sub });
     const { rows: [exercicio] } = await app.pool.query(texto, valores).catch(exercicioRepetido);
-    if (!exercicio) throw naoAchou('Esse exercício');
+    if (!exercicio) throw naoAchou('Esse exercício', 'exercicio');
     return semDono(exercicio);
   });
 
   // O histórico guarda o nome de cada série: apagar o exercício não estraga os treinos antigos.
   app.delete('/exercicios/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from exercicios where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
-    if (!rowCount) throw naoAchou('Esse exercício');
+    if (!rowCount) throw naoAchou('Esse exercício', 'exercicio');
     return reply.code(204).send();
   });
 
@@ -160,7 +160,7 @@ export async function rotasTreinos(app) {
   app.post('/fichas', { schema: { body: corpo(FICHA, ['nome', 'itens']) } }, async (request, reply) => {
     const userId = request.user.sub;
     if (await contar('fichas', userId) >= MAX_FICHAS) {
-      throw erroHttp(409, `Dá para ter até ${MAX_FICHAS} fichas. Apague uma que não usa mais.`, 'fichas_demais');
+      throw erroHttp(409, `Dá para ter até ${MAX_FICHAS} fichas. Apague uma que não usa mais.`, 'limite_fichas');
     }
     const dados = comJson({ ...request.body, nome: limpo(request.body.nome, 'a ficha') }, 'itens');
     const { texto, valores } = montarInsert('fichas', ['nome', 'dias', 'itens'], [dados], { user_id: userId });
@@ -173,13 +173,13 @@ export async function rotasTreinos(app) {
     if (campos.nome !== undefined) campos.nome = limpo(campos.nome, 'a ficha');
     const { texto, valores } = montarUpdate('fichas', ['nome', 'dias', 'itens'], campos, { id: request.params.id, userId: request.user.sub });
     const { rows: [ficha] } = await app.pool.query(texto, valores);
-    if (!ficha) throw naoAchou('Essa ficha');
+    if (!ficha) throw naoAchou('Essa ficha', 'ficha');
     return semDono(ficha);
   });
 
   app.delete('/fichas/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from fichas where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
-    if (!rowCount) throw naoAchou('Essa ficha');
+    if (!rowCount) throw naoAchou('Essa ficha', 'ficha');
     return reply.code(204).send();
   });
 
@@ -222,13 +222,13 @@ export async function rotasTreinos(app) {
     const colunas = ['ficha_id', 'tipo', 'nome', 'data', 'duracao_min', 'distancia_km', 'esforco', 'notas', 'series'];
     const { texto, valores } = montarUpdate('treinos', colunas, campos, { id: request.params.id, userId: request.user.sub });
     const { rows: [treino] } = await app.pool.query(texto, valores);
-    if (!treino) throw naoAchou('Esse treino');
+    if (!treino) throw naoAchou('Esse treino', 'treino');
     return semDono(treino);
   });
 
   app.delete('/treinos/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from treinos where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
-    if (!rowCount) throw naoAchou('Esse treino');
+    if (!rowCount) throw naoAchou('Esse treino', 'treino');
     return reply.code(204).send();
   });
 

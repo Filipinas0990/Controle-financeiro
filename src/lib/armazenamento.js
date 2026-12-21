@@ -51,7 +51,7 @@ const remoto = {
   },
   /** Ajusta uma pronta ou edita uma criada. */
   salvarCategoria(tipo, codigo, campos) {
-    return api(`/categorias/${tipo}/${encodeURIComponent(codigo)}`, { metodo: 'PUT', corpo: campos });
+    return api(`/categorias/${tipo}/${encodeURIComponent(codigo)}`, { metodo: 'PATCH', corpo: campos });
   },
   /** Apaga uma criada; os lançamentos vão para moverPara ('' = sem categoria). Devolve { movidos }. */
   apagarCategoria(tipo, codigo, moverPara) {

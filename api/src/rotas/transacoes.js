@@ -7,7 +7,7 @@ import {
 /* ------------------------------------------------------------------ *
  *  /api/v1/transacoes e /api/v1/abatimentos
  *
- *    GET    /transacoes?mes_id=a,b            lançamentos dos meses
+ *    GET    /transacoes                       todos os lançamentos da conta
  *    POST   /transacoes                       um ou vários
  *    PATCH  /transacoes/:id                   altera
  *    DELETE /transacoes/:id                   apaga

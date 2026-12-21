@@ -60,17 +60,17 @@ test('a 41ª categoria criada é recusada', async () => {
   const quarenta = Array.from({ length: 40 }, (_, i) => ({ codigo: `c-x${i}` }));
   const { app } = await montarApp(sql => (sql.startsWith('select codigo from categorias') ? { rows: quarenta } : null));
   const r = await app.inject({ method: 'POST', url: '/api/v1/categorias', payload: { tipo: 'saida', rotulo: 'Pet', cor: '#7a5ce6', icone: 'pata' } });
-  assert.equal(r.statusCode, 400);
+  assert.equal(r.statusCode, 409);
   assert.equal(r.json().codigo, 'limite_categorias');
   await app.close();
 });
 
-test('PUT: criada que não existe dá 404 e esconder "Outros" dá 400', async () => {
+test('PATCH: criada que não existe dá 404 e esconder "Outros" dá 400', async () => {
   const { app } = await montarApp(() => null);
-  const sumiu = await app.inject({ method: 'PUT', url: '/api/v1/categorias/saida/c-sumiu', payload: { rotulo: 'X' } });
+  const sumiu = await app.inject({ method: 'PATCH', url: '/api/v1/categorias/saida/c-sumiu', payload: { rotulo: 'X' } });
   assert.equal(sumiu.statusCode, 404);
   assert.equal(sumiu.json().codigo, 'categoria_inexistente');
-  const outros = await app.inject({ method: 'PUT', url: '/api/v1/categorias/saida/outros', payload: { escondida: true } });
+  const outros = await app.inject({ method: 'PATCH', url: '/api/v1/categorias/saida/outros', payload: { escondida: true } });
   assert.equal(outros.statusCode, 400);
   await app.close();
 });

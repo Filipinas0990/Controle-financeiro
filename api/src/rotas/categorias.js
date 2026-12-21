@@ -6,7 +6,8 @@ import { erroHttp } from '../util.js';
  *
  *    GET    /categorias                         as linhas da conta
  *    POST   /categorias                         cria { tipo, rotulo, cor, icone, palavras? }
- *    PUT    /categorias/:tipo/:codigo           ajusta uma pronta ou edita uma criada
+ *    PATCH  /categorias/:tipo/:codigo           ajusta uma pronta ou edita uma criada
+ *                                               (só os campos enviados)
  *    DELETE /categorias/:tipo/:codigo?mover_para=X
  *                                               apaga uma criada, movendo os lançamentos
  *
@@ -76,7 +77,7 @@ export async function rotasCategorias(app) {
       await cliente.query('select pg_advisory_xact_lock(hashtext($1))', [`categorias:${userId}`]);
       const { rows } = await cliente.query('select codigo from categorias where user_id = $1 and propria', [userId]);
       if (rows.length >= MAX_CRIADAS) {
-        throw erroHttp(400, `Você chegou ao máximo de ${MAX_CRIADAS} categorias criadas.`, 'limite_categorias');
+        throw erroHttp(409, `Você chegou ao máximo de ${MAX_CRIADAS} categorias criadas.`, 'limite_categorias');
       }
       const codigo = gerarCodigo(rotulo, new Set(rows.map(r => r.codigo)));
       const { rows: [nova] } = await cliente.query(
@@ -88,7 +89,7 @@ export async function rotasCategorias(app) {
     return reply.code(201).send(linha);
   });
 
-  app.put('/categorias/:tipo/:codigo', {
+  app.patch('/categorias/:tipo/:codigo', {
     schema: {
       params: PARAMS,
       body: {

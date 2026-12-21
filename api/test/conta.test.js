@@ -296,6 +296,6 @@ test('metas: recusa valor, prazo e nome inválidos e passa do limite', async () 
   for (let i = 0; i < 50; i++) metas.push({ id: `m${i}`, user_id: 'u', contexto: 'pessoal' });
   const demais = await pedir('POST', '/api/v1/metas', base);
   assert.equal(demais.statusCode, 409);
-  assert.equal(demais.json().codigo, 'metas_demais');
+  assert.equal(demais.json().codigo, 'limite_metas');
   await app.close();
 });

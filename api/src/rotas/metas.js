@@ -15,6 +15,8 @@ const GUARDADO = { type: 'number', minimum: 0, maximum: 9_999_999_999.99 };
 const PRAZO = { type: ['string', 'null'], format: 'date' };
 const COLUNAS = ['contexto', 'nome', 'valor_alvo', 'valor_guardado', 'prazo'];
 
+const naoAchou = () => erroHttp(404, 'Essa meta não existe mais.', 'meta_inexistente');
+
 const limparNome = nome => {
   const limpo = nome.replace(/\s+/g, ' ').trim();
   if (!limpo) throw erroHttp(400, 'Dê um nome para a meta.', 'nome_vazio');
@@ -47,7 +49,7 @@ export async function rotasMetas(app) {
   }, async (request, reply) => {
     const userId = request.user.sub;
     const { rows: [{ total }] } = await app.pool.query('select count(*)::int as total from metas where user_id = $1', [userId]);
-    if (total >= MAX_METAS) throw erroHttp(409, `Dá para ter até ${MAX_METAS} metas. Apague uma que já foi cumprida.`, 'metas_demais');
+    if (total >= MAX_METAS) throw erroHttp(409, `Dá para ter até ${MAX_METAS} metas. Apague uma que já foi cumprida.`, 'limite_metas');
     const meta = { ...request.body, nome: limparNome(request.body.nome) };
     const { texto, valores } = montarInsert('metas', COLUNAS, [meta], { user_id: userId });
     const { rows: [criada] } = await app.pool.query(texto, valores);
@@ -69,13 +71,13 @@ export async function rotasMetas(app) {
     if (campos.nome !== undefined) campos.nome = limparNome(campos.nome);
     const { texto, valores } = montarUpdate('metas', COLUNAS.slice(1), campos, { id: request.params.id, userId: request.user.sub });
     const { rows: [meta] } = await app.pool.query(texto, valores);
-    if (!meta) throw erroHttp(404, 'Essa meta não existe mais.', 'meta_nao_encontrada');
+    if (!meta) throw naoAchou();
     return semDono(meta);
   });
 
   app.delete('/metas/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from metas where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
-    if (!rowCount) throw erroHttp(404, 'Essa meta não existe mais.', 'meta_nao_encontrada');
+    if (!rowCount) throw naoAchou();
     return reply.code(204).send();
   });
 }
