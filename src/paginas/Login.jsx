@@ -20,12 +20,13 @@ const CAMPO = cx(
   'autofill:shadow-[inset_0_0_0_1000px_#22262e] autofill:[-webkit-text-fill-color:#f4f1ea]',
 );
 
-// Grade bem fraca sobre o painel da esquerda, com um brilho no canto.
+// Azul-marinho da Kelmor, com o azul do logo brilhando no alto e um fio dourado embaixo.
 const FUNDO_ESQUERDA = cx(
-  'bg-[#151515]',
-  'bg-[radial-gradient(circle_at_0%_0%,rgb(217_164_65/0.07),transparent_45%),linear-gradient(rgb(255_255_255/0.028)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.028)_1px,transparent_1px)]',
-  'bg-size-[auto,44px_44px,44px_44px]',
+  'bg-[#0a1528]',
+  'bg-[radial-gradient(ellipse_at_10%_0%,rgb(0_71_186/0.55),transparent_55%),radial-gradient(ellipse_at_100%_100%,rgb(217_164_65/0.10),transparent_50%)]',
 );
+// Rótulos em mono sobre o azul (tom frio, em vez do cinza quente da direita).
+const ROTULO_AZUL = 'font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#8ea2c8]';
 
 const EXEMPLO = [
   { cor: 'bg-[#7aa2f7]', texto: 'Conta de luz vence', valor: 'amanhã', forte: true },
@@ -68,49 +69,67 @@ export function Login() {
   );
 }
 
-function Marca({ className = '' }) {
+function Marca({ className = '', azul = false }) {
   return (
     <div className={cx('flex items-center gap-3', className)}>
-      <EmblemaKelmor className="size-7 rounded-full" />
+      <EmblemaKelmor className={cx('size-7 rounded-full', azul && 'ring-2 ring-white/15')} />
       <span className="font-titulo text-[21px] leading-none text-[#f4f1ea]">{NOME_APP}</span>
-      <span className={cx(ROTULO, 'ml-1 text-[10px] tracking-[0.18em] max-sm:hidden')}>Pessoal e empresa</span>
+      <span className={cx(azul ? ROTULO_AZUL : ROTULO, 'ml-1 text-[10px] tracking-[0.18em] max-sm:hidden')}>Pessoal e empresa</span>
     </div>
   );
 }
 
 function Apresentacao() {
   return (
-    <section className={cx('hidden border-r border-white/8 px-10 py-[clamp(40px,7vh,88px)] lg:flex', FUNDO_ESQUERDA)}>
-      <div className="mx-auto flex w-full max-w-[440px] flex-col">
-        <Marca />
+    <section className={cx('relative hidden overflow-hidden px-10 py-[clamp(40px,7vh,88px)] lg:flex', FUNDO_ESQUERDA)}>
+      <CurvaDeFundo />
+      <div className="relative mx-auto flex w-full max-w-[440px] flex-col">
+        <Marca azul />
 
         <div className="mt-[clamp(40px,7vh,64px)] animate-surgir">
-          <p className={ROTULO}>Seu dinheiro, em ordem</p>
+          <p className={ROTULO_AZUL}>Seu dinheiro, em ordem</p>
           <h1 className="mt-5 font-titulo text-[clamp(40px,3.4vw,50px)] font-normal leading-[1.05] tracking-[-0.02em] text-[#f4f1ea]">
             Seu dinheiro, em perspectiva.
           </h1>
-          <p className="mt-6 text-[18px] leading-[1.6] text-[#b3aea4]">
+          <p className="mt-6 text-[18px] leading-[1.6] text-[#b4c0d6]">
             Entradas, saídas, contas a vencer, metas e relatórios no mesmo painel. Lance por foto, PDF ou mensagem e confira antes de gravar.
           </p>
 
-          <p className={cx(ROTULO, 'mt-11')}>Exemplo</p>
-          <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.025] px-4.5 pt-4 pb-2">
-            <p className={cx(ROTULO, 'text-[10px] tracking-[0.2em]')}>Hoje · próximos passos</p>
+          <p className={cx(ROTULO_AZUL, 'mt-11')}>Exemplo</p>
+          <div className="mt-4 rounded-xl border border-white/12 bg-[#0d1b33]/70 px-4.5 pt-4 pb-2 shadow-[0_20px_50px_rgb(0_0_0/0.25)] backdrop-blur-[2px]">
+            <p className={cx(ROTULO_AZUL, 'text-[10px] tracking-[0.2em]')}>Hoje · próximos passos</p>
             <ul className="mt-3">
               {EXEMPLO.map(item => (
-                <li key={item.texto} className="flex items-center gap-3 border-t border-white/7 py-2.75 first:border-t-0">
+                <li key={item.texto} className="flex items-center gap-3 border-t border-white/8 py-2.75 first:border-t-0">
                   <span className={cx('size-2 shrink-0 rounded-full', item.cor)} aria-hidden="true" />
                   <span className={cx('min-w-0 flex-1 truncate text-[13.5px] text-[#ece8e0]', item.forte && 'font-semibold')}>{item.texto}</span>
-                  <span className="font-mono text-[11px] text-white/55">{item.valor}</span>
+                  <span className="font-mono text-[11px] text-[#9fb0d0]">{item.valor}</span>
                 </li>
               ))}
             </ul>
           </div>
         </div>
 
-        <p className={cx(ROTULO, 'mt-auto pt-12 text-[11px] text-[#8f8a80]')}>Feito por Filipe Oliveira · João 16:33</p>
+        <p className={cx(ROTULO_AZUL, 'mt-auto pt-12')}>Feito por Filipe Oliveira · João 16:33</p>
       </div>
     </section>
+  );
+}
+
+/** Curva de saldo subindo, bem apagada, no pé do painel. */
+function CurvaDeFundo() {
+  return (
+    <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full" viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="login-area" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3b82f6" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#3b82f6" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M0 330 C 90 320, 140 290, 220 296 S 360 250, 430 236 S 560 170, 640 150 S 740 92, 800 70 L 800 400 L 0 400 Z" fill="url(#login-area)" />
+      <path d="M0 330 C 90 320, 140 290, 220 296 S 360 250, 430 236 S 560 170, 640 150 S 740 92, 800 70" fill="none" stroke="#7aa2f7" strokeOpacity="0.35" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <path d="M0 396 C 160 392, 260 386, 360 380 S 540 352, 620 336 S 740 300, 800 282" fill="none" stroke="#d9a441" strokeOpacity="0.28" strokeWidth="1.25" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 
