@@ -133,11 +133,19 @@ export async function construirApp({ config, pool, central }) {
   }, { prefix: PREFIXO_API });
 
   // Registra (ou confirma) o endereço do webhook no Telegram a cada subida.
+  // Logo depois de o container subir, a rede às vezes ainda não responde:
+  // tenta de novo (10 s, 20 s, 30 s, 40 s) sem segurar a subida da API.
   app.addHook('onReady', async () => {
     if (!telegram || !config.telegramSegredo || !config.dominio) return;
-    telegram.definirWebhook(`https://${config.dominio}${PREFIXO_API}/telegram/webhook`, config.telegramSegredo)
-      .then(() => app.log.info('Webhook do Telegram registrado'))
-      .catch(falha => app.log.warn({ erro: falha.message }, 'Não deu para registrar o webhook do Telegram'));
+    const url = `https://${config.dominio}${PREFIXO_API}/telegram/webhook`;
+    const tentar = tentativa => telegram.definirWebhook(url, config.telegramSegredo)
+      .then(() => app.log.info({ tentativa }, 'Webhook do Telegram registrado'))
+      .catch(falha => {
+        if (tentativa >= 5) return app.log.error({ erro: falha.message }, 'Não deu para registrar o webhook do Telegram');
+        app.log.warn({ erro: falha.message, tentativa }, 'Webhook do Telegram: tentando de novo');
+        setTimeout(() => tentar(tentativa + 1), tentativa * 10_000).unref();
+      });
+    tentar(1);
   });
 
   return app;
