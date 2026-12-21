@@ -31,7 +31,7 @@ async function montar({ token = 'token-falso', vinculo = null } = {}) {
       telegram: { eu: async () => ({ username: 'kelmor_bot' }), enviar: async () => {} },
       tratarAviso: async aviso => { tratados.push(aviso.update_id); },
     });
-  }, { prefix: '/api' });
+  }, { prefix: '/api/v1' });
   return { app, tratados, sql };
 }
 
@@ -40,7 +40,7 @@ const aviso = id => ({ update_id: id, message: { chat: { id: 1 }, text: 'oi' } }
 
 test('webhook: segredo errado é recusado e nada é tratado', async () => {
   const { app, tratados } = await montar();
-  const r = await app.inject({ method: 'POST', url: '/api/telegram/webhook', payload: aviso(10), headers: { 'x-telegram-bot-api-secret-token': 'errado' } });
+  const r = await app.inject({ method: 'POST', url: '/api/v1/telegram/webhook', payload: aviso(10), headers: { 'x-telegram-bot-api-secret-token': 'errado' } });
   assert.equal(r.statusCode, 401);
   await espera();
   assert.deepEqual(tratados, []);
@@ -50,10 +50,10 @@ test('webhook: segredo errado é recusado e nada é tratado', async () => {
 test('webhook: responde 200 na hora, trata uma vez e ignora o reenvio', async () => {
   const { app, tratados } = await montar();
   const cab = { 'x-telegram-bot-api-secret-token': SEGREDO };
-  const r1 = await app.inject({ method: 'POST', url: '/api/telegram/webhook', payload: aviso(11), headers: cab });
+  const r1 = await app.inject({ method: 'POST', url: '/api/v1/telegram/webhook', payload: aviso(11), headers: cab });
   assert.equal(r1.statusCode, 200);
   await espera();
-  const r2 = await app.inject({ method: 'POST', url: '/api/telegram/webhook', payload: aviso(11), headers: cab });
+  const r2 = await app.inject({ method: 'POST', url: '/api/v1/telegram/webhook', payload: aviso(11), headers: cab });
   assert.equal(r2.statusCode, 200);
   await espera();
   assert.deepEqual(tratados, [11]);
@@ -62,8 +62,8 @@ test('webhook: responde 200 na hora, trata uma vez e ignora o reenvio', async ()
 
 test('vínculo: link de uso único para o robô', async () => {
   const { app, sql } = await montar();
-  const r = await app.inject({ method: 'POST', url: '/api/telegram/vinculo' });
-  assert.equal(r.statusCode, 200);
+  const r = await app.inject({ method: 'POST', url: '/api/v1/telegram/vinculo' });
+  assert.equal(r.statusCode, 201);
   assert.match(r.json().link, /^https:\/\/t\.me\/kelmor_bot\?start=[A-Za-z0-9_-]{24}$/);
   assert.ok(sql.some(s => s.startsWith('insert into telegram_codigos')));
   await app.close();
@@ -71,17 +71,17 @@ test('vínculo: link de uso único para o robô', async () => {
 
 test('vínculo: sem token no servidor, o app fica sabendo que está desligado', async () => {
   const { app } = await montar({ token: null });
-  const r = await app.inject({ method: 'GET', url: '/api/telegram/vinculo' });
+  const r = await app.inject({ method: 'GET', url: '/api/v1/telegram/vinculo' });
   assert.equal(r.statusCode, 200);
   assert.equal(r.json().ligado, false);
-  const w = await app.inject({ method: 'POST', url: '/api/telegram/webhook', payload: aviso(12), headers: { 'x-telegram-bot-api-secret-token': SEGREDO } });
+  const w = await app.inject({ method: 'POST', url: '/api/v1/telegram/webhook', payload: aviso(12), headers: { 'x-telegram-bot-api-secret-token': SEGREDO } });
   assert.equal(w.statusCode, 404);
   await app.close();
 });
 
 test('vínculo: conectado mostra o nome', async () => {
   const { app } = await montar({ vinculo: { chat_id: 1, nome: '@filipe' } });
-  const r = await app.inject({ method: 'GET', url: '/api/telegram/vinculo' });
+  const r = await app.inject({ method: 'GET', url: '/api/v1/telegram/vinculo' });
   assert.deepEqual(r.json(), { ligado: true, conectado: { nome: '@filipe' }, robo: 'kelmor_bot' });
   await app.close();
 });

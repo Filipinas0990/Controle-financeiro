@@ -8,7 +8,7 @@ import { pareceOfx, lerOfx } from './ofx.js';
  *
  *  OFX: lido aqui mesmo, sem IA e sem custo.
  *  PDF, foto, CSV: o navegador prepara (texto do PDF, foto reduzida) e a
- *  API pede à IA da conta para ler (POST /api/extratos/ler).
+ *  API pede à IA da conta para ler (POST /api/v1/extratos/leitura).
  *  Nada é salvo aqui: quem salva é a tela de revisão.
  * ------------------------------------------------------------------ */
 
@@ -77,7 +77,7 @@ async function lerComIa({ texto, imagens }, contexto) {
   if (texto?.trim()) corpo.texto = texto;
   if (imagens?.length) corpo.imagens = imagens;
   if (!corpo.texto && !corpo.imagens) throw new Error('Não encontrei nada para ler neste arquivo.');
-  return api('/extratos/ler', { metodo: 'POST', corpo });
+  return api('/extratos/leitura', { metodo: 'POST', corpo });
 }
 
 /**

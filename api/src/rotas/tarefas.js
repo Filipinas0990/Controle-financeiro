@@ -2,7 +2,7 @@ import { emTransacao } from '../banco.js';
 import { erroHttp, montarInsert, montarUpdate, semDono, PARAM_ID, UUID } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/quadros, /api/colunas, /api/cartoes: tarefas estilo Trello
+ *  /api/v1/quadros, /colunas, /cartoes: tarefas estilo Trello
  *
  *    GET    /quadros | /colunas | /cartoes     tudo da conta
  *    POST   /quadros { nome }                  cria com "A fazer", "Fazendo", "Feito"
@@ -11,8 +11,8 @@ import { erroHttp, montarInsert, montarUpdate, semDono, PARAM_ID, UUID } from '.
  *           (sem ordem: vai para o fim, calculado aqui com o pai travado)
  *    PATCH  /quadros/:id | /colunas/:id | /cartoes/:id
  *    DELETE /quadros/:id | /colunas/:id | /cartoes/:id   (com o que tem dentro)
- *    POST   /quadros/:id/renumerar-colunas    ordens 1, 2, 3… (quando ficam coladas)
- *    POST   /colunas/:id/renumerar-cartoes
+ *    POST   /quadros/:id/colunas/renumeracao   ordens 1, 2, 3… (quando ficam coladas)
+ *    POST   /colunas/:id/cartoes/renumeracao
  *
  *  Tudo filtrado pela conta da sessão; as chaves estrangeiras compostas
  *  impedem ligar dados de contas diferentes (veja migracoes/009_tarefas.sql).
@@ -83,7 +83,7 @@ async function criarFilho(app, tabela, corpoPedido, userId) {
 }
 
 export async function rotasTarefas(app) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   for (const tabela of ['quadros', 'colunas', 'cartoes']) {
     app.get(`/${tabela}`, async (request) => {
@@ -156,9 +156,9 @@ export async function rotasTarefas(app) {
   });
 
   // Renumeração (1, 2, 3…) no próprio servidor, na ordem atual: quando os arrastos deixam as ordens coladas.
-  for (const [tabelaPai, rota, tabela] of [['quadros', 'renumerar-colunas', 'colunas'], ['colunas', 'renumerar-cartoes', 'cartoes']]) {
+  for (const [tabelaPai, tabela] of [['quadros', 'colunas'], ['colunas', 'cartoes']]) {
     const [, campo] = PAI[tabela];
-    app.post(`/${tabelaPai}/:id/${rota}`, { schema: { params: PARAM_ID } }, async (request, reply) => {
+    app.post(`/${tabelaPai}/:id/${tabela}/renumeracao`, { schema: { params: PARAM_ID } }, async (request, reply) => {
       const userId = request.user.sub;
       await emTransacao(app.pool, async (cliente) => {
         await travarPai(cliente, tabelaPai, request.params.id, userId);

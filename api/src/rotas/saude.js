@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ *
- *  /api/saude: usado pelo healthcheck do Docker e por balanceadores
+ *  /api/v1/saude: usado pelo healthcheck do Docker e por balanceadores
  * ------------------------------------------------------------------ */
 
 export async function rotasSaude(app) {

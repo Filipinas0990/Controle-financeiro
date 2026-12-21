@@ -2,7 +2,7 @@ import { emTransacao } from '../banco.js';
 import { erroHttp } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/categorias: categorias criadas e ajustes nas prontas
+ *  /api/v1/categorias: categorias criadas e ajustes nas prontas
  *
  *    GET    /categorias                         as linhas da conta
  *    POST   /categorias                         cria { tipo, rotulo, cor, icone, palavras? }
@@ -51,7 +51,7 @@ export function gerarCodigo(rotulo, usados) {
 const naoAchou = () => erroHttp(404, 'Categoria não encontrada.', 'categoria_inexistente');
 
 export async function rotasCategorias(app) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   app.get('/categorias', async request => {
     const { rows } = await app.pool.query(

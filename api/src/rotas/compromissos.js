@@ -1,14 +1,15 @@
 import { erroHttp, montarInsert, montarUpdate, TEXTO, TEXTO_OPCIONAL, PARAM_ID } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/compromissos: agenda
+ *  /api/v1/compromissos: agenda
  *
- *    GET    /compromissos                 todos os da conta
- *    POST   /compromissos                 cria um
- *    PATCH  /compromissos/:id             altera
- *    DELETE /compromissos/:id             apaga (com as repetições)
- *    POST   /compromissos/:id/concluir    { data, concluido } marca ou
- *                                         desmarca uma data como concluída
+ *    GET    /compromissos                          todos os da conta
+ *    POST   /compromissos                          cria um
+ *    PATCH  /compromissos/:id                      altera
+ *    DELETE /compromissos/:id                      apaga (com as repetições)
+ *    PUT    /compromissos/:id/conclusoes/:data     marca a data como concluída
+ *    DELETE /compromissos/:id/conclusoes/:data     desmarca
+ *    (as duas devolvem o compromisso; repetir não muda nada)
  *
  *  As repetições não viram linhas: o app calcula as datas (veja
  *  migracoes/005_compromissos.sql).
@@ -42,7 +43,7 @@ const comSaida = texto => texto.replace(/returning \*$/, `returning ${SAIDA}`);
 const naoAchou = () => erroHttp(404, 'Compromisso não encontrado.', 'compromisso_inexistente');
 
 export async function rotasCompromissos(app) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   app.get('/compromissos', async request => {
     const { rows } = await app.pool.query(
@@ -77,25 +78,22 @@ export async function rotasCompromissos(app) {
   });
 
   // A conta é feita no banco: duas abas marcando ao mesmo tempo não se atropelam.
-  app.post('/compromissos/:id/concluir', {
-    schema: {
-      params: PARAM_ID,
-      body: {
-        type: 'object',
-        required: ['data', 'concluido'],
-        additionalProperties: false,
-        properties: { data: DATA, concluido: { type: 'boolean' } },
-      },
-    },
-  }, async request => {
-    const { data, concluido } = request.body;
+  const PARAM_CONCLUSAO = {
+    type: 'object',
+    required: ['id', 'data'],
+    properties: { id: PARAM_ID.properties.id, data: DATA },
+  };
+  const marcarConclusao = concluido => async request => {
+    const { id, data } = request.params;
     const { rows: [compromisso] } = await app.pool.query(
       `update compromissos
           set concluidas = case when $4 then array_append(array_remove(concluidas, $3::date), $3::date)
                                 else array_remove(concluidas, $3::date) end
         where id = $1 and user_id = $2
-        returning ${SAIDA}`, [request.params.id, request.user.sub, data, concluido]);
+        returning ${SAIDA}`, [id, request.user.sub, data, concluido]);
     if (!compromisso) throw naoAchou();
     return compromisso;
-  });
+  };
+  app.put('/compromissos/:id/conclusoes/:data', { schema: { params: PARAM_CONCLUSAO } }, marcarConclusao(true));
+  app.delete('/compromissos/:id/conclusoes/:data', { schema: { params: PARAM_CONCLUSAO } }, marcarConclusao(false));
 }

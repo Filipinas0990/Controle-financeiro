@@ -3,7 +3,7 @@ import { criarLoja } from './loja.js';
 import { chaveDe, chaveHoje, deIso, mesCurto, anoDe } from './datas.js';
 
 /* ------------------------------------------------------------------ *
- *  Metas financeiras (/api/metas): quanto guardar e até quando
+ *  Metas financeiras (/api/v1/metas): quanto guardar e até quando
  *
  *  Ficam numa loja própria (ler com useLoja(metas)): só a página de
  *  Ajustes usa, então não entram na carga inicial do app.

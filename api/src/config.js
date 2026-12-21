@@ -27,6 +27,17 @@ function lerChaveCifra() {
   return valor;
 }
 
+/** Token que libera POST /api/v1/usuarios. Vazio = a rota não existe. */
+function lerTokenCadastro() {
+  const valor = process.env.TOKEN_CADASTRO || '';
+  if (!valor) return null;
+  if (valor.length < 32 || /\s/.test(valor)) {
+    console.error('TOKEN_CADASTRO precisa ter pelo menos 32 caracteres, sem espaços. Gere um com: openssl rand -hex 32');
+    process.exit(1);
+  }
+  return valor;
+}
+
 function booleano(nome, padrao) {
   const valor = process.env[nome];
   if (valor == null || valor === '') return padrao;
@@ -68,6 +79,8 @@ export function lerConfig() {
     telegramToken:   process.env.TELEGRAM_BOT_TOKEN || null,
     telegramSegredo: process.env.TELEGRAM_SEGREDO || null,
     dominio:         process.env.DOMINIO || null,
+    // Criar contas pela API (POST /api/v1/usuarios) exige este token.
+    tokenCadastro:   lerTokenCadastro(),
   };
 }
 

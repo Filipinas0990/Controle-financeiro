@@ -31,7 +31,7 @@ const remoto = {
   },
   /** Desconta do restante e registra o abatimento, tudo no servidor. */
   abater(transacaoId, valor, descricao) {
-    return api(`/transacoes/${transacaoId}/abater`, { metodo: 'POST', corpo: { valor, descricao } });
+    return api(`/transacoes/${transacaoId}/abatimentos`, { metodo: 'POST', corpo: { valor, descricao } });
   },
   /** Limite da categoria de `mes` ("2026-12") em diante, ou só nele. A vigência é calculada no servidor. */
   definirLimite(categoria, mes, valor, soEsteMes) {
@@ -43,7 +43,7 @@ const remoto = {
   },
   /** Marca (ou desmarca) uma data do compromisso como concluída. */
   concluirCompromisso(id, data, concluido) {
-    return api(`/compromissos/${id}/concluir`, { metodo: 'POST', corpo: { data, concluido } });
+    return api(`/compromissos/${id}/conclusoes/${data}`, { metodo: concluido ? 'PUT' : 'DELETE' });
   },
   /** Categoria nova { tipo, rotulo, cor, icone, palavras }; o servidor gera o código. */
   criarCategoria(dados) {
@@ -64,8 +64,8 @@ const remoto = {
   },
   /** Renumera (1, 2, 3…) os cartões de uma coluna ou as colunas de um quadro, no servidor. */
   renumerar(tabela, paiId) {
-    const rota = tabela === 'cartoes' ? `/colunas/${paiId}/renumerar-cartoes` : `/quadros/${paiId}/renumerar-colunas`;
-    return api(rota, { metodo: 'POST' });
+    const pai = tabela === 'cartoes' ? 'colunas' : 'quadros';
+    return api(`/${pai}/${paiId}/${tabela}/renumeracao`, { metodo: 'POST' });
   },
 };
 

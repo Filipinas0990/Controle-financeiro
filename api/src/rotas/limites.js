@@ -2,7 +2,7 @@ import { emTransacao } from '../banco.js';
 import { DINHEIRO } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/limites: limite de gastos por categoria
+ *  /api/v1/limites: limite de gastos por categoria
  *
  *  O limite tem vigência: cada linha vale do mês dela até a próxima
  *  linha da mesma categoria (veja migracoes/003_limites.sql). Por isso
@@ -97,7 +97,7 @@ async function aplicar(pool, userId, categoria, { mes, valor, soEsteMes }) {
 }
 
 export async function rotasLimites(app) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   app.get('/limites', async request => {
     const { rows } = await app.pool.query(

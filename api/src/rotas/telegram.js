@@ -2,11 +2,11 @@ import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { erroHttp } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/telegram: o robô do Telegram
+ *  /api/v1/telegram: o robô do Telegram
  *
  *    POST   /telegram/webhook   o Telegram avisa de cada mensagem (sem sessão;
  *                               protegido pelo cabeçalho secreto)
- *    POST   /telegram/vinculo   gera o link de conexão (uso único, 10 min)
+ *    POST   /telegram/vinculo   gera o link de conexão (201; uso único, 10 min)
  *    GET    /telegram/vinculo   { ligado, conectado: { nome } | null, robo }
  *    DELETE /telegram/vinculo   desconecta a conta
  *
@@ -54,9 +54,9 @@ export async function rotasTelegram(app, { config, telegram, tratarAviso }) {
 
   // Com sessão: a tela de conexão do app.
   await app.register(async (rotas) => {
-    rotas.addHook('preHandler', app.autenticar);
+    rotas.addHook('onRequest', app.autenticar);
 
-    rotas.post('/telegram/vinculo', async (request) => {
+    rotas.post('/telegram/vinculo', async (request, reply) => {
       if (!ligado()) throw erroHttp(503, 'O Telegram não está ligado neste servidor.', 'telegram_desligado');
       const userId = request.user.sub;
       const codigo = randomBytes(18).toString('base64url');   // 24 caracteres [A-Za-z0-9_-]
@@ -65,7 +65,7 @@ export async function rotasTelegram(app, { config, telegram, tratarAviso }) {
         `insert into telegram_codigos (codigo, user_id, expira_em) values ($1, $2, now() + interval '${VALIDADE_CODIGO_MIN} minutes')`,
         [codigo, userId]);
       const robo = (await telegram.eu()).username;
-      return { link: `https://t.me/${robo}?start=${codigo}`, validadeMinutos: VALIDADE_CODIGO_MIN };
+      return reply.code(201).send({ link: `https://t.me/${robo}?start=${codigo}`, validadeMinutos: VALIDADE_CODIGO_MIN });
     });
 
     rotas.get('/telegram/vinculo', async (request) => {

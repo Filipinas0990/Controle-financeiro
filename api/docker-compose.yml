@@ -50,6 +50,7 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_SEGREDO: ${TELEGRAM_SEGREDO:-}
       DOMINIO: ${DOMINIO:-}
+      TOKEN_CADASTRO: ${TOKEN_CADASTRO:-}
     # Sem "ports": quem recebe os pedidos é o balanceador, numa porta fixa.
     depends_on:
       db:
@@ -70,7 +71,7 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/saude"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/v1/saude"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -89,7 +90,7 @@ configs:
         client_max_body_size 1m;
 
         # Leitura de extrato com IA: PDF escaneado e fotos passam de 1 MB.
-        location = /api/extratos/ler {
+        location = /api/v1/extratos/leitura {
           client_max_body_size 12m;
           set $$api http://api:3000;
           proxy_pass $$api;
@@ -102,7 +103,7 @@ configs:
         }
 
         # Assistente IA: a mensagem pode levar fotos e páginas de PDF.
-        location = /api/assistente/mensagens {
+        location = /api/v1/assistente/mensagens {
           client_max_body_size 12m;
           set $$api http://api:3000;
           proxy_pass $$api;

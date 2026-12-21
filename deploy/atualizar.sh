@@ -143,7 +143,7 @@ principal() {
   docker image prune -f >/dev/null
   docker builder prune -af >/dev/null
   passo "Conferindo https://$DOMINIO"
-  curl -fsS --max-time 15 --resolve "$DOMINIO:443:127.0.0.1" "https://$DOMINIO/api/saude" \
+  curl -fsS --max-time 15 --resolve "$DOMINIO:443:127.0.0.1" "https://$DOMINIO/api/v1/saude" \
     || falha "A API não respondeu pelo nginx."
   printf '\n\n✓ Publicado: https://%s\n' "$DOMINIO"
 }

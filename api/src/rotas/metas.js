@@ -1,7 +1,7 @@
 import { erroHttp, montarInsert, montarUpdate, semDono, DINHEIRO, PARAM_ID, TEXTO } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/metas: metas financeiras (quanto guardar e até quando)
+ *  /api/v1/metas: metas financeiras (quanto guardar e até quando)
  *
  *    GET    /metas?contexto=pessoal   metas do espaço
  *    POST   /metas                    cria
@@ -22,7 +22,7 @@ const limparNome = nome => {
 };
 
 export async function rotasMetas(app) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   app.get('/metas', {
     schema: { querystring: { type: 'object', properties: { contexto: CONTEXTO } } },

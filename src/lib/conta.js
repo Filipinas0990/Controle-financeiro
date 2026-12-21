@@ -2,7 +2,7 @@ import { api } from './api.js';
 import { estado, avisarMudanca } from './estado.js';
 
 /* ------------------------------------------------------------------ *
- *  Ajustes da conta (/api/conta)
+ *  Ajustes da conta (/api/v1/conta)
  *
  *  Cada resposta traz { usuario, ia }: o usuario atualiza o estado na
  *  hora (nome e @ no menu, aviso de chave no assistente). A chave da IA
@@ -28,7 +28,7 @@ export const trocarSenha = (atual, nova) => api('/conta/senha', { metodo: 'PUT',
 
 /** Confere a chave no provedor e lista os modelos. Sem chave, usa a guardada (mesmo provedor). → { modelos, sugerido } */
 export const listarModelosIa = (provedor, chave) =>
-  api('/conta/ia/modelos', { metodo: 'POST', corpo: chave ? { provedor, chave } : { provedor } });
+  api('/conta/ia/verificacao', { metodo: 'POST', corpo: chave ? { provedor, chave } : { provedor } });
 
 /** Escolhe provedor e modelo; com chave, cadastra (ou troca) a chave também. */
 export const salvarIa = ({ provedor, modelo, chave }) =>

@@ -7,7 +7,7 @@ import { registrarUso } from '../uso-ia.js';
 import { iaDaConta } from '../chave-ia.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/extratos/ler: lê um extrato com a IA da conta
+ *  POST /api/v1/extratos/leitura: lê um extrato com a IA da conta
  *
  *  O navegador já faz a parte pesada: tira o texto do PDF (ou desenha as
  *  páginas escaneadas como imagem) e diminui as fotos. Aqui chega só o
@@ -73,9 +73,9 @@ function esquema(categorias) {
 }
 
 export async function rotasExtratos(app, { config }) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
-  app.post('/extratos/ler', {
+  app.post('/extratos/leitura', {
     bodyLimit: 12 * 1024 * 1024,
     config: { rateLimit: { max: 30, timeWindow: '1 hour' } },
     schema: { body: CORPO },

@@ -5,7 +5,14 @@ import {
 } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/transacoes e /api/abatimentos
+ *  /api/v1/transacoes e /api/v1/abatimentos
+ *
+ *    GET    /transacoes?mes_id=a,b            lançamentos dos meses
+ *    POST   /transacoes                       um ou vários
+ *    PATCH  /transacoes/:id                   altera
+ *    DELETE /transacoes/:id                   apaga
+ *    POST   /transacoes/:id/abatimentos       { valor, descricao? } paga uma parte
+ *    GET    /abatimentos?transacao_id=a,b     abatimentos dos lançamentos
  * ------------------------------------------------------------------ */
 
 const COLUNAS = ['mes_id', 'descricao', 'observacao', 'valor', 'valor_restante', 'tipo', 'categoria', 'data', 'status'];
@@ -30,7 +37,7 @@ const NOVA = {
 };
 
 export async function rotasTransacoes(app) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   app.get('/transacoes', async request => {
     const { rows } = await app.pool.query(
@@ -69,7 +76,7 @@ export async function rotasTransacoes(app) {
   // Abatimento (pagamento parcial). Desconta e registra numa transação só,
   // e a conta é feita no banco: dois abatimentos ao mesmo tempo não se
   // atropelam, e o restante nunca fica negativo.
-  app.post('/transacoes/:id/abater', {
+  app.post('/transacoes/:id/abatimentos', {
     schema: {
       params: PARAM_ID,
       body: {

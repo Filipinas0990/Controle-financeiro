@@ -18,6 +18,7 @@ import { rotasTarefas } from './rotas/tarefas.js';
 import { rotasTelegram } from './rotas/telegram.js';
 import { rotasConta } from './rotas/conta.js';
 import { rotasMetas } from './rotas/metas.js';
+import { rotasUsuarios } from './rotas/usuarios.js';
 import { criarClienteTelegram } from './telegram/api.js';
 import { criarRobo } from './telegram/robo.js';
 import { responder } from './assistente/nucleo.js';
@@ -29,7 +30,27 @@ import { lancarProposta } from './assistente/lancar.js';
  *  A API não guarda estado em memória (a sessão vai num JWT assinado,
  *  dentro de um cookie httpOnly): qualquer réplica atende qualquer
  *  pedido, então dá para rodar quantas forem precisas atrás do balanceador.
+ *
+ *  Padrão das rotas (vale para toda rota nova):
+ *    - Tudo em /api/v1. Mudança que quebra o front vira /api/v2.
+ *    - O caminho diz O QUÊ, nunca o verbo: substantivos em minúsculas,
+ *      com hífen; coleções no plural (/transacoes/:id), coisas únicas da
+ *      conta no singular (/conta, /sessao, /assistente/conversa).
+ *    - O método diz a ação: GET lê, POST cria, PATCH altera parte, PUT
+ *      grava inteiro (pode repetir sem efeito novo), DELETE apaga.
+ *    - Ação que não é um cadastro vira um substantivo debaixo do dono:
+ *      POST /transacoes/:id/abatimentos, PUT|DELETE /compromissos/:id/conclusoes/:data,
+ *      POST /quadros/:id/colunas/renumeracao.
+ *    - Respostas: 201 com o que foi criado, 200 com o resultado, 204 sem
+ *      corpo. Erro é sempre { erro, codigo } (mensagem em português e um
+ *      código fixo para o front decidir).
+ *    - Sessão no cookie httpOnly, conferida antes de tudo (onRequest:
+ *      app.autenticar): sem sessão é 401, antes de qualquer validação, e
+ *      quem não entrou não descobre nem os campos da rota. Rota sem sessão
+ *      só com outra prova: segredo do webhook (Telegram) ou token (/usuarios).
  * ------------------------------------------------------------------ */
+
+export const PREFIXO_API = '/api/v1';
 
 export async function construirApp({ config, pool, central }) {
   const app = Fastify({
@@ -62,7 +83,7 @@ export async function construirApp({ config, pool, central }) {
   // de senha; para um limite global, troque o store por Redis.
   await app.register(fastifyRateLimit, { global: false });
 
-  /** preHandler das rotas protegidas: sem sessão válida, 401. */
+  /** onRequest das rotas protegidas: sem sessão válida, 401 antes de ler o corpo. */
   app.decorate('autenticar', async (request, reply) => {
     try {
       await request.jwtVerify();
@@ -79,6 +100,10 @@ export async function construirApp({ config, pool, central }) {
   });
 
   app.setNotFoundHandler((request, reply) => {
+    // Caminho antigo (antes do /api/v1): é uma aba aberta com a versão anterior do app.
+    if (request.url.startsWith('/api/') && !request.url.startsWith(`${PREFIXO_API}/`)) {
+      return reply.code(410).send({ erro: 'O app foi atualizado. Recarregue a página.', codigo: 'versao_antiga' });
+    }
     reply.code(404).send({ erro: 'Rota não encontrada.', codigo: 'rota_inexistente' });
   });
 
@@ -91,6 +116,7 @@ export async function construirApp({ config, pool, central }) {
   await app.register(async api => {
     await api.register(rotasSaude);
     await api.register(rotasAuth, { config });
+    await api.register(rotasUsuarios, { config });
     await api.register(rotasConta, { config });
     await api.register(rotasMetas);
     await api.register(rotasMeses);
@@ -104,12 +130,12 @@ export async function construirApp({ config, pool, central }) {
     await api.register(rotasCategorias);
     await api.register(rotasTarefas);
     await api.register(rotasTelegram, { config, telegram, tratarAviso: aviso => robo.tratar(aviso) });
-  }, { prefix: '/api' });
+  }, { prefix: PREFIXO_API });
 
   // Registra (ou confirma) o endereço do webhook no Telegram a cada subida.
   app.addHook('onReady', async () => {
     if (!telegram || !config.telegramSegredo || !config.dominio) return;
-    telegram.definirWebhook(`https://${config.dominio}/api/telegram/webhook`, config.telegramSegredo)
+    telegram.definirWebhook(`https://${config.dominio}${PREFIXO_API}/telegram/webhook`, config.telegramSegredo)
       .then(() => app.log.info('Webhook do Telegram registrado'))
       .catch(falha => app.log.warn({ erro: falha.message }, 'Não deu para registrar o webhook do Telegram'));
   });

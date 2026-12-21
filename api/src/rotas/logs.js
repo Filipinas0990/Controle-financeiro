@@ -1,7 +1,7 @@
 import { montarInsert, semDono, listaDeIds, UUID, TEXTO_OPCIONAL } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/logs: histórico de atividades
+ *  /api/v1/logs: histórico de atividades
  * ------------------------------------------------------------------ */
 
 const COLUNAS = ['mes_id', 'acao', 'descricao', 'valor', 'extra'];
@@ -21,7 +21,7 @@ const NOVO = {
 };
 
 export async function rotasLogs(app) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   app.get('/logs', {
     schema: {

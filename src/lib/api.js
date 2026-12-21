@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ *
- *  Cliente HTTP da API (/api)
+ *  Cliente HTTP da API (/api/v1)
  *
  *  O cookie de sessão é httpOnly: o navegador manda sozinho, o código
  *  nunca vê o token. Em desenvolvimento o Vite repassa /api para a API
@@ -16,6 +16,9 @@ export class ErroApi extends Error {
   }
 }
 
+/** Versão da API (igual a PREFIXO_API em api/src/app.js). */
+export const PREFIXO = '/api/v1';
+
 let aoPerderSessao = () => {};
 
 /** Quem chamar fica sabendo quando a API responder 401 (sessão expirou). */
@@ -26,7 +29,7 @@ export function quandoPerderSessao(fn) {
 export async function api(caminho, { metodo = 'GET', corpo, sinal } = {}) {
   let resposta;
   try {
-    resposta = await fetch(`/api${caminho}`, {
+    resposta = await fetch(`${PREFIXO}${caminho}`, {
       method:      metodo,
       credentials: 'same-origin',
       headers:     corpo !== undefined ? { 'Content-Type': 'application/json' } : undefined,

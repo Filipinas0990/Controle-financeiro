@@ -9,7 +9,7 @@ import { tipoDoArquivo, reduzirImagem, lerTexto, categoriasParaIa, MAX_IMAGENS }
 /* ------------------------------------------------------------------ *
  *  Assistente IA (o chat da página #/assistente)
  *
- *  A conversa fica no banco (/api/assistente). Fotos e PDFs são
+ *  A conversa fica no banco (/api/v1/assistente). Fotos e PDFs são
  *  preparados aqui, como na importação de extrato (foto reduzida, texto
  *  do PDF), e vão só na mensagem em que foram enviados: o servidor guarda
  *  apenas o nome do arquivo.
@@ -185,7 +185,7 @@ export async function lancarProposta(mensagem, itens) {
   // O servidor grava os itens e fecha o cartão numa transação só (o mesmo caminho do Telegram).
   let r;
   try {
-    r = await api(`/assistente/propostas/${mensagem.id}/lancar`, { metodo: 'POST', corpo: { itens: itens.map(itemParaApi) } });
+    r = await api(`/assistente/propostas/${mensagem.id}/lancamentos`, { metodo: 'POST', corpo: { itens: itens.map(itemParaApi) } });
   } catch (falha) {
     await seFechado(falha);
   }
@@ -205,7 +205,7 @@ export async function descartarProposta(mensagem) {
 
 /** Encerra a conversa aberta; a próxima mensagem começa outra. */
 export async function novaConversa() {
-  if (!estado.demo) await api('/assistente/conversa/nova', { metodo: 'POST' });
+  if (!estado.demo) await api('/assistente/conversa', { metodo: 'DELETE' });
   chat.definir(c => ({ ...c, conversaId: null, mensagens: [], erroCarga: '' }));
 }
 

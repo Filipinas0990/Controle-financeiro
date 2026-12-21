@@ -4,7 +4,7 @@ import {
 } from '../util.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/meses: os meses do espaço da conta
+ *  /api/v1/meses: os meses do espaço da conta
  *
  *  O espaço (contexto) de um mês é sempre o tipo da conta: pessoal ou
  *  empresa. A API preenche sozinha e recusa pedido para o outro espaço;
@@ -38,7 +38,7 @@ async function tipoDaConta(app, userId) {
 }
 
 export async function rotasMeses(app) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   app.get('/meses', async request => {
     const { rows } = await app.pool.query(

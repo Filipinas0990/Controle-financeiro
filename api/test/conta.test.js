@@ -104,7 +104,7 @@ async function montar() {
 
 test('conta: sem sessão, 401', async () => {
   const { app } = await montar();
-  assert.equal((await app.inject({ method: 'GET', url: '/api/conta' })).statusCode, 401);
+  assert.equal((await app.inject({ method: 'GET', url: '/api/v1/conta' })).statusCode, 401);
   await app.close();
 });
 
@@ -125,7 +125,7 @@ test('conta: confere a chave, lista os modelos de conversa e guarda tudo cifrado
   const { app, conta, pedir } = await montar();
   const pedidos = provedorFalso();
 
-  const lista = await pedir('POST', '/api/conta/ia/modelos', { provedor: 'openai', chave: `  ${CHAVE_OPENAI} ` });
+  const lista = await pedir('POST', '/api/v1/conta/ia/verificacao', { provedor: 'openai', chave: `  ${CHAVE_OPENAI} ` });
   assert.equal(lista.statusCode, 200);
   assert.deepEqual(lista.json().modelos, ['gpt-5', 'gpt-5-mini'], 'sem embeddings, voz ou imagem');
   assert.equal(lista.json().sugerido, 'gpt-5-mini');
@@ -133,7 +133,7 @@ test('conta: confere a chave, lista os modelos de conversa e guarda tudo cifrado
   assert.equal(pedidos[0].auth, `Bearer ${CHAVE_OPENAI}`);
   assert.equal(conta.ia_chave, null, 'listar não guarda nada');
 
-  const r = await pedir('PUT', '/api/conta/ia', { provedor: 'openai', modelo: 'gpt-5-mini', chave: CHAVE_OPENAI });
+  const r = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'openai', modelo: 'gpt-5-mini', chave: CHAVE_OPENAI });
   assert.equal(r.statusCode, 200);
   assert.ok(!r.body.includes(CHAVE_OPENAI), 'a resposta não pode trazer a chave');
   assert.deepEqual(
@@ -146,17 +146,17 @@ test('conta: confere a chave, lista os modelos de conversa e guarda tudo cifrado
   assert.deepEqual(conta.ia_recursos, { imagem: true, estrutura: true, esforco: false });
 
   // Trocar só o modelo usa a chave guardada (do mesmo provedor).
-  const outro = await pedir('PUT', '/api/conta/ia', { provedor: 'openai', modelo: 'gpt-5' });
+  const outro = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'openai', modelo: 'gpt-5' });
   assert.equal(outro.statusCode, 200);
   assert.equal(conta.ia_modelo, 'gpt-5');
   assert.equal(pedidos.at(-1).auth, `Bearer ${CHAVE_OPENAI}`);
 
   // Outro provedor sem chave nova: pede a chave.
-  const semChave = await pedir('PUT', '/api/conta/ia', { provedor: 'gemini', modelo: 'gemini-2.5-flash' });
+  const semChave = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'gemini', modelo: 'gemini-2.5-flash' });
   assert.equal(semChave.json().codigo, 'chave_faltando');
   assert.equal(conta.ia_provedor, 'openai');
 
-  const sem = await pedir('DELETE', '/api/conta/ia');
+  const sem = await pedir('DELETE', '/api/v1/conta/ia');
   assert.equal(sem.json().ia.temChave, false);
   assert.equal(conta.ia_chave, null);
   assert.equal(conta.ia_provedor, null);
@@ -166,21 +166,21 @@ test('conta: confere a chave, lista os modelos de conversa e guarda tudo cifrado
 test('conta: chave fora do formato, recusada ou modelo que o provedor não tem não são guardados', async () => {
   const { app, conta, pedir } = await montar();
   let pedidos = provedorFalso({ status: 401 });
-  const formato = await pedir('PUT', '/api/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: 'sk-123456789012345678' });
+  const formato = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: 'sk-123456789012345678' });
   assert.equal(formato.statusCode, 400);
   assert.equal(formato.json().codigo, 'chave_invalida');
   assert.match(formato.json().erro, /xai-/);
   assert.equal(pedidos.length, 0);
 
-  const recusada = await pedir('PUT', '/api/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: CHAVE });
+  const recusada = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: CHAVE });
   assert.equal(recusada.statusCode, 400);
   assert.equal(recusada.json().codigo, 'chave_recusada');
 
   pedidos = provedorFalso({ modelos: ['grok-4.3'] });
-  const modelo = await pedir('PUT', '/api/conta/ia', { provedor: 'xai', modelo: 'grok-inventado', chave: CHAVE });
+  const modelo = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-inventado', chave: CHAVE });
   assert.equal(modelo.json().codigo, 'modelo_invalido');
 
-  const provedor = await pedir('PUT', '/api/conta/ia', { provedor: 'inventada', modelo: 'x', chave: CHAVE });
+  const provedor = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'inventada', modelo: 'x', chave: CHAVE });
   assert.equal(provedor.json().codigo, 'provedor_invalido');
   assert.equal(conta.ia_chave, null);
   await app.close();
@@ -188,67 +188,67 @@ test('conta: chave fora do formato, recusada ou modelo que o provedor não tem n
 
 test('conta: muda o nome; o e-mail só com a senha atual e sem repetir o de outra conta', async () => {
   const { app, conta, pedir } = await montar();
-  const nome = await pedir('PATCH', '/api/conta', { nome: '  Filipe   Oliveira ' });
+  const nome = await pedir('PATCH', '/api/v1/conta', { nome: '  Filipe   Oliveira ' });
   assert.equal(nome.statusCode, 200);
   assert.equal(conta.nome, 'Filipe Oliveira');
 
-  const semSenha = await pedir('PATCH', '/api/conta', { email: 'novo@exemplo.com' });
+  const semSenha = await pedir('PATCH', '/api/v1/conta', { email: 'novo@exemplo.com' });
   assert.equal(semSenha.statusCode, 403);
   assert.equal(conta.email, 'filipe@exemplo.com');
 
-  const errada = await pedir('PATCH', '/api/conta', { email: 'novo@exemplo.com', senha_atual: 'errada' });
+  const errada = await pedir('PATCH', '/api/v1/conta', { email: 'novo@exemplo.com', senha_atual: 'errada' });
   assert.equal(errada.statusCode, 403);
 
-  const repetido = await pedir('PATCH', '/api/conta', { email: 'usado@exemplo.com', senha_atual: 'senha-certa' });
+  const repetido = await pedir('PATCH', '/api/v1/conta', { email: 'usado@exemplo.com', senha_atual: 'senha-certa' });
   assert.equal(repetido.statusCode, 409);
   assert.equal(repetido.json().codigo, 'email_em_uso');
 
-  const certo = await pedir('PATCH', '/api/conta', { email: ' Novo@Exemplo.com ', senha_atual: 'senha-certa' });
+  const certo = await pedir('PATCH', '/api/v1/conta', { email: ' Novo@Exemplo.com ', senha_atual: 'senha-certa' });
   assert.equal(certo.statusCode, 200);
   assert.equal(conta.email, 'novo@exemplo.com');
 
   // Mesmo e-mail de antes: não pede senha (nada muda).
-  assert.equal((await pedir('PATCH', '/api/conta', { email: 'novo@exemplo.com', nome: 'Filipe' })).statusCode, 200);
+  assert.equal((await pedir('PATCH', '/api/v1/conta', { email: 'novo@exemplo.com', nome: 'Filipe' })).statusCode, 200);
   await app.close();
 });
 
 test('conta: username sem @, minúsculo, único e removível', async () => {
   const { app, conta, pedir } = await montar();
-  const ok = await pedir('PATCH', '/api/conta', { username: ' @Filipe.O ' });
+  const ok = await pedir('PATCH', '/api/v1/conta', { username: ' @Filipe.O ' });
   assert.equal(ok.statusCode, 200);
   assert.equal(conta.username, 'filipe.o');
   assert.equal(ok.json().usuario.username, 'filipe.o');
 
   for (const ruim of ['ab', 'com espaço', 'joão', 'x'.repeat(31)]) {
-    const r = await pedir('PATCH', '/api/conta', { username: ruim });
+    const r = await pedir('PATCH', '/api/v1/conta', { username: ruim });
     assert.equal(r.statusCode, 400, ruim);
     assert.equal(r.json().codigo, 'username_invalido');
   }
   assert.equal(conta.username, 'filipe.o');
 
-  const repetido = await pedir('PATCH', '/api/conta', { username: 'usado' });
+  const repetido = await pedir('PATCH', '/api/v1/conta', { username: 'usado' });
   assert.equal(repetido.statusCode, 409);
   assert.equal(repetido.json().codigo, 'username_em_uso');
 
-  assert.equal((await pedir('PATCH', '/api/conta', { username: '' })).statusCode, 200);
+  assert.equal((await pedir('PATCH', '/api/v1/conta', { username: '' })).statusCode, 200);
   assert.equal(conta.username, null);
   await app.close();
 });
 
 test('conta: troca a senha só com a atual certa e a nova com 8 ou mais', async () => {
   const { app, conta, pedir } = await montar();
-  const curta = await pedir('PUT', '/api/conta/senha', { senha_atual: 'senha-certa', senha_nova: '1234567' });
+  const curta = await pedir('PUT', '/api/v1/conta/senha', { senha_atual: 'senha-certa', senha_nova: '1234567' });
   assert.equal(curta.statusCode, 400);
   assert.equal(curta.json().codigo, 'senha_curta');
 
-  const errada = await pedir('PUT', '/api/conta/senha', { senha_atual: 'errada', senha_nova: 'senha-nova-boa' });
+  const errada = await pedir('PUT', '/api/v1/conta/senha', { senha_atual: 'errada', senha_nova: 'senha-nova-boa' });
   assert.equal(errada.statusCode, 403);
   assert.ok(await bcrypt.compare('senha-certa', conta.senha_hash), 'a senha não pode mudar');
 
-  const igual = await pedir('PUT', '/api/conta/senha', { senha_atual: 'senha-certa', senha_nova: 'senha-certa' });
+  const igual = await pedir('PUT', '/api/v1/conta/senha', { senha_atual: 'senha-certa', senha_nova: 'senha-certa' });
   assert.equal(igual.json().codigo, 'senha_igual');
 
-  const certa = await pedir('PUT', '/api/conta/senha', { senha_atual: 'senha-certa', senha_nova: 'senha-nova-boa' });
+  const certa = await pedir('PUT', '/api/v1/conta/senha', { senha_atual: 'senha-certa', senha_nova: 'senha-nova-boa' });
   assert.equal(certa.statusCode, 204);
   assert.ok(await bcrypt.compare('senha-nova-boa', conta.senha_hash));
   assert.ok(!certa.body.includes('senha'));
@@ -257,28 +257,28 @@ test('conta: troca a senha só com a atual certa e a nova com 8 ou mais', async 
 
 test('metas: cria, altera e apaga só as da própria conta', async () => {
   const { app, metas, pedir } = await montar();
-  const criada = await pedir('POST', '/api/metas', { contexto: 'pessoal', nome: '  Reserva   de emergência ', valor_alvo: 10000, prazo: '2027-12-31', user_id: 'outra' });
+  const criada = await pedir('POST', '/api/v1/metas', { contexto: 'pessoal', nome: '  Reserva   de emergência ', valor_alvo: 10000, prazo: '2027-12-31', user_id: 'outra' });
   assert.equal(criada.statusCode, 201);
   const meta = criada.json();
   assert.equal(meta.nome, 'Reserva de emergência');
   assert.equal(meta.user_id, undefined, 'a resposta não traz o dono');
   assert.equal(metas[0].user_id, 'u', 'o dono vem da sessão, nunca do corpo');
 
-  const alterada = await pedir('PATCH', `/api/metas/${meta.id}`, { valor_guardado: 2500 });
+  const alterada = await pedir('PATCH', `/api/v1/metas/${meta.id}`, { valor_guardado: 2500 });
   assert.equal(alterada.statusCode, 200);
   assert.equal(alterada.json().valor_guardado, 2500);
 
-  const lista = await pedir('GET', '/api/metas?contexto=pessoal');
+  const lista = await pedir('GET', '/api/v1/metas?contexto=pessoal');
   assert.equal(lista.json().length, 1);
-  assert.equal((await pedir('GET', '/api/metas?contexto=empresa')).json().length, 0);
+  assert.equal((await pedir('GET', '/api/v1/metas?contexto=empresa')).json().length, 0);
 
   // Meta de outra conta: some como se não existisse.
   metas.push({ id: '00000000-0000-4000-8000-999999999999', user_id: 'outra', contexto: 'pessoal', nome: 'Alheia', valor_alvo: 1, valor_guardado: 0 });
-  assert.equal((await pedir('PATCH', '/api/metas/00000000-0000-4000-8000-999999999999', { nome: 'Minha' })).statusCode, 404);
-  assert.equal((await pedir('DELETE', '/api/metas/00000000-0000-4000-8000-999999999999')).statusCode, 404);
+  assert.equal((await pedir('PATCH', '/api/v1/metas/00000000-0000-4000-8000-999999999999', { nome: 'Minha' })).statusCode, 404);
+  assert.equal((await pedir('DELETE', '/api/v1/metas/00000000-0000-4000-8000-999999999999')).statusCode, 404);
   assert.equal(metas[1].nome, 'Alheia');
 
-  assert.equal((await pedir('DELETE', `/api/metas/${meta.id}`)).statusCode, 204);
+  assert.equal((await pedir('DELETE', `/api/v1/metas/${meta.id}`)).statusCode, 204);
   assert.equal(metas.filter(m => m.user_id === 'u').length, 0);
   await app.close();
 });
@@ -286,15 +286,15 @@ test('metas: cria, altera e apaga só as da própria conta', async () => {
 test('metas: recusa valor, prazo e nome inválidos e passa do limite', async () => {
   const { app, metas, pedir } = await montar();
   const base = { contexto: 'pessoal', nome: 'Viagem', valor_alvo: 3000 };
-  assert.equal((await pedir('POST', '/api/metas', { ...base, valor_alvo: 0 })).statusCode, 400);
-  assert.equal((await pedir('POST', '/api/metas', { ...base, valor_guardado: -1 })).statusCode, 400);
-  assert.equal((await pedir('POST', '/api/metas', { ...base, prazo: '31/12/2027' })).statusCode, 400);
-  assert.equal((await pedir('POST', '/api/metas', { ...base, nome: '   ' })).statusCode, 400);
-  assert.equal((await pedir('POST', '/api/metas', { ...base, contexto: 'outro' })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/v1/metas', { ...base, valor_alvo: 0 })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/v1/metas', { ...base, valor_guardado: -1 })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/v1/metas', { ...base, prazo: '31/12/2027' })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/v1/metas', { ...base, nome: '   ' })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/v1/metas', { ...base, contexto: 'outro' })).statusCode, 400);
   assert.equal(metas.length, 0);
 
   for (let i = 0; i < 50; i++) metas.push({ id: `m${i}`, user_id: 'u', contexto: 'pessoal' });
-  const demais = await pedir('POST', '/api/metas', base);
+  const demais = await pedir('POST', '/api/v1/metas', base);
   assert.equal(demais.statusCode, 409);
   assert.equal(demais.json().codigo, 'metas_demais');
   await app.close();

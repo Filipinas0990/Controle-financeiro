@@ -5,13 +5,14 @@ import { usoDoMes } from '../uso-ia.js';
 import { lancarProposta } from '../assistente/lancar.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/assistente: o chat do app
+ *  /api/v1/assistente: o chat do app
  *
- *    GET   /assistente/conversa          a conversa aberta e suas mensagens
- *    POST  /assistente/mensagens         manda uma mensagem e recebe a resposta
- *    PATCH /assistente/propostas/:id     { estado: lancada | descartada, itens?, lancados? }
- *    POST  /assistente/conversa/nova     encerra a conversa aberta
- *    GET   /assistente/uso               { gastoUsd, limiteUsd } do mês
+ *    GET    /assistente/conversa                     a conversa aberta e suas mensagens
+ *    DELETE /assistente/conversa                     encerra (a próxima mensagem abre outra)
+ *    POST   /assistente/mensagens                    manda uma mensagem e recebe a resposta (201)
+ *    PATCH  /assistente/propostas/:id                { estado: lancada | descartada, itens?, lancados? }
+ *    POST   /assistente/propostas/:id/lancamentos    { itens } grava os lançamentos do cartão (201)
+ *    GET    /assistente/uso                          { gastoUsd, limiteUsd } do mês
  *
  *  O "cérebro" fica em src/assistente/nucleo.js (também usado pelo
  *  Telegram). O campo "categorias" que versões antigas da tela mandam é
@@ -80,7 +81,7 @@ const CORPO_PROPOSTA = {
 /* ---------- Rotas ---------- */
 
 export async function rotasAssistente(app, { config }) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   app.get('/assistente/conversa', async request => {
     const userId = request.user.sub;
@@ -102,16 +103,16 @@ export async function rotasAssistente(app, { config }) {
     bodyLimit: 12 * 1024 * 1024,
     config: { rateLimit: { max: 60, timeWindow: '1 hour' } },
     schema: { body: CORPO_MENSAGEM },
-  }, async (request) => {
+  }, async (request, reply) => {
     const { texto, imagens, textoAnexo, anexos } = request.body;
-    return responder({
+    return reply.code(201).send(await responder({
       pool: app.pool, config, log: request.log, userId: request.user.sub,
       texto, imagens, textoAnexo, anexos, origem: 'app',
-    });
+    }));
   });
 
   // "Lançar" do cartão: grava no servidor, numa transação (o mesmo caminho do Telegram).
-  app.post('/assistente/propostas/:id/lancar', {
+  app.post('/assistente/propostas/:id/lancamentos', {
     schema: {
       params: PARAM_ID,
       body: {
@@ -121,9 +122,9 @@ export async function rotasAssistente(app, { config }) {
         properties: { itens: { type: 'array', minItems: 1, maxItems: MAX_LANCAMENTOS, items: ITEM_PROPOSTA } },
       },
     },
-  }, async request => lancarProposta({
+  }, async (request, reply) => reply.code(201).send(await lancarProposta({
     pool: app.pool, userId: request.user.sub, mensagemId: request.params.id, itens: request.body.itens, origem: 'app',
-  }));
+  })));
 
   app.get('/assistente/uso', async request => ({
     gastoUsd: await usoDoMes(app.pool, request.user.sub),
@@ -152,7 +153,7 @@ export async function rotasAssistente(app, { config }) {
       : erroHttp(404, 'Cartão não encontrado.', 'proposta_inexistente');
   });
 
-  app.post('/assistente/conversa/nova', async (request, reply) => {
+  app.delete('/assistente/conversa', async (request, reply) => {
     await app.pool.query(
       'update conversas set encerrada_em = now() where user_id = $1 and encerrada_em is null', [request.user.sub]);
     return reply.code(204).send();

@@ -1,12 +1,12 @@
 /* ------------------------------------------------------------------ *
- *  /api/eventos: Server-Sent Events
+ *  /api/v1/eventos: Server-Sent Events
  *
  *  A aba abre um EventSource aqui e recebe "mudanca" sempre que os
  *  dados do usuário mudam (em qualquer aba, aparelho ou réplica).
  * ------------------------------------------------------------------ */
 
 export async function rotasEventos(app) {
-  app.get('/eventos', { preHandler: app.autenticar }, (request, reply) => {
+  app.get('/eventos', { onRequest: app.autenticar }, (request, reply) => {
     reply.hijack(); // a partir daqui a resposta é nossa: o Fastify não a fecha
     const resposta = reply.raw;
     resposta.writeHead(200, {

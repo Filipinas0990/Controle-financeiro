@@ -31,7 +31,7 @@ async function montarApp(responder) {
   app.setErrorHandler((erro, request, reply) => {
     reply.code(erro.statusCode || 500).send({ erro: erro.message, codigo: erro.codigo || (erro.validation ? 'dados_invalidos' : 'erro') });
   });
-  await app.register(async api => { await api.register(rotasCategorias); }, { prefix: '/api' });
+  await app.register(async api => { await api.register(rotasCategorias); }, { prefix: '/api/v1' });
   return { app, consultas };
 }
 
@@ -41,7 +41,7 @@ test('apagar move os lançamentos, tira o limite e apaga, numa transação', asy
     if (sql.startsWith('update transacoes')) return { rowCount: 3 };
     return null;
   });
-  const r = await app.inject({ method: 'DELETE', url: '/api/categorias/saida/c-pet?mover_para=outros' });
+  const r = await app.inject({ method: 'DELETE', url: '/api/v1/categorias/saida/c-pet?mover_para=outros' });
   assert.equal(r.statusCode, 200);
   assert.deepEqual(r.json(), { movidos: 3 });
   const ordem = ['begin', 'update transacoes', 'delete from limites', 'delete from categorias', 'commit']
@@ -59,7 +59,7 @@ test('apagar move os lançamentos, tira o limite e apaga, numa transação', asy
 test('a 41ª categoria criada é recusada', async () => {
   const quarenta = Array.from({ length: 40 }, (_, i) => ({ codigo: `c-x${i}` }));
   const { app } = await montarApp(sql => (sql.startsWith('select codigo from categorias') ? { rows: quarenta } : null));
-  const r = await app.inject({ method: 'POST', url: '/api/categorias', payload: { tipo: 'saida', rotulo: 'Pet', cor: '#7a5ce6', icone: 'pata' } });
+  const r = await app.inject({ method: 'POST', url: '/api/v1/categorias', payload: { tipo: 'saida', rotulo: 'Pet', cor: '#7a5ce6', icone: 'pata' } });
   assert.equal(r.statusCode, 400);
   assert.equal(r.json().codigo, 'limite_categorias');
   await app.close();
@@ -67,10 +67,10 @@ test('a 41ª categoria criada é recusada', async () => {
 
 test('PUT: criada que não existe dá 404 e esconder "Outros" dá 400', async () => {
   const { app } = await montarApp(() => null);
-  const sumiu = await app.inject({ method: 'PUT', url: '/api/categorias/saida/c-sumiu', payload: { rotulo: 'X' } });
+  const sumiu = await app.inject({ method: 'PUT', url: '/api/v1/categorias/saida/c-sumiu', payload: { rotulo: 'X' } });
   assert.equal(sumiu.statusCode, 404);
   assert.equal(sumiu.json().codigo, 'categoria_inexistente');
-  const outros = await app.inject({ method: 'PUT', url: '/api/categorias/saida/outros', payload: { escondida: true } });
+  const outros = await app.inject({ method: 'PUT', url: '/api/v1/categorias/saida/outros', payload: { escondida: true } });
   assert.equal(outros.statusCode, 400);
   await app.close();
 });

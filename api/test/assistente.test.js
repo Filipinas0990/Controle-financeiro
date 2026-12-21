@@ -52,7 +52,7 @@ async function appSoDoAssistente(pool) {
   const app = Fastify({ logger: false });
   app.decorate('pool', pool);
   app.decorate('autenticar', async request => { request.user = { sub: 'u' }; });
-  await app.register(async api => { await api.register(rotasAssistente, { config: { chaveCifra: CIFRA, xaiModelo: 'grok-4.3', limiteMensalUsd: 3 } }); }, { prefix: '/api' });
+  await app.register(async api => { await api.register(rotasAssistente, { config: { chaveCifra: CIFRA, xaiModelo: 'grok-4.3', limiteMensalUsd: 3 } }); }, { prefix: '/api/v1' });
   return app;
 }
 
@@ -60,8 +60,8 @@ test('chamadas repetidas do Grok viram um item só', async () => {
   const grok = grokFalso();
   grok.resposta = [chamada('a', [lanc('Mercado', 45)]), chamada('b', [lanc('Mercado', 45)])];
   const app = await appSoDoAssistente(poolFalso());
-  const r = await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'gastei 45 no mercado' } });
-  assert.equal(r.statusCode, 200);
+  const r = await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'gastei 45 no mercado' } });
+  assert.equal(r.statusCode, 201);
   assert.equal(r.json().mensagens[1].proposta.itens.length, 1);
   await app.close();
 });
@@ -72,8 +72,8 @@ test('as categorias mandadas à IA vêm do servidor (inclui as criadas da conta)
   const app = await appSoDoAssistente(poolFalso({
     categorias: [{ tipo: 'saida', codigo: 'c-pet', propria: true, rotulo: 'Pet', escondida: false, criado_em: '2026-12-01' }],
   }));
-  const r = await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'ração 50' } });
-  assert.equal(r.statusCode, 200);
+  const r = await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'ração 50' } });
+  assert.equal(r.statusCode, 201);
   const enumCategoria = grok.pedido.tools[0].function.parameters.properties.lancamentos.items.properties.categoria.enum;
   assert.ok(enumCategoria.includes('c-pet'));
   assert.match(grok.pedido.messages[0].content, /c-pet \(Pet\)/);
@@ -89,7 +89,7 @@ test('conta no limite do mês: 429 limite_ia e a IA nem é chamada', async () =>
   const app = await construirApp({ config, pool: poolFalso({ gasto: 3.2 }), central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
   const token = app.jwt.sign({ sub: 'u' });
-  const r = await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'oi' }, cookies: { [COOKIE_SESSAO]: token } });
+  const r = await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'oi' }, cookies: { [COOKIE_SESSAO]: token } });
   assert.equal(r.statusCode, 429);
   assert.equal(r.json().codigo, 'limite_ia');
   assert.match(r.json().erro, /limite de uso da IA/);
@@ -101,7 +101,7 @@ test("repetidos já nascem desmarcados (num cartão de vários itens)", async ()
   const grok = grokFalso();
   grok.resposta = [chamada("a", [lanc("Mercado", 45), lanc("Padaria", 12)])];
   const app = await appSoDoAssistente(poolFalso({ existentes: [{ tipo: "saida", data: "2026-12-19", valor: 45 }] }));
-  const r = await app.inject({ method: "POST", url: "/api/assistente/mensagens", payload: { texto: "fatura" } });
+  const r = await app.inject({ method: "POST", url: "/api/v1/assistente/mensagens", payload: { texto: "fatura" } });
   const itens = r.json().mensagens[1].proposta.itens;
   assert.deepEqual(itens.map(i => [i.descricao, i.marcado, !!i.duplicado]), [["Mercado", false, true], ["Padaria", true, false]]);
   await app.close();
@@ -131,8 +131,8 @@ test('consultor: a IA chama duas ferramentas de leitura, recebe os resultados e 
     query: base.query,
   };
   const app = await appSoDoAssistente(pool);
-  const r = await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'quanto gastei em dezembro?' } });
-  assert.equal(r.statusCode, 200);
+  const r = await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'quanto gastei em dezembro?' } });
+  assert.equal(r.statusCode, 201);
   assert.equal(pedidos.length, 2);
   const resultados = pedidos[1].messages.filter(m => m.role === 'tool');
   assert.deepEqual(resultados.map(m => m.tool_call_id), ['t1', 't2']);
@@ -158,7 +158,7 @@ test('consultas antigas voltam ao Grok resumidas (não o resultado inteiro, que 
     return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'ok', tool_calls: [] } }], usage: {} }), { status: 200 });
   };
   const app = await appSoDoAssistente(poolFalso({ historico, conversaInicial: { id: 'conv' } }));
-  await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'e agora?' } });
+  await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'e agora?' } });
   const antigo = grok.pedido.messages.find(m => m.role === 'tool' && m.tool_call_id === 'c1');
   assert.ok(antigo, 'o resultado antigo continua respondendo a chamada c1');
   assert.ok(antigo.content.length < 200, String(antigo.content.length));
@@ -177,7 +177,7 @@ test('na última rodada a IA não pode pedir mais consultas', async () => {
     return new Response(JSON.stringify({ choices: [{ finish_reason: final ? 'stop' : 'tool_calls', message: msg }], usage: {} }), { status: 200 });
   };
   const app = await appSoDoAssistente(poolFalso());
-  const r = await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'quanto devo?' } });
+  const r = await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'quanto devo?' } });
   assert.equal(pedidos.length, 4);
   assert.deepEqual(pedidos.map(p => p.tool_choice), ['auto', 'auto', 'auto', 'none']);
   assert.equal(r.json().mensagens[1].texto, 'Resposta com o que já consultei.');
@@ -192,7 +192,7 @@ test('a IA é instruída a conversar como uma pessoa, não como um robô', async
     return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: 'oi', tool_calls: [] } }], usage: {} }), { status: 200 });
   };
   const app = await appSoDoAssistente(poolFalso());
-  await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'oi' } });
+  await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'oi' } });
   const prompt = grok.pedido.messages[0].content;
   assert.match(prompt, /pessoa de verdade/);
   assert.match(prompt, /Jeito de falar/);
@@ -208,7 +208,7 @@ test("chama a pessoa pelo primeiro nome (só o primeiro nome vai para a IA) e us
     return new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: "oi", tool_calls: [] } }], usage: {} }), { status: 200 });
   };
   const app = await appSoDoAssistente(poolFalso());
-  await app.inject({ method: "POST", url: "/api/assistente/mensagens", payload: { texto: "oi" } });
+  await app.inject({ method: "POST", url: "/api/v1/assistente/mensagens", payload: { texto: "oi" } });
   const prompt = pedido.messages[0].content;
   assert.match(prompt, /se chama Filipe\b/);
   assert.doesNotMatch(prompt, /Oliveira/);
@@ -227,7 +227,7 @@ test('com histórico longo e seco, um lembrete do jeito de falar vai logo antes 
     { id: 'h2', ordem: 2, papel: 'assistente', texto: 'Gastou R$ 1.031,30 esse mês.', anexos: [] },
   ];
   const app = await appSoDoAssistente(poolFalso({ historico, conversaInicial: { id: 'c1' } }));
-  await app.inject({ method: 'POST', url: '/api/assistente/mensagens', payload: { texto: 'E agora?' } });
+  await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'E agora?' } });
   const msgs = pedido.messages;
   const lembrete = msgs.at(-2);
   assert.equal(msgs.at(-1).role, 'user');

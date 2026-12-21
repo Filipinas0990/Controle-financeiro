@@ -34,7 +34,7 @@ export function Ajustes() {
   const pedida = rota.split('/')[1];
   const aba = ABAS.some(([id]) => id === pedida) ? pedida : 'conta';
 
-  // GET /api/conta: perfil e situação da IA (usados por Conta e Chave da IA).
+  // GET /api/v1/conta: perfil e situação da IA (usados por Conta e Chave da IA).
   const [conta, setConta] = useState(null);
   const [erroCarga, setErroCarga] = useState('');
   useEffect(() => {

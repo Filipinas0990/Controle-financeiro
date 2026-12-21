@@ -1,9 +1,10 @@
 import { recarregar } from './carga.js';
+import { PREFIXO } from './api.js';
 
 /* ------------------------------------------------------------------ *
  *  Tempo real: mudanças feitas em outra aba ou aparelho recarregam os dados
  *
- *  A API avisa por Server-Sent Events (/api/eventos), alimentada pelo
+ *  A API avisa por Server-Sent Events (/api/v1/eventos), alimentada pelo
  *  LISTEN/NOTIFY do Postgres. Se a conexão cair, o EventSource tenta
  *  de novo sozinho.
  * ------------------------------------------------------------------ */
@@ -20,7 +21,7 @@ function agendarRecarga() {
 export function ligarTempoReal() {
   desligarTempoReal();
   let jaConectou = false;
-  fonte = new EventSource('/api/eventos');
+  fonte = new EventSource(`${PREFIXO}/eventos`);
   fonte.addEventListener('mudanca', agendarRecarga);
   // "pronto" chega a cada (re)conexão. Na volta de uma queda, o que mudou
   // nesse meio-tempo não foi avisado: recarrega por garantia.

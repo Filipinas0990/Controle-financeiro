@@ -53,7 +53,7 @@ export function acompanharSessao() {
     toast('Sua sessão expirou. Entre de novo.', 'erro');
   });
 
-  api('/auth/eu', { sinal: controle.signal })
+  api('/sessao', { sinal: controle.signal })
     .then(({ usuario }) => { if (!estado.demo) abrirApp(usuario); })
     .catch(erro => {
       if (erro.name === 'AbortError' || estado.demo) return;
@@ -71,7 +71,7 @@ export function acompanharSessao() {
 /** Devolve a mensagem de erro, ou null quando deu certo. */
 export async function entrar(email, senha) {
   try {
-    const { usuario } = await api('/auth/entrar', { metodo: 'POST', corpo: { email: email.trim(), senha } });
+    const { usuario } = await api('/sessao', { metodo: 'POST', corpo: { email: email.trim(), senha } });
     if (estado.demo) encerrarDemo();
     if (location.hash !== '#/visao-geral') history.replaceState(null, '', '#/visao-geral');
     abrirApp(usuario);
@@ -83,7 +83,7 @@ export async function entrar(email, senha) {
 
 export async function sair() {
   try {
-    await api('/auth/sair', { metodo: 'POST' });
+    await api('/sessao', { metodo: 'DELETE' });
   } catch (erro) {
     console.warn('Falha ao encerrar a sessão no servidor:', erro);
   }

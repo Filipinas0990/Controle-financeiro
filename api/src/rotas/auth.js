@@ -1,9 +1,14 @@
 import bcrypt from 'bcryptjs';
 
 /* ------------------------------------------------------------------ *
- *  Login, logout e "quem sou eu"
+ *  /api/v1/sessao: login, logout e "quem sou eu"
  *
- *  Não há cadastro: as contas nascem com npm run criar-usuario.
+ *    POST   /sessao   { email, senha }  entra (201 { usuario })
+ *    GET    /sessao                     a conta da sessão (renova o cookie)
+ *    DELETE /sessao                     sai
+ *
+ *  O app não tem cadastro: as contas nascem com npm run criar-usuario
+ *  ou pela rota POST /usuarios, que exige o token (rotas/usuarios.js).
  *  O usuário devolvido traz o tipo da conta (pessoal ou empresa): é
  *  por ele que o front sabe qual espaço abrir.
  *
@@ -25,7 +30,7 @@ const publico = u => ({ id: u.id, email: u.email, nome: u.nome, username: u.user
 
 export async function rotasAuth(app, { config }) {
   const opcoesCookie = {
-    path: '/api',
+    path: '/api',   // vale para /api/v1 e versões futuras (e não derruba quem já entrou)
     httpOnly: true,
     secure: config.cookieSeguro,
     sameSite: 'lax',
@@ -37,7 +42,7 @@ export async function rotasAuth(app, { config }) {
     reply.setCookie(COOKIE_SESSAO, token, opcoesCookie);
   }
 
-  app.post('/auth/entrar', {
+  app.post('/sessao', {
     config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
     schema: {
       body: {
@@ -60,15 +65,15 @@ export async function rotasAuth(app, { config }) {
       return reply.code(401).send({ erro: 'E-mail ou senha incorretos.', codigo: 'credenciais_invalidas' });
     }
     await abrirSessao(reply, usuario);
-    return { usuario: publico(usuario) };
+    return reply.code(201).send({ usuario: publico(usuario) });
   });
 
-  app.post('/auth/sair', async (request, reply) => {
+  app.delete('/sessao', async (request, reply) => {
     reply.clearCookie(COOKIE_SESSAO, { path: opcoesCookie.path });
     return reply.code(204).send();
   });
 
-  app.get('/auth/eu', { preHandler: app.autenticar }, async (request, reply) => {
+  app.get('/sessao', { onRequest: app.autenticar }, async (request, reply) => {
     const { rows: [usuario] } = await app.pool.query(
       'select id, email, nome, username, tipo, ia_chave is not null as ia from usuarios where id = $1', [request.user.sub]);
     if (!usuario) {

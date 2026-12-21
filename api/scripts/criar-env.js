@@ -22,6 +22,7 @@ const texto = readFileSync(MODELO, 'utf8')
   .replace(/^JWT_SECRET=.*$/m, `JWT_SECRET=${segredo}`)
   .replace(/^TELEGRAM_SEGREDO=.*$/m, `TELEGRAM_SEGREDO=${randomBytes(32).toString('hex')}`)
   .replace(/^CHAVE_CIFRA=.*$/m, `CHAVE_CIFRA=${randomBytes(32).toString('hex')}`)
+  .replace(/^TOKEN_CADASTRO=.*$/m, `TOKEN_CADASTRO=${randomBytes(32).toString('hex')}`)
   .replace('SENHA_DO_POSTGRES', senha);
 
 writeFileSync(DESTINO, texto, { mode: 0o600 });

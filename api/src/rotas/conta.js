@@ -5,14 +5,15 @@ import { PROVEDORES, listarModelos, modeloSugerido, provedoresPublicos, recursos
 import { usoDoMes } from '../uso-ia.js';
 
 /* ------------------------------------------------------------------ *
- *  /api/conta: configurações da própria conta
+ *  /api/v1/conta: configurações da própria conta
  *
- *  GET    /conta           nome, username, e-mail, tipo e situação da IA
- *  PATCH  /conta           nome, username e/ou e-mail (trocar o e-mail pede a senha atual)
- *  PUT    /conta/senha     troca a senha (pede a atual)
- *  POST   /conta/ia/modelos  confere a chave no provedor e lista os modelos
- *  PUT    /conta/ia          escolhe provedor e modelo (e cadastra a chave)
- *  DELETE /conta/ia          tira a IA da conta
+ *  GET    /conta               nome, username, e-mail, tipo e situação da IA
+ *  PATCH  /conta               nome, username e/ou e-mail (trocar o e-mail pede a senha atual)
+ *  PUT    /conta/senha         troca a senha (pede a atual)
+ *  POST   /conta/ia/verificacao  confere a chave no provedor → { modelos, sugerido }
+ *                                (POST porque a chave vai no corpo, nunca na URL)
+ *  PUT    /conta/ia            escolhe provedor e modelo (e cadastra a chave)
+ *  DELETE /conta/ia            tira a IA da conta
  *
  *  A chave nunca volta: a resposta diz só se há chave e os 4 últimos
  *  caracteres. Ela também nunca vai para o log.
@@ -23,7 +24,7 @@ const CHAVE_FORMATO = /^[A-Za-z0-9_.:-]{16,300}$/;
 const USERNAME = /^[a-z0-9_.]{3,30}$/;
 
 export async function rotasConta(app, { config }) {
-  app.addHook('preHandler', app.autenticar);
+  app.addHook('onRequest', app.autenticar);
 
   async function resumo(userId) {
     const { rows: [u] } = await app.pool.query(
@@ -174,7 +175,7 @@ export async function rotasConta(app, { config }) {
   }
 
   // Confere a chave no provedor e devolve os modelos (nada é guardado aqui).
-  app.post('/conta/ia/modelos', {
+  app.post('/conta/ia/verificacao', {
     config: { rateLimit: { max: 30, timeWindow: '15 minutes' } },
     schema: {
       body: { type: 'object', required: ['provedor'], additionalProperties: false, properties: { provedor: PROVEDOR, chave: CHAVE } },
