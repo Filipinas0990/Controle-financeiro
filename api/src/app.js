@@ -25,6 +25,7 @@ import { criarClienteTelegram } from './telegram/api.js';
 import { criarRobo } from './telegram/robo.js';
 import { responder } from './assistente/nucleo.js';
 import { lancarProposta } from './assistente/lancar.js';
+import { instalarBloqueioDeIp } from './bloqueio-ip.js';
 
 /* ------------------------------------------------------------------ *
  *  Monta a aplicação Fastify
@@ -55,6 +56,8 @@ import { lancarProposta } from './assistente/lancar.js';
  *      app.autenticar): sem sessão é 401, antes de qualquer validação, e
  *      quem não entrou não descobre nem os campos da rota. Rota sem sessão
  *      só com outra prova: segredo do webhook (Telegram) ou token (/usuarios).
+ *    - Rota que recebe senha ou token marca config: { vigia: '<acao>' }:
+ *      o IP que passa do limite fica bloqueado (src/bloqueio-ip.js).
  * ------------------------------------------------------------------ */
 
 export const PREFIXO_API = '/api/v1';
@@ -117,6 +120,10 @@ export async function construirApp({ config, pool, central }) {
   // Nenhuma resposta da API pode ficar em cache: um cache no caminho
   // poderia mostrar dados de uma conta para outra.
   app.addHook('onRequest', async (request, reply) => { reply.header('Cache-Control', 'no-store'); });
+
+  // IP que passou do limite em entrar, trocar a senha ou criar conta fica
+  // bloqueado na API inteira por um tempo (src/bloqueio-ip.js).
+  instalarBloqueioDeIp(app, { pool });
 
   app.addHook('preClose', async () => { await central.encerrar(); });
 

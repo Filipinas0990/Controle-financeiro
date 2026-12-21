@@ -38,6 +38,8 @@ async function montar({ tokenCadastro = TOKEN } = {}) {
 
 const NOVO = { nome: '  Lucas   Silva ', email: ' Lucas@Exemplo.com ', senha: 'senha-forte-1', tipo: 'pessoal' };
 const insercoes = sql => sql.filter(s => s.texto.startsWith('insert into usuarios'));
+// O que não é do bloqueio de IP (src/bloqueio-ip.js lê os bloqueios na subida).
+const semBloqueio = sql => sql.filter(s => !/ips_bloqueados|tentativas_ip/.test(s.texto));
 
 test('usuarios: com o token certo, cria a conta e guarda só o hash da senha', async () => {
   const { app, sql, criar } = await montar();
@@ -60,7 +62,7 @@ test('usuarios: sem token, com token errado ou com outro esquema, 401 e nada no 
   }
   const basico = await app.inject({ method: 'POST', url: '/api/v1/usuarios', payload: NOVO, headers: { authorization: `Basic ${TOKEN}` } });
   assert.equal(basico.statusCode, 401);
-  assert.equal(sql.length, 0);
+  assert.equal(semBloqueio(sql).length, 0);
   await app.close();
 });
 
@@ -98,7 +100,7 @@ test('usuarios: sem TOKEN_CADASTRO no servidor, a rota não existe', async () =>
   const r = await criar(NOVO);
   assert.equal(r.statusCode, 404);
   assert.equal(r.json().codigo, 'rota_inexistente');
-  assert.equal(sql.length, 0);
+  assert.equal(semBloqueio(sql).length, 0);
   await app.close();
 });
 

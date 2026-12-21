@@ -46,7 +46,7 @@ export async function rotasAuth(app, { config }) {
   }
 
   app.post('/sessao', {
-    config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    config: { vigia: 'entrar', rateLimit: { max: 10, timeWindow: '15 minutes' } },
     schema: {
       body: {
         type: 'object',

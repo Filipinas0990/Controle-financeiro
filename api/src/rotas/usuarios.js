@@ -41,7 +41,7 @@ export async function rotasUsuarios(app, { config }) {
 
   app.post('/usuarios', {
     preParsing: exigirToken,
-    config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
+    config: { vigia: 'criar_conta', rateLimit: { max: 10, timeWindow: '1 hour' } },
     schema: {
       body: {
         type: 'object',

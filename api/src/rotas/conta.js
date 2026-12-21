@@ -135,7 +135,7 @@ export async function rotasConta(app, { config }) {
   });
 
   app.put('/conta/senha', {
-    config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    config: { vigia: 'trocar_senha', rateLimit: { max: 10, timeWindow: '15 minutes' } },
     schema: {
       body: {
         type: 'object',
