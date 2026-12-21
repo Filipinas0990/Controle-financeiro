@@ -39,6 +39,8 @@ navegador ──HTTPS──► nginx ──┬── front (arquivos do build, e
 
 Tudo fica no mesmo endereço: o nginx entrega o site e repassa o que começa com `/api` para os containers da API. Por isso o cookie de sessão funciona em qualquer navegador, inclusive no Safari e no iPhone, sem CORS. O front **não** roda em Docker: ele é só um punhado de arquivos que o nginx entrega.
 
+> Todas as rotas da API: [`API.md`](API.md).
+
 ## ▶️ Como rodar no seu computador
 
 Precisa do [Docker](https://docs.docker.com/get-docker/) com Compose e do [Node.js](https://nodejs.org) 22 ou mais novo.
