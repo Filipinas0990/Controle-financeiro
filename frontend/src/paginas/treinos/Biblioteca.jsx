@@ -7,7 +7,7 @@ import {
   biblioteca, filtrarExercicios, acharExercicio, semAcento, CATEGORIAS, GRUPOS, EQUIPAMENTOS, NIVEIS, MEDICOES,
 } from '../../lib/exercicios.js';
 import { estimarMinutos } from '../../lib/gerador-treino.js';
-import { MODALIDADES, TIPOS_COM_GPS } from '@compartilhado/treinos.js';
+import { MODALIDADES, TIPOS_COM_GPS } from '../../../../backend/src/compartilhado/treinos.js';
 import { abrirModal } from '../../lib/modais.js';
 import { toast } from '../../lib/toasts.js';
 import { traduzirErro } from '../../lib/erros.js';

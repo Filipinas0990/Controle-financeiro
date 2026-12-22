@@ -8,7 +8,7 @@ import { capitalizar } from './formato.js';
  * ------------------------------------------------------------------ */
 
 // Nomes de mês e leitura do nome das linhas "meses": compartilhados com a API.
-import { MESES, nomeContainer, chaveDoNome, chaveDoIso } from '@compartilhado/meses.js';
+import { MESES, nomeContainer, chaveDoNome, chaveDoIso } from '../../../backend/src/compartilhado/meses.js';
 
 export { MESES, nomeContainer, chaveDoNome, chaveDoIso };
 export const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];

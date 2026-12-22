@@ -6,7 +6,7 @@ import { confirmar, fecharModal } from '../lib/modais.js';
 import { toast } from '../lib/toasts.js';
 import { traduzirErro } from '../lib/erros.js';
 import { dataLonga, hojeIso } from '../lib/datas.js';
-import { TIPOS_COM_GPS } from '@compartilhado/treinos.js';
+import { TIPOS_COM_GPS } from '../../../backend/src/compartilhado/treinos.js';
 import { btn, cx, erro as classeErro } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { comecarPlanejado } from '../paginas/treinos/acoes.js';

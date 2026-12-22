@@ -1,5 +1,5 @@
 import { hojeIso, deIso, isoLocal } from './datas.js';
-import { FOCOS, MODALIDADES_PROGRAMA } from '@compartilhado/treinos.js';
+import { FOCOS, MODALIDADES_PROGRAMA } from '../../../backend/src/compartilhado/treinos.js';
 import { diaDaSemana, inicioDaSemana, somarDias } from './treinos.js';
 
 /* ------------------------------------------------------------------ *

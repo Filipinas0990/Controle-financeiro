@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { estado, avisarMudanca } from './estado.js';
-import { AREAS, GRUPOS_AREAS } from '@compartilhado/areas.js';
+import { AREAS, GRUPOS_AREAS } from '../../../backend/src/compartilhado/areas.js';
 
 /* ------------------------------------------------------------------ *
  *  Áreas do menu (o que cada conta escolheu ver)

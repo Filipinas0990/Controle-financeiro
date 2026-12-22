@@ -3,7 +3,7 @@ import { useLoja } from '../../hooks/useLoja.js';
 import { treinos, carregarTreinos, salvarPreferencias, apagarCheckins, excluirTudoDeTreinos, TIPOS_SERIE } from '../../lib/treinos.js';
 import { GRUPOS, EQUIPAMENTOS } from '../../lib/exercicios.js';
 import { EQUIPAMENTOS_GERADOR } from '../../lib/gerador-treino.js';
-import { MUSCULOS_DO_MAPA, NIVEIS, OBJETIVOS } from '@compartilhado/treinos.js';
+import { MUSCULOS_DO_MAPA, NIVEIS, OBJETIVOS } from '../../../../backend/src/compartilhado/treinos.js';
 import { abrirModal, confirmar } from '../../lib/modais.js';
 import { toast } from '../../lib/toasts.js';
 import { traduzirErro } from '../../lib/erros.js';

@@ -8,7 +8,7 @@ import { treinoDeHoje, proximosPlanejados } from '../../lib/plano-treino.js';
 import { medicaoDe } from '../../lib/exercicios.js';
 import { abrirModal } from '../../lib/modais.js';
 import { hojeIso, dataLonga } from '../../lib/datas.js';
-import { TIPOS_COM_GPS } from '@compartilhado/treinos.js';
+import { TIPOS_COM_GPS } from '../../../../backend/src/compartilhado/treinos.js';
 import { btn, card, cardSub, cardTitulo, cx, linkSeta, seletor } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { MapaMuscular, LegendaMapa } from '../../componentes/MapaMuscular.jsx';

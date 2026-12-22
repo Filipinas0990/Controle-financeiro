@@ -4,7 +4,7 @@ import { criarLoja } from './loja.js';
 import { deIso, isoLocal, hojeIso } from './datas.js';
 import {
   CORES_MATERIA, NOTAS, PREFERENCIAS_ESTUDO_PADRAO, agendarCartao,
-} from '@compartilhado/estudos.js';
+} from '../../../backend/src/compartilhado/estudos.js';
 
 /* ------------------------------------------------------------------ *
  *  Estudos: dados da conta, contas da tela e o timer de foco

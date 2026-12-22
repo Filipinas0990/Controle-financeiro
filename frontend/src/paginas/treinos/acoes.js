@@ -1,7 +1,7 @@
 import { compromissosDeHoje } from '../../lib/agenda.js';
 import { treinos, calcularProntidao, checkinDe } from '../../lib/treinos.js';
 import { gerarTreino, TEMPOS } from '../../lib/gerador-treino.js';
-import { TIPOS_COM_GPS } from '@compartilhado/treinos.js';
+import { TIPOS_COM_GPS } from '../../../../backend/src/compartilhado/treinos.js';
 import { abrirModal } from '../../lib/modais.js';
 import { hojeIso } from '../../lib/datas.js';
 import { tarefasDeHoje } from '../../lib/tarefas-dados.js';

@@ -1,5 +1,5 @@
 import { CATALOGO, GRUPOS } from './exercicios.js';
-import { FOCOS } from '@compartilhado/treinos.js';
+import { FOCOS } from '../../../backend/src/compartilhado/treinos.js';
 
 /* ------------------------------------------------------------------ *
  *  Gerador de treino por regras

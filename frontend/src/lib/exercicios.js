@@ -1,4 +1,4 @@
-import { GRUPOS, EQUIPAMENTOS, NIVEIS, MEDICOES } from '@compartilhado/treinos.js';
+import { GRUPOS, EQUIPAMENTOS, NIVEIS, MEDICOES } from '../../../backend/src/compartilhado/treinos.js';
 
 /* ------------------------------------------------------------------ *
  *  Biblioteca de exercícios prontos

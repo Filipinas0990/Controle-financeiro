@@ -1,4 +1,4 @@
-import { GRUPOS } from '@compartilhado/treinos.js';
+import { GRUPOS } from '../../../backend/src/compartilhado/treinos.js';
 import { cx } from '../estilos/classes.js';
 
 /* ------------------------------------------------------------------ *

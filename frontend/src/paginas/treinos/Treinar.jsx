@@ -3,7 +3,7 @@ import { useLoja } from '../../hooks/useLoja.js';
 import { treinos, criarFicha, resumoDaSessao, serieValida, checkinDe } from '../../lib/treinos.js';
 import { treinoDeHoje } from '../../lib/plano-treino.js';
 import { gerarTreino, FOCOS, TEMPOS, SENSACOES, EQUIPAMENTOS_GERADOR } from '../../lib/gerador-treino.js';
-import { EQUIPAMENTOS, GRUPOS, NIVEIS, OBJETIVOS } from '@compartilhado/treinos.js';
+import { EQUIPAMENTOS, GRUPOS, NIVEIS, OBJETIVOS } from '../../../../backend/src/compartilhado/treinos.js';
 import { abrirModal } from '../../lib/modais.js';
 import { toast } from '../../lib/toasts.js';
 import { traduzirErro } from '../../lib/erros.js';

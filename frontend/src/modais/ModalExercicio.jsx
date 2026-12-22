@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { criarExercicio, salvarExercicio, apagarExercicio } from '../lib/treinos.js';
 import { GRUPOS, EQUIPAMENTOS, MEDICOES } from '../lib/exercicios.js';
-import { MUSCULOS_DO_MAPA } from '@compartilhado/treinos.js';
+import { MUSCULOS_DO_MAPA } from '../../../backend/src/compartilhado/treinos.js';
 import { confirmar, fecharModal } from '../lib/modais.js';
 import { toast } from '../lib/toasts.js';
 import { traduzirErro } from '../lib/erros.js';

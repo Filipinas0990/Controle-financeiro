@@ -6,7 +6,7 @@ import {
 } from '../../lib/treinos.js';
 import { acharExercicio, medicaoDe, GRUPOS } from '../../lib/exercicios.js';
 import { fmtRitmo, gpxDe } from '../../lib/gps.js';
-import { MODALIDADES } from '@compartilhado/treinos.js';
+import { MODALIDADES } from '../../../../backend/src/compartilhado/treinos.js';
 import { abrirModal, confirmar } from '../../lib/modais.js';
 import { toast } from '../../lib/toasts.js';
 import { traduzirErro } from '../../lib/erros.js';

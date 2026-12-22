@@ -3,7 +3,7 @@ import { estado } from './estado.js';
 import { criarLoja } from './loja.js';
 import { deIso, isoLocal, hojeIso, diasEntre } from './datas.js';
 import { acharExercicio, medicaoDe } from './exercicios.js';
-import { PREFERENCIAS_TREINO_PADRAO, TIPOS_TREINO, TIPOS_SERIE } from '@compartilhado/treinos.js';
+import { PREFERENCIAS_TREINO_PADRAO, TIPOS_TREINO, TIPOS_SERIE } from '../../../backend/src/compartilhado/treinos.js';
 
 /* ------------------------------------------------------------------ *
  *  Treinos: dados da conta, contas da tela e o treino ao vivo

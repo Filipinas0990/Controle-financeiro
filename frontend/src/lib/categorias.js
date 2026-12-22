@@ -15,7 +15,7 @@ import { estado } from './estado.js';
  *  O que fica de fora vai para "Outros", em cinza.
  * ------------------------------------------------------------------ */
 
-import { P, COR_NEUTRA, ICONE_CATEGORIA, ICONE_PADRAO, CATEGORIAS } from "@compartilhado/categorias-prontas.js";
+import { P, COR_NEUTRA, ICONE_CATEGORIA, ICONE_PADRAO, CATEGORIAS } from "../../../backend/src/compartilhado/categorias-prontas.js";
 
 export { COR_NEUTRA, CATEGORIAS };
 export const COR_SEM_CATEG  = '#cfd5df';

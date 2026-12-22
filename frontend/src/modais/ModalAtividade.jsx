@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { treinos, registrarTreino, salvarTreino, TIPOS_TREINO } from '../lib/treinos.js';
-import { MODALIDADES, TIPOS_COM_GPS } from '@compartilhado/treinos.js';
+import { MODALIDADES, TIPOS_COM_GPS } from '../../../backend/src/compartilhado/treinos.js';
 import { fecharModal } from '../lib/modais.js';
 import { toast } from '../lib/toasts.js';
 import { traduzirErro } from '../lib/erros.js';
