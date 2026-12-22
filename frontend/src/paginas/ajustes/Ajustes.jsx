@@ -18,7 +18,7 @@ import { AbaEstudos } from './AbaEstudos.jsx';
  *  Ajustes (#/ajustes/<aba>)
  *
  *  Um cartão com abas: a conta (nome, @, e-mail), o menu e a senha, depois
- *  uma aba por módulo: Finanças (categorias, metas, renda), Treinos, Estudos
+ *  uma aba por módulo: Finanças (categorias, limites, metas, renda), Treinos, Estudos
  *  e a IA. A aba de um módulo desligado no menu sai da barra, mas o link
  *  direto continua abrindo. A aba fica na URL (o aviso de chave usa
  *  #/ajustes/ia). Na demonstração só Categorias funciona.

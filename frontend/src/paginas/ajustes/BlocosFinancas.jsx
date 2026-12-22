@@ -6,13 +6,59 @@ import { fmt } from '../../lib/formato.js';
 import { traduzirErro } from '../../lib/erros.js';
 import { toast } from '../../lib/toasts.js';
 import { abrirModal } from '../../lib/modais.js';
+import { usoDosLimites } from '../../lib/limites.js';
+import { removerLimite } from '../../lib/acoes.js';
 import { FORMATOS_META, DIAS_SEMANA_REVISAO, DIAS_MES_REVISAO, salvarPrefsMetas, areasDaRoda, PREFS_METAS_PADRAO } from '../../lib/metas.js';
-import { btn, campo, campoRotulo, campos2 } from '../../estilos/classes.js';
+import { btn, campo, campoRotulo, campos2, iconeBtn, linkSeta } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
+import { IconeCategoria } from '../../componentes/IconeCategoria.jsx';
 import { Seletor } from '../../componentes/Seletor.jsx';
 import { Bloco, AvisoDemo } from './pecas.jsx';
 
-/* Blocos da aba Finanças: o jeito do módulo de Metas (formato, revisões, áreas, atalhos) e a renda de referência. */
+/* Blocos da aba Finanças: limites de gastos, o jeito do módulo de Metas
+   (formato, revisões, áreas, atalhos) e a renda de referência. */
+
+/** Teto de cada categoria no mês aberto; a janela de limite faz o resto (este mês ou daqui em diante). */
+export function BlocoLimites() {
+  const estado = useEstado();
+  const mes = rotuloMes(estado.mesSel).toLowerCase();
+  const itens = usoDosLimites(estado.mesSel).filter(u => u.limite);
+  const total = itens.reduce((a, u) => a + u.limite, 0);
+
+  return (
+    <Bloco
+      titulo="Limites de gastos"
+      descricao={`Quanto você quer gastar por mês em cada categoria. Vale de ${mes} em diante; os meses anteriores não mudam.`}
+      acao={<button type="button" className={btn('secundario', { tamanho: 'sm' })} onClick={() => abrirModal('limite')}><Icone nome="mais" />Definir limite</button>}
+    >
+      {itens.length === 0 ? <p className="text-md text-texto-2">Nenhuma categoria com limite em {mes}.</p> : <>
+        <ul className="-my-1 flex flex-col">
+          {itens.map(u => (
+            <li key={u.id} className="flex items-center gap-3 border-b border-borda py-2 last:border-b-0">
+              <IconeCategoria cat={u} pequeno />
+              <span className="min-w-0 flex-1 truncate text-md">{u.rotulo}</span>
+              <b className="text-md tabular-nums">{fmt(u.limite)}</b>
+              <span className="flex shrink-0 items-center">
+                <button type="button" className={iconeBtn('padrao', { tamanho: 'sm' })} onClick={() => abrirModal('limite', { categoria: u.id })}
+                        title="Editar limite" aria-label={`Editar o limite de ${u.rotulo}`}>
+                  <Icone nome="editar" />
+                </button>
+                <button type="button" className={iconeBtn('perigo', { tamanho: 'sm' })} onClick={() => removerLimite(u.id)}
+                        title="Remover limite" aria-label={`Remover o limite de ${u.rotulo}`}>
+                  <Icone nome="lixeira" />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-texto-2">
+          <span>Total: <b className="text-texto tabular-nums">{fmt(total)}</b> por mês</span>
+          <a href="#/limites" className={linkSeta}>Ver o mês<Icone nome="seta-dir" /></a>
+        </div>
+      </>}
+    </Bloco>
+  );
+}
 
 export function BlocoMetas() {
   const estado = useEstado();
