@@ -6,7 +6,9 @@ ENV NODE_ENV=production
 
 # Dependências primeiro: a camada fica em cache enquanto o package.json não muda.
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# O Alpine usa musl: a cópia "gnu" do canvas (leitura de PDF) nunca é carregada.
+RUN npm ci --omit=dev && npm cache clean --force \
+ && rm -rf node_modules/@napi-rs/canvas-linux-x64-gnu
 
 # Opcional: instala o binário oficial do Claude Code CLI (provedor claude_cli).
 ARG INSTALAR_CLAUDE_CLI=false
