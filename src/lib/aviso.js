@@ -1,9 +1,9 @@
 /* Aviso de fim de tempo (descanso do treino, foco e pausa dos estudos):
    bipe curto gerado na hora (sem arquivo de som) e vibração no celular. */
 
-export function avisarFimDoTempo({ bipes = 1, tom = 880 } = {}) {
-  try { navigator.vibrate?.(bipes > 1 ? [180, 80, 180, 80, 180] : [180, 80, 180]); } catch { /* sem vibração */ }
-  try {
+export function avisarFimDoTempo({ bipes = 1, tom = 880, som = true, vibrar = true } = {}) {
+  if (vibrar) try { navigator.vibrate?.(bipes > 1 ? [180, 80, 180, 80, 180] : [180, 80, 180]); } catch { /* sem vibração */ }
+  if (som) try {
     const ctx = new AudioContext();
     for (let i = 0; i < bipes; i++) {
       const inicio = ctx.currentTime + i * 0.55;

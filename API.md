@@ -18,7 +18,7 @@ O método diz a ação: `GET` lê, `POST` cria, `PATCH` muda só os campos envia
 | Assistente | `GET DELETE /assistente/conversa` · `POST /assistente/mensagens` · `PATCH /assistente/propostas/:id` · `POST /assistente/propostas/:id/lancamentos` · `GET /assistente/uso` |
 | Extratos | `POST /extratos/leitura` lê o extrato com a IA e devolve os lançamentos (não grava nada) |
 | Telegram | `GET POST DELETE /telegram/vinculo` situação, link de conexão e desconectar · `POST /telegram/webhook` (quem chama é o Telegram) |
-| Treinos | `GET POST /exercicios`, `/fichas` e `/treinos` · `PATCH DELETE` em `/:id` · `GET PUT /preferencias/treinos` |
+| Treinos | `GET POST /exercicios`, `/fichas`, `/treinos`, `/treinos-planejados` e `/programas` (com as sessões) · `PATCH DELETE` em `/:id` · `GET /checkins-treino` · `PUT /checkins-treino/:data` (o primeiro pede `autorizo`) · `DELETE /checkins-treino` apaga e tira a autorização · `GET PUT PATCH /preferencias/treinos` · `DELETE /modulos/treinos?confirmar=excluir-tudo` |
 | Estudos | `GET POST /materias`, `/sessoes-estudo` e `/baralhos` · `PATCH DELETE` em `/:id` · `GET POST /baralhos/:id/cartoes` · `GET /cartoes-revisao?hoje=` · `PATCH DELETE /cartoes-revisao/:id` · `POST /cartoes-revisao/:id/respostas` · `GET /revisoes` · `GET PUT /preferencias/estudos` |
 | Outros | `GET /eventos` avisos em tempo real (SSE) · `GET /saude` API e banco no ar |
 

@@ -24,6 +24,13 @@ import { ModalEscolherExercicio } from './ModalEscolherExercicio.jsx';
 import { ModalAtividade } from './ModalAtividade.jsx';
 import { ModalExercicio } from './ModalExercicio.jsx';
 import { ModalMetasTreino } from './ModalMetasTreino.jsx';
+import { ModalCheckin } from './ModalCheckin.jsx';
+import { ModalPlanejar } from './ModalPlanejar.jsx';
+import { ModalPlanejado } from './ModalPlanejado.jsx';
+import { ModalPrograma } from './ModalPrograma.jsx';
+import { ModalTerminarTreino } from './ModalTerminarTreino.jsx';
+import { ModalEditarSessao } from './ModalEditarSessao.jsx';
+import { ModalEscolherFicha } from './ModalEscolherFicha.jsx';
 import { ModalMateria } from './ModalMateria.jsx';
 import { ModalSessaoEstudo } from './ModalSessaoEstudo.jsx';
 import { ModalBaralho } from './ModalBaralho.jsx';
@@ -61,6 +68,13 @@ const TIPOS = {
   atividade:            ModalAtividade,
   exercicio:            ModalExercicio,
   'metas-treino':       ModalMetasTreino,
+  'checkin-treino':     ModalCheckin,
+  'planejar-treino':    ModalPlanejar,
+  planejado:            ModalPlanejado,
+  programa:             ModalPrograma,
+  'terminar-treino':    ModalTerminarTreino,
+  'editar-sessao':      ModalEditarSessao,
+  'escolher-ficha':     ModalEscolherFicha,
   materia:              ModalMateria,
   'sessao-estudo':      ModalSessaoEstudo,
   baralho:              ModalBaralho,

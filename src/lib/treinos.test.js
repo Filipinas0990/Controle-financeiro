@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   diaDaSemana, totaisDoDia, sequenciaDeTreino, seriesPorGrupo, recordes, proximaFicha,
-  historicoDoExercicio, resumoDaSemana, resumoDaSessao,
+  historicoDoExercicio, resumoDaSemana, resumoDaSessao, serieValida, volumeDaSessao, umRmEstimado,
+  calcularProntidao, musculosDaSessao, resumoUltimosDias, conquistas, ultimaSemana,
 } from './treinos.js';
 
 /* Contas de Treinos. Rode com: node --test "src/lib/*.test.js"
@@ -26,24 +27,44 @@ test('totaisDoDia: soma minutos, só séries válidas e km', () => {
   assert.deepEqual(totaisDoDia(sessoes, HOJE), { min: 75, series: 1, km: 4.5 });
 });
 
-test('sequência sem plano: só dias seguidos com treino (hoje ainda não quebra)', () => {
+const seq = (...args) => { const r = sequenciaDeTreino(...args); return { dias: r.dias, recorde: r.recorde, planejada: r.planejada, congelamentoLivre: r.congelamentoLivre }; };
+
+test('sequência sem plano: dias com treino; o congelamento do mês cobre um dia perdido (hoje ainda não quebra)', () => {
+  // Treinou 17, 19 e 20; o 18 foi perdido e o congelamento de dezembro cobriu.
   const sessoes = ['2026-12-20', '2026-12-19', '2026-12-17'].map(d => forca(d, []));
-  assert.deepEqual(sequenciaDeTreino(sessoes, [], HOJE), { dias: 2, planejada: false });
+  assert.deepEqual(seq(sessoes, [], HOJE), { dias: 4, recorde: 4, planejada: false, congelamentoLivre: false });
+  // Dois dias perdidos no mesmo mês: o 15 usa o congelamento, o 16 quebra (recorde 2: 14 e 15).
+  const quebra = ['2026-12-20', '2026-12-17', '2026-12-14'].map(d => forca(d, []));
+  assert.deepEqual(seq(quebra, [], HOJE), { dias: 1, recorde: 2, planejada: false, congelamentoLivre: false });
 });
 
-test('sequência com plano: descanso planejado conta, dia de treino perdido quebra', () => {
+test('sequência com plano: descanso planejado conta, dia de treino perdido usa o congelamento e depois quebra', () => {
   const fichas = [{ id: 'f', dias: [1, 3, 5] }];   // seg, qua, sex
-  // Treinou sex 18 e qua 16; sáb 19 e dom 20 são descanso; ter 15 descanso; seg 14 era treino e não houve.
+  // qua 16 (treino), qui 17 (descanso), sex 18 (treino), sáb 19 e dom 20 (descanso); hoje (seg) não conta nem quebra.
   const sessoes = ['2026-12-18', '2026-12-16'].map(d => forca(d, []));
-  // hoje (seg 21, sem treino ainda) não conta nem quebra; dom 20, sáb 19 (descanso), sex 18 (treino),
-  // qui 17 (descanso), qua 16 (treino) = 5; antes do primeiro treino (16) não conta.
-  assert.deepEqual(sequenciaDeTreino(sessoes, fichas, HOJE), { dias: 5, planejada: true });
-  // Sem treino na sexta (dia planejado): quebra ali.
-  assert.equal(sequenciaDeTreino([forca('2026-12-16', [])], fichas, HOJE).dias, 2);
+  assert.equal(sequenciaDeTreino(sessoes, fichas, HOJE).dias, 5);
+  // Sem a sexta: o congelamento cobre e segue 5.
+  const semSexta = sequenciaDeTreino([forca('2026-12-16', [])], fichas, HOJE);
+  assert.equal(semSexta.dias, 5);
+  assert.equal(semSexta.congelamentoLivre, false);
+  // Treinou só na seg 7: qua 9 usa o congelamento, sex 11 quebra.
+  assert.equal(sequenciaDeTreino([forca('2026-12-07', [])], fichas, HOJE).dias, 0);
 });
 
-test('sequência: sem nenhum treino é zero, mesmo com dias de descanso', () => {
+test('sequência: o calendário manda no dia (descanso planejado e treino planejado)', () => {
+  const sessoes = [forca('2026-12-18', [])];
+  const planejados = [
+    { id: 'd', data: '2026-12-19', tipo: 'descanso', nome: 'Descanso' },
+    { id: 'c', data: '2026-12-20', tipo: 'corrida', nome: 'Leve' },
+  ];
+  // 18 treino, 19 descanso do calendário, 20 treino planejado perdido (congelamento) = 3.
+  assert.equal(sequenciaDeTreino(sessoes, [], HOJE, planejados).dias, 3);
+});
+
+test('sequência: sem nenhum treino é zero, mesmo com dias de descanso; marca quando chegou a 7', () => {
   assert.equal(sequenciaDeTreino([], [{ id: 'f', dias: [1] }], HOJE).dias, 0);
+  const sete = Array.from({ length: 7 }, (_, i) => forca(`2026-12-${String(10 + i).padStart(2, '0')}`, []));
+  assert.equal(sequenciaDeTreino(sete, [], HOJE).alcancou[7], '2026-12-16');
 });
 
 test('séries por grupo: últimos 7 dias, grupo da série ou do catálogo', () => {
@@ -58,8 +79,8 @@ test('séries por grupo: últimos 7 dias, grupo da série ou do catálogo', () =
 test('histórico do exercício: maior carga por sessão e volume', () => {
   const sessoes = [forca('2026-12-10', [serie('supino', 40, 10), serie('supino', 45, 6)]), forca('2026-12-17', [serie('supino', 45, 8)])];
   assert.deepEqual(historicoDoExercicio(sessoes, 'supino'), [
-    { data: '2026-12-10', series: 2, carga: 45, reps: 6, volume: 670 },
-    { data: '2026-12-17', series: 1, carga: 45, reps: 8, volume: 360 },
+    { data: '2026-12-10', sessao: '2026-12-10', series: 2, carga: 45, reps: 6, repsTotal: 16, umRm: 54, volume: 670, tempo: 0, distancia: 0 },
+    { data: '2026-12-17', sessao: '2026-12-17', series: 1, carga: 45, reps: 8, repsTotal: 8, umRm: 57, volume: 360, tempo: 0, distancia: 0 },
   ]);
 });
 
@@ -89,4 +110,58 @@ test('resumo da semana e da sessão', () => {
   assert.deepEqual(resumoDaSemana(sessoes, HOJE), { treinos: 2, dias: 1, min: 80, km: 5.2 });
   assert.equal(resumoDaSessao(sessoes[0]), '1 exercício · 1 série');
   assert.equal(resumoDaSessao(sessoes[1]), '5,2 km · esforço 7');
+});
+
+test('série válida: aquecimento não conta; tempo e distância contam', () => {
+  assert.equal(serieValida({ reps: 10, feita: true, tipo: 'aquecimento' }), false);
+  assert.equal(serieValida({ reps: 0, tempo_s: 45, feita: true }), true);
+  assert.equal(serieValida({ distancia_m: 500, feita: true }), true);
+  assert.equal(serieValida({ reps: 0, feita: true }), false);
+  const sessao = forca(HOJE, [serie('supino', 20, 12, { tipo: 'aquecimento' }), serie('supino', 40, 10)]);
+  assert.equal(volumeDaSessao(sessao), 400);
+  assert.deepEqual(totaisDoDia([sessao], HOJE).series, 1);
+});
+
+test('1RM estimado (Epley): 1 repetição é a própria carga; mais de 15 não estima', () => {
+  assert.equal(umRmEstimado(100, 1), 100);
+  assert.equal(umRmEstimado(100, 10), 133.3);
+  assert.equal(umRmEstimado(100, 20), null);
+  assert.equal(umRmEstimado(0, 10), null);
+});
+
+test('prontidão: pesos de sono, energia, estresse, dor e agenda; o que falta sai da conta', () => {
+  assert.equal(calcularProntidao(null), null);
+  // Tudo no melhor: 100.
+  assert.deepEqual(calcularProntidao({ sono: 5, energia: 5, estresse: 1, dores: [] }, { agenda: 0 }), { pontos: 100, faixa: 'alta' });
+  // Sono ruim (0), energia normal (0,5), estresse médio (0,5), sem dor (1), agenda cheia (0):
+  // (0×30 + 0,5×30 + 0,5×20 + 1×10 + 0×10) / 100 = 35.
+  assert.deepEqual(calcularProntidao({ sono: 1, energia: 3, estresse: 3, dores: [] }, { agenda: 8 }), { pontos: 35, faixa: 'baixa' });
+  // Só energia respondida e agenda desligada: energia 4 (0,75×30) + sem dor (10) = 32,5 / 40 = 81.
+  assert.deepEqual(calcularProntidao({ sono: null, energia: 4, estresse: null, dores: [] }), { pontos: 81, faixa: 'alta' });
+  // Tudo médio e uma dor: (15 + 15 + 10 + 6,6) / 90 = 52; duas dores: 48.
+  assert.deepEqual(calcularProntidao({ sono: 3, energia: 3, estresse: 3, dores: ['lombar'] }), { pontos: 52, faixa: 'media' });
+  assert.equal(calcularProntidao({ sono: 3, energia: 3, estresse: 3, dores: ['lombar', 'ombros'] }).faixa, 'baixa');
+});
+
+test('músculos da sessão: principal da série e auxiliares do catálogo (sem repetir o principal)', () => {
+  const sessao = forca(HOJE, [serie('supino-reto-barra', 40, 10), serie('triceps-polia', 20, 12, { grupo: 'triceps' }), serie('x', 10, 10, { feita: false, grupo: 'costas' })]);
+  const { principal, auxiliar } = musculosDaSessao(sessao, []);
+  assert.deepEqual([...principal].sort(), ['peito', 'triceps']);
+  assert.deepEqual([...auxiliar], ['ombros']);
+});
+
+test('últimos 7 dias e conquistas', () => {
+  const sessoes = [
+    forca('2026-12-20', [serie('supino', 50, 5)]),
+    forca('2026-12-10', [serie('supino', 45, 8)]),
+    { id: 'c', tipo: 'corrida', nome: 'C', data: '2026-12-15', duracao_min: 40, distancia_km: 6, series: [] },
+  ];
+  assert.deepEqual(resumoUltimosDias(sessoes, HOJE), { desde: '2026-12-15', ate: HOJE, treinos: 2, min: 90, series: 1 });
+  const c = Object.fromEntries(conquistas(sessoes, [], HOJE).map(x => [x.id, x]));
+  assert.equal(c['primeiro-treino'].data, '2026-12-10');
+  assert.equal(c['cinco-km'].data, '2026-12-15');
+  assert.equal(c['dez-km'].data, null);
+  assert.equal(c['dez-km'].atual, 6);
+  assert.equal(c['primeiro-recorde'].data, '2026-12-20');
+  assert.equal(ultimaSemana(sessoes, HOJE).filter(d => d.treinou).length, 2);
 });
