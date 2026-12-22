@@ -1,66 +1,79 @@
-import { useEffect } from 'react';
+import { useState } from 'react';
 import { useEstado } from '../../hooks/useEstado.js';
-import { useLoja } from '../../hooks/useLoja.js';
-import { metas, carregarMetas, situacaoDaMeta } from '../../lib/metas.js';
 import { metaDoMes } from '../../lib/calculos.js';
 import { rotuloMes } from '../../lib/datas.js';
 import { fmt } from '../../lib/formato.js';
 import { traduzirErro } from '../../lib/erros.js';
+import { toast } from '../../lib/toasts.js';
 import { abrirModal } from '../../lib/modais.js';
-import { btn, cx, erro as classeErro, iconeBtn } from '../../estilos/classes.js';
+import { FORMATOS_META, DIAS_SEMANA_REVISAO, DIAS_MES_REVISAO, salvarPrefsMetas, areasDaRoda, PREFS_METAS_PADRAO } from '../../lib/metas.js';
+import { btn, campo, campoRotulo, campos2 } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
-import { Bloco } from './pecas.jsx';
+import { Seletor } from '../../componentes/Seletor.jsx';
+import { Bloco, AvisoDemo } from './pecas.jsx';
 
-/* Aba Metas financeiras: metas de dinheiro guardado e a renda de referência. */
+/* Aba Metas: o jeito do módulo de Metas (formato, revisões, áreas, atalhos) e a renda de referência. */
 
 export function AbaMetas() {
-  const { contexto, mesSel } = useEstado();
-  const { contexto: carregado, lista, erro } = useLoja(metas);
+  const estado = useEstado();
+  const renda = metaDoMes(estado.mesSel);
+  const prefs = estado.prefsMetas ?? PREFS_METAS_PADRAO;
+  const [salvando, setSalvando] = useState(false);
+  const ocultas = areasDaRoda(prefs, { escondidas: true }).filter(a => a.oculta).length;
 
-  useEffect(() => { if (carregado !== contexto) carregarMetas(contexto); }, [contexto, carregado]);
-
-  const totalAlvo = (lista ?? []).reduce((s, m) => s + m.valor_alvo, 0);
-  const totalGuardado = (lista ?? []).reduce((s, m) => s + Math.min(m.valor_guardado, m.valor_alvo), 0);
-  const renda = metaDoMes(mesSel);
-
-  let conteudo;
-  if (erro) conteudo = <p className={classeErro} role="alert">{traduzirErro(erro)}</p>;
-  else if (!lista) conteudo = <p className="py-2 text-md text-texto-2">Carregando…</p>;
-  else if (!lista.length) {
-    conteudo = (
-      <div className="flex flex-col items-center gap-2 rounded-xl bg-superficie-2/60 px-4 py-8 text-center">
-        <span className="grid size-12 place-items-center rounded-full bg-marca-100 text-marca-700 [&_svg]:size-6"><Icone nome="porquinho" /></span>
-        <strong className="text-md">Nenhuma meta ainda</strong>
-        <p className="max-w-[44ch] text-sm text-texto-2">Reserva de emergência, viagem, carro novo: diga quanto quer juntar e até quando, e acompanhe aqui.</p>
-      </div>
-    );
-  } else {
-    conteudo = <>
-      <p className="text-sm text-texto-2">
-        <b className="text-texto tabular-nums">{fmt(totalGuardado)}</b> guardados de <b className="text-texto tabular-nums">{fmt(totalAlvo)}</b> nas suas metas
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {lista.map(m => <CartaoMeta key={m.id} meta={m} />)}
-      </div>
-    </>;
+  async function mudar(campos) {
+    setSalvando(true);
+    try {
+      await salvarPrefsMetas(campos);
+      toast('Ajuste salvo.');
+    } catch (erro) { toast(traduzirErro(erro), 'erro'); } finally { setSalvando(false); }
   }
 
   return <>
     <Bloco
-      titulo="Metas financeiras"
-      descricao={contexto === 'empresa' ? 'Metas da empresa.' : 'Metas da sua vida financeira.'}
-      acao={(
-        <button type="button" className={btn('marca', { tamanho: 'sm' })} onClick={() => abrirModal('meta-financeira')}>
-          <Icone nome="mais" />Nova meta
-        </button>
-      )}
+      titulo="Metas"
+      descricao="Como as metas novas começam e quando as revisões aparecem. Suas metas ficam em Metas, no menu."
+      acao={<a href="#/metas/ativas" className={btn('secundario', { tamanho: 'sm' })}><Icone nome="alvo" />Abrir Metas</a>}
     >
-      {conteudo}
+      {estado.demo ? <AvisoDemo /> : !estado.metasCarregadas ? <p className="text-md text-texto-2">Carregando…</p> : (
+        <div className="flex flex-col gap-4">
+          <div className={campos2}>
+            <label className={campo}>
+              <span className={campoRotulo}>Formato de uma meta nova</span>
+              <Seletor tamanho="campo" value={prefs.formato_padrao} disabled={salvando} onChange={e => mudar({ formato_padrao: e.target.value })}>
+                {Object.entries(FORMATOS_META).map(([v, x]) => <option key={v} value={v}>{x.rotulo}</option>)}
+              </Seletor>
+            </label>
+            <div className={campo}>
+              <span className={campoRotulo}>Áreas da roda da vida</span>
+              <button type="button" className={btn('secundario')} onClick={() => abrirModal('areas-roda')}>
+                <Icone nome="editar" />{ocultas ? `Renomear ou mostrar (${ocultas} escondida${ocultas > 1 ? 's' : ''})` : 'Renomear ou esconder'}
+              </button>
+            </div>
+            <label className={campo}>
+              <span className={campoRotulo}>Revisão da semana</span>
+              <Seletor tamanho="campo" value={String(prefs.dia_semana)} disabled={salvando} onChange={e => mudar({ dia_semana: Number(e.target.value) })}>
+                {DIAS_SEMANA_REVISAO.map((d, i) => <option key={d} value={i}>{i === 0 ? 'Domingo (fim da semana)' : `${d} seguinte`}</option>)}
+              </Seletor>
+            </label>
+            <label className={campo}>
+              <span className={campoRotulo}>Revisão do mês</span>
+              <Seletor tamanho="campo" value={prefs.dia_mes} disabled={salvando} onChange={e => mudar({ dia_mes: e.target.value })}>
+                {Object.entries(DIAS_MES_REVISAO).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+              </Seletor>
+            </label>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-texto">
+            <input type="checkbox" className="size-4 accent-marca-600" checked={prefs.atalhos} disabled={salvando} onChange={e => mudar({ atalhos: e.target.checked })} />
+            Atalhos de teclado em Metas (C, J, K, G…)
+          </label>
+        </div>
+      )}
     </Bloco>
 
     <Bloco
       titulo="Renda de referência"
-      descricao={`Base da regra 50-30-20 em ${rotuloMes(mesSel).toLowerCase()}. Sem ela, o app usa as receitas do mês.`}
+      descricao={`Base da regra 50-30-20 em ${rotuloMes(estado.mesSel).toLowerCase()}. Sem ela, o app usa as receitas do mês.`}
       acao={(
         <button type="button" className={btn('secundario', { tamanho: 'sm' })} onClick={() => abrirModal('meta')}>
           <Icone nome="editar" />{renda ? 'Alterar' : 'Definir'}
@@ -72,40 +85,4 @@ export function AbaMetas() {
       </p>
     </Bloco>
   </>;
-}
-
-function CartaoMeta({ meta }) {
-  const s = situacaoDaMeta(meta);
-  let linha;
-  if (s.cumprida) linha = <span className="inline-flex items-center gap-1 font-semibold text-verde-700 [&_svg]:size-3.5"><Icone nome="check" />Meta cumprida</span>;
-  else if (s.vencida) linha = <span className="font-semibold text-amarelo-700">O prazo ({s.prazoTexto}) passou · faltam {fmt(s.falta)}</span>;
-  else if (s.porMes) linha = <>Até {s.prazoTexto} · guarde <b className="text-texto tabular-nums">{fmt(s.porMes)}</b> por mês</>;
-  else linha = <>Faltam <b className="text-texto tabular-nums">{fmt(s.falta)}</b> · sem prazo</>;
-
-  return (
-    <article className="flex flex-col gap-3 rounded-2xl border border-borda/80 p-4">
-      <div className="flex items-start gap-2">
-        <h3 className="min-w-0 flex-1 truncate pt-1 text-md font-bold" title={meta.nome}>{meta.nome}</h3>
-        <button type="button" className={iconeBtn('padrao', { tamanho: 'sm' })} onClick={() => abrirModal('meta-financeira', { meta })}
-                aria-label={`Editar a meta ${meta.nome}`} title="Editar">
-          <Icone nome="editar" />
-        </button>
-      </div>
-      <div>
-        <div className="flex items-baseline justify-between gap-2 text-sm">
-          <strong className="tabular-nums">{fmt(meta.valor_guardado)}</strong>
-          <span className="text-texto-2 tabular-nums">de {fmt(meta.valor_alvo)}</span>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-2" role="progressbar" aria-valuenow={s.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${s.pct}% da meta`}>
-          <div className={cx('h-full rounded-full transition-[width] duration-300', s.cumprida ? 'bg-verde-600' : 'bg-marca-600')} style={{ width: `${s.pct}%` }} />
-        </div>
-        <p className="mt-1.5 text-xs text-texto-2">{s.pct}% · {linha}</p>
-      </div>
-      {!s.cumprida && (
-        <button type="button" className={cx(btn('secundario', { tamanho: 'sm' }), 'self-start')} onClick={() => abrirModal('meta-financeira', { meta, guardar: true })}>
-          <Icone nome="porquinho" />Guardar valor
-        </button>
-      )}
-    </article>
-  );
 }

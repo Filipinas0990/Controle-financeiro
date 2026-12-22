@@ -101,4 +101,9 @@ export const ICONES = {
   roteiro:       '<path d="M3 6h7M6 12h10M10 18h11"/><circle cx="10" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="21" cy="18" r="0.5"/>',
   camadas:       '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
   arrastar:      '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+  roda:          '<path d="M12 3 20 8v8l-8 5-8-5V8z"/><path d="M12 3v18M4 8l16 8M20 8 4 16"/><path d="m12 8 3.5 2v3.5L12 16l-3-2v-4z"/>',
+  pausa:         '<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>',
+  retomar:       '<path d="M7 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L8.5 4.6A1 1 0 0 0 7 5.5z"/>',
+  bandeira:      '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  horizonte:     '<path d="M3 17h18"/><path d="M6 17a6 6 0 0 1 12 0"/><path d="M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2M7 21h10"/>',
 };

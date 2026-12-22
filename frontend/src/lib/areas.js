@@ -19,6 +19,7 @@ export const ITENS_MENU = [
   { id: 'assistente',  rotulo: 'Assistente IA', icone: 'brilho' },
   { id: 'agenda',      rotulo: 'Agenda', icone: 'calendario' },
   { id: 'tarefas',     rotulo: 'Tarefas', icone: 'tarefas' },
+  { id: 'metas',       rotulo: 'Metas', icone: 'alvo', novo: true },
   { id: 'treinos',     rotulo: 'Treinos', icone: 'haltere', novo: true },
   { id: 'estudos',     rotulo: 'Estudos', icone: 'capelo', novo: true },
   { id: 'limites',     rotulo: 'Limites' },

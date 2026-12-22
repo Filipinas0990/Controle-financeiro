@@ -30,6 +30,12 @@ export const estado = {
   relacoesTarefas: [],
   visoesTarefas: [],
   tarefasCarregadas: false,
+  // metas (lib/metas.js): metas com resultados e marcos, fotos da roda da vida, revisões e preferências
+  metas:         [],
+  rodaNotas:     [],
+  revisoesMetas: [],
+  prefsMetas:    null,
+  metasCarregadas: false,
   carregado:     false,
   erro:          null,          // falha na última carga (mostra a tela de erro)
   filtros:       { tipo: 'todas', busca: '', categoria: '' },
@@ -59,6 +65,11 @@ export function limparEstado() {
   estado.relacoesTarefas = [];
   estado.visoesTarefas = [];
   estado.tarefasCarregadas = false;
+  estado.metas = [];
+  estado.rodaNotas = [];
+  estado.revisoesMetas = [];
+  estado.prefsMetas = null;
+  estado.metasCarregadas = false;
   estado.categoriaRitmo = '';
   estado.carregado  = false;
   estado.erro       = null;

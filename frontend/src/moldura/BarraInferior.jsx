@@ -16,7 +16,7 @@ import { Icone } from '../componentes/Icone.jsx';
 // embaixo do conteúdo (Moldura.jsx) e a altura dos avisos (Toasts.jsx) contam com isso.
 
 // Visão geral e mais três: as preferidas abaixo que a conta deixou ligadas (Ajustes → Menu).
-const PREFERIDAS = ['transacoes', 'projecoes', 'relatorios', 'tarefas', 'agenda', 'treinos', 'estudos', 'limites', 'assistente'];
+const PREFERIDAS = ['transacoes', 'projecoes', 'relatorios', 'tarefas', 'agenda', 'treinos', 'estudos', 'metas', 'limites', 'assistente'];
 const item = id => ITENS_MENU.find(i => i.id === id);
 
 function Item({ id, rotulo, icone, ativo }) {

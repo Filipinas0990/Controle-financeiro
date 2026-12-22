@@ -23,6 +23,7 @@ import { Projecoes } from './paginas/projecoes/Projecoes.jsx';
 import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
 import { Assistente } from './paginas/assistente/Assistente.jsx';
 import { Tarefas } from './paginas/tarefas/Tarefas.jsx';
+import { Metas } from './paginas/metas/Metas.jsx';
 import { Treinos } from './paginas/treinos/Treinos.jsx';
 import { Estudos } from './paginas/estudos/Estudos.jsx';
 import { VigiaFoco } from './componentes/VigiaFoco.jsx';
@@ -42,6 +43,7 @@ const PAGINAS = {
   assistente:    { rotulo: 'Assistente IA', Pagina: Assistente },
   agenda:        { rotulo: 'Agenda',      Pagina: Agenda },
   tarefas:       { rotulo: 'Tarefas',     Pagina: Tarefas },
+  metas:         { rotulo: 'Metas',       Pagina: Metas },
   treinos:       { rotulo: 'Treinos',     Pagina: Treinos },
   estudos:       { rotulo: 'Estudos',     Pagina: Estudos },
   limites:       { rotulo: 'Limite de gastos', Pagina: Limites },

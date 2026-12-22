@@ -2,6 +2,7 @@ import { estado, avisarMudanca } from './estado.js';
 import { backend } from './armazenamento.js';
 import { chaveDoNome, chaveDoIso, isoLocal, inicioDoMesIso } from './datas.js';
 import { carregarTarefas, aplicarTarefas } from './tarefas-dados.js';
+import { carregarMetas, aplicarMetas } from './metas.js';
 
 /* ------------------------------------------------------------------ *
  *  Carga
@@ -54,7 +55,7 @@ function prepararCompromisso(c) {
 }
 
 export async function carregarDados() {
-  const [meses, transacoes, limites, compromissos, categorias, tarefas] = await Promise.all([
+  const [meses, transacoes, limites, compromissos, categorias, tarefas, metas] = await Promise.all([
     backend().listarTudo('meses'),
     backend().listarTudo('transacoes'),
     backend().listarTudo('limites'),
@@ -64,9 +65,12 @@ export async function carregarDados() {
     // Na demonstração ficam de fora (moram na conta).
     estado.demo ? null : carregarTarefas()
       .catch((erro) => { console.error('Falha ao carregar as tarefas:', erro); return null; }),
+    estado.demo ? null : carregarMetas()
+      .catch((erro) => { console.error('Falha ao carregar as metas:', erro); return null; }),
   ]);
   estado.categorias = categorias;
   if (tarefas) aplicarTarefas(tarefas);
+  if (metas) aplicarMetas(metas);
   estado.meses = meses.map(prepararMes);
   const porId  = new Map(estado.meses.map(m => [m.id, m]));
   estado.transacoes = transacoes.map(t => prepararTransacao(t, porId.get(t.mes_id)));

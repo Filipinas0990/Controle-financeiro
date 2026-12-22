@@ -26,7 +26,7 @@ const ABAS = [
   ['conta', 'Conta'],
   ['menu', 'Menu'],
   ['senha', 'Senha'],
-  ['metas', 'Metas financeiras'],
+  ['metas', 'Metas'],
   ['categorias', 'Categorias'],
   ['treinos', 'Treinos'],
   ['ia', 'IA'],
@@ -66,7 +66,7 @@ export function Ajustes() {
     <section className="flex flex-col rounded-3xl border border-borda/80 bg-superficie shadow-card">
       <header className="border-b border-borda px-4 py-4 sm:px-7 sm:py-5">
         <h1 className={tituloPagina}>Ajustes</h1>
-        <p className="mt-0.5 text-sm text-texto-2">Sua conta, o que aparece no menu, senha, metas financeiras, categorias, treinos e a chave da IA.</p>
+        <p className="mt-0.5 text-sm text-texto-2">Sua conta, o que aparece no menu, senha, metas, categorias, treinos e a chave da IA.</p>
       </header>
 
       <nav className="flex gap-6 overflow-x-auto border-b border-borda px-4 [scrollbar-width:none] sm:gap-9 sm:px-7" role="tablist" aria-label="Ajustes">

@@ -19,7 +19,9 @@ import { ModalApagarCategoria } from './ModalApagarCategoria.jsx';
 import { ModalTelegram } from './ModalTelegram.jsx';
 import { ModalNovaTarefa } from './ModalNovaTarefa.jsx';
 import { ModalListaTarefas, ModalProjeto, ModalIniciativa, ModalSalvarVisao } from './ModaisTarefas.jsx';
-import { ModalMetaFinanceira } from './ModalMetaFinanceira.jsx';
+import {
+  ModalNovaMeta, ModalAtualizarMeta, ModalFonteMeta, ModalAjustarMeta, ModalComoCalculado, ModalAreasRoda, ModalAtalhosMetas,
+} from './ModaisMetas.jsx';
 import { ModalFicha } from './ModalFicha.jsx';
 import { ModalEscolherExercicio } from './ModalEscolherExercicio.jsx';
 import { ModalAtividade } from './ModalAtividade.jsx';
@@ -67,7 +69,13 @@ const TIPOS = {
   projeto:            ModalProjeto,
   iniciativa:         ModalIniciativa,
   'salvar-visao':     ModalSalvarVisao,
-  'meta-financeira':  ModalMetaFinanceira,
+  'nova-meta':        ModalNovaMeta,
+  'atualizar-meta':   ModalAtualizarMeta,
+  'fonte-meta':       ModalFonteMeta,
+  'ajustar-meta':     ModalAjustarMeta,
+  'como-calculado':   ModalComoCalculado,
+  'areas-roda':       ModalAreasRoda,
+  'atalhos-metas':    ModalAtalhosMetas,
   ficha:                ModalFicha,
   'escolher-exercicio': ModalEscolherExercicio,
   atividade:            ModalAtividade,

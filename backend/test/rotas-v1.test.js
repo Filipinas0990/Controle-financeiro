@@ -38,6 +38,10 @@ const PROTEGIDAS = [
   ['GET', '/conta'], ['GET', '/metas'], ['GET', '/meses'], ['GET', '/transacoes?mes_id=x'],
   ['GET', '/abatimentos?transacao_id=x'], ['GET', '/logs'], ['GET', '/limites'], ['GET', '/compromissos'],
   ['GET', '/categorias'], ['GET', '/listas-tarefas'], ['GET', '/tarefas'], ['GET', '/projetos'],
+  ['GET', `/metas/${ID}/atividades`], ['GET', '/metas/andamento?de=2026-12-01&ate=2026-12-31'],
+  ['POST', `/metas/${ID}/resultados`], ['PATCH', `/metas/${ID}/resultados/${ID}`], ['DELETE', `/metas/${ID}/marcos/${ID}`],
+  ['GET', '/roda-da-vida'], ['PUT', '/roda-da-vida/2026-12-22'], ['GET', '/revisoes-metas'], ['PUT', '/revisoes-metas/semana/2026-12-14'],
+  ['GET', '/preferencias/metas'], ['PATCH', '/preferencias/metas'],
   ['GET', '/marcos'], ['GET', '/iniciativas'], ['GET', '/relacoes-tarefas'], ['GET', '/visoes-tarefas'], ['GET', '/telegram/vinculo'], ['GET', '/eventos'],
 ];
 
