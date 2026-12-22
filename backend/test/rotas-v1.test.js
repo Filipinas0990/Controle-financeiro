@@ -32,11 +32,13 @@ const PROTEGIDAS = [
   ['POST', '/assistente/mensagens'],
   ['POST', '/conta/ia/verificacao'],
   ['POST', '/extratos/leitura'],
-  ['POST', `/quadros/${ID}/colunas/renumeracao`],
-  ['POST', `/colunas/${ID}/cartoes/renumeracao`],
+  ['POST', '/tarefas/renumeracao'],
+  ['DELETE', '/tarefas/lixeira'],
+  ['GET', `/tarefas/${ID}/atividades`], ['GET', `/tarefas/${ID}/comentarios`], ['GET', `/projetos/${ID}/atividades`],
   ['GET', '/conta'], ['GET', '/metas'], ['GET', '/meses'], ['GET', '/transacoes?mes_id=x'],
   ['GET', '/abatimentos?transacao_id=x'], ['GET', '/logs'], ['GET', '/limites'], ['GET', '/compromissos'],
-  ['GET', '/categorias'], ['GET', '/quadros'], ['GET', '/telegram/vinculo'], ['GET', '/eventos'],
+  ['GET', '/categorias'], ['GET', '/listas-tarefas'], ['GET', '/tarefas'], ['GET', '/projetos'],
+  ['GET', '/marcos'], ['GET', '/iniciativas'], ['GET', '/relacoes-tarefas'], ['GET', '/visoes-tarefas'], ['GET', '/telegram/vinculo'], ['GET', '/eventos'],
 ];
 
 test('rotas v1: todas existem no caminho novo e pedem sessão', async () => {

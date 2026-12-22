@@ -43,13 +43,13 @@ import { instalarBloqueioDeIp } from './bloqueio-ip.js';
  *      grava inteiro (pode repetir sem efeito novo), DELETE apaga.
  *    - Ação que não é um cadastro vira um substantivo debaixo do dono:
  *      POST /transacoes/:id/abatimentos, PUT|DELETE /compromissos/:id/conclusoes/:data,
- *      POST /quadros/:id/colunas/renumeracao.
+ *      POST /tarefas/renumeracao.
  *    - Respostas: 201 com o que foi criado (um objeto; lista só quando a
  *      rota aceita vários de uma vez), 200 com o resultado, 204 sem corpo.
  *      Erro é sempre { erro, codigo } (mensagem em português e um código
  *      fixo para o front decidir). Códigos repetidos têm forma fixa:
  *        404 <recurso>_inexistente  (singular: transacao_inexistente)
- *        409 limite_<recursos>      (chegou ao máximo: limite_quadros)
+ *        409 limite_<recursos>      (chegou ao máximo: limite_tarefas)
  *        409 <recurso>_repetido(a)  (nome que já existe na conta)
  *        400 dados_invalidos        (campo fora do esquema)
  *    - Sessão no cookie httpOnly, conferida antes de tudo (onRequest:

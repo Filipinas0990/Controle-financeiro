@@ -1,10 +1,10 @@
-import { estado } from '../../lib/estado.js';
 import { compromissosDeHoje } from '../../lib/agenda.js';
 import { treinos, calcularProntidao, checkinDe } from '../../lib/treinos.js';
 import { gerarTreino, TEMPOS } from '../../lib/gerador-treino.js';
 import { TIPOS_COM_GPS } from '@compartilhado/treinos.js';
 import { abrirModal } from '../../lib/modais.js';
 import { hojeIso } from '../../lib/datas.js';
+import { tarefasDeHoje } from '../../lib/tarefas-dados.js';
 import { comecarTreino } from './pecas.jsx';
 
 /* Ações de Treinos usadas por mais de uma tela. */
@@ -14,7 +14,7 @@ export function contarAgendaDeHoje() {
   const hoje = hojeIso();
   let n = 0;
   try { n += compromissosDeHoje().length; } catch { /* agenda ainda não carregada */ }
-  n += (estado.cartoes ?? []).filter(c => c.prazo && String(c.prazo).slice(0, 10) === hoje).length;
+  n += tarefasDeHoje(hoje).length;
   return n;
 }
 

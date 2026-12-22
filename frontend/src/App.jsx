@@ -70,7 +70,7 @@ export function App() {
 function Painel() {
   const { erro, carregado } = useEstado();
   const rota = useRota();
-  const base = rota.split('/')[0];
+  const base = rota.split(/[/?]/)[0];   // "tarefas/minhas?t=…" → "tarefas"
   const id = PAGINAS[base] ? base : 'visao-geral';
   const { rotulo, Pagina } = PAGINAS[id];
 

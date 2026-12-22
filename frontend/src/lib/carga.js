@@ -1,6 +1,7 @@
 import { estado, avisarMudanca } from './estado.js';
 import { backend } from './armazenamento.js';
 import { chaveDoNome, chaveDoIso, isoLocal, inicioDoMesIso } from './datas.js';
+import { carregarTarefas, aplicarTarefas } from './tarefas-dados.js';
 
 /* ------------------------------------------------------------------ *
  *  Carga
@@ -60,11 +61,12 @@ export async function carregarDados() {
     backend().listarTudo('compromissos'),
     backend().listarTudo('categorias'),
     // As tarefas não derrubam as finanças: se falharem, fica o que já havia na tela.
-    Promise.all(['quadros', 'colunas', 'cartoes'].map(t => backend().listarTudo(t)))
+    // Na demonstração ficam de fora (moram na conta).
+    estado.demo ? null : carregarTarefas()
       .catch((erro) => { console.error('Falha ao carregar as tarefas:', erro); return null; }),
   ]);
   estado.categorias = categorias;
-  if (tarefas) [estado.quadros, estado.colunas, estado.cartoes] = tarefas;
+  if (tarefas) aplicarTarefas(tarefas);
   estado.meses = meses.map(prepararMes);
   const porId  = new Map(estado.meses.map(m => [m.id, m]));
   estado.transacoes = transacoes.map(t => prepararTransacao(t, porId.get(t.mes_id)));

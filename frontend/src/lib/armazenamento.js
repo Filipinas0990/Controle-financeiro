@@ -58,26 +58,13 @@ const remoto = {
     const busca = new URLSearchParams({ mover_para: moverPara || '' });
     return api(`/categorias/${tipo}/${encodeURIComponent(codigo)}?${busca}`, { metodo: 'DELETE' });
   },
-  /** Quadro novo com as 3 colunas padrão: { quadro, colunas }. inicial = só se a conta não tem nenhum. */
-  criarQuadro(nome, { inicial = false } = {}) {
-    return api('/quadros', { metodo: 'POST', corpo: { nome, ...(inicial && { inicial: true }) } });
-  },
-  /** Renumera (1, 2, 3…) os cartões de uma coluna ou as colunas de um quadro, no servidor. */
-  renumerar(tabela, paiId) {
-    const pai = tabela === 'cartoes' ? 'colunas' : 'quadros';
-    return api(`/${pai}/${paiId}/${tabela}/renumeracao`, { metodo: 'POST' });
-  },
 };
 
 const MAX_CRIADAS = 40;
 const limparPalavras = (palavras = []) =>
   [...new Set(palavras.map(p => semAcento(p).toLowerCase().replace(/\s+/g, ' ').trim()).filter(p => p.length >= 2))];
 
-// Tarefas: o campo que liga ao pai (igual a backend/src/rotas/tarefas.js).
-const PAI_TAREFAS = { colunas: 'quadro_id', cartoes: 'coluna_id' };
-const porOrdemBanco = (a, b) => (a.ordem - b.ordem) || a.criado_em.localeCompare(b.criado_em) || a.id.localeCompare(b.id);
-
-const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [], quadros: [], colunas: [], cartoes: [] });
+const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [] });
 
 const memoria = {
   banco: BANCO_VAZIO(),
@@ -90,11 +77,6 @@ const memoria = {
     const novas = [];
     for (const l of [].concat(linhas)) {
       const nova = { id: crypto.randomUUID(), criado_em: new Date().toISOString(), ...l };
-      // Coluna ou cartão sem ordem vai para o fim do pai, como no servidor.
-      const campo = PAI_TAREFAS[tabela];
-      if (campo && nova.ordem == null) {
-        nova.ordem = Math.max(0, ...this.banco[tabela].filter(x => x[campo] === nova[campo]).map(x => x.ordem)) + 1;
-      }
       this.banco[tabela].push(nova);
       novas.push(nova);
     }
@@ -108,12 +90,6 @@ const memoria = {
     this.banco[tabela] = this.banco[tabela].filter(l => l.id !== id);
     // Imita o ON DELETE CASCADE do banco.
     if (tabela === 'transacoes') this.banco.abatimentos = this.banco.abatimentos.filter(a => a.transacao_id !== id);
-    if (tabela === 'quadros') {
-      const colunas = new Set(this.banco.colunas.filter(c => c.quadro_id === id).map(c => c.id));
-      this.banco.colunas = this.banco.colunas.filter(c => !colunas.has(c.id));
-      this.banco.cartoes = this.banco.cartoes.filter(c => !colunas.has(c.coluna_id));
-    }
-    if (tabela === 'colunas') this.banco.cartoes = this.banco.cartoes.filter(c => c.coluna_id !== id);
   },
   async abater(transacaoId, valor, descricao) {
     const t = this.banco.transacoes.find(l => l.id === transacaoId);
@@ -163,17 +139,6 @@ const memoria = {
       tipo, codigo, propria: false, rotulo: null, cor: null, icone: null, palavras: [], escondida: false, ...mudancas,
     });
     return linha;
-  },
-  async criarQuadro(nome, { inicial = false } = {}) {
-    if (inicial && this.banco.quadros.length) throw Object.assign(new Error('A conta já tem um quadro.'), { codigo: 'quadro_existente' });
-    const ordem = Math.max(0, ...this.banco.quadros.map(q => q.ordem)) + 1;
-    const [quadro] = await this.inserir('quadros', { nome, ordem });
-    const colunas = await this.inserir('colunas', ['A fazer', 'Fazendo', 'Feito'].map((n, i) => ({ quadro_id: quadro.id, nome: n, ordem: i + 1 })));
-    return { quadro, colunas };
-  },
-  async renumerar(tabela, paiId) {
-    const campo = PAI_TAREFAS[tabela];
-    this.banco[tabela].filter(x => x[campo] === paiId).sort(porOrdemBanco).forEach((x, i) => { x.ordem = i + 1; });
   },
   async apagarCategoria(tipo, codigo, moverPara) {
     const atual = this.banco.categorias.find(c => c.tipo === tipo && c.codigo === codigo && c.propria);

@@ -1,30 +1,132 @@
 import { estado, avisarMudanca } from './estado.js';
-import { backend } from './armazenamento.js';
+import { api } from './api.js';
 import { recarregar } from './carga.js';
+import { estaFechada } from './tarefas-dados.js';
+
+export * from './tarefas-dados.js';
 
 /* ------------------------------------------------------------------ *
- *  Tarefas (quadros estilo Trello): seletores e ações
+ *  Tarefas: ações
  *
- *  As ações mudam a tela na hora (otimista) e gravam em seguida; se a
- *  gravação falhar, a tela volta ao estado anterior, relê do servidor e o
- *  erro sobe para quem chamou (a tela mostra o aviso).
+ *  Mudam a tela na hora (otimista) e gravam em seguida; se a gravação
+ *  falhar, a tela volta ao que era, relê do servidor e o erro sobe para
+ *  quem chamou (a tela mostra o aviso). O tempo real (SSE) recarrega
+ *  tudo logo depois, então o que o servidor calculou (número, histórico,
+ *  próxima repetição) chega sozinho.
  *
- *  Ordem: double. Item novo vai para o fim (o servidor calcula, com o pai
- *  travado: dois criados juntos não empatam); ao arrastar, fica no meio dos
- *  vizinhos (ordemEntre). Se os vizinhos estão colados demais (ou empatados),
- *  o destino é renumerado (1, 2, 3…) antes, no servidor e na tela.
+ *  Ordem: double. Tarefa nova vai para o fim (o servidor calcula); ao
+ *  arrastar, fica no meio das vizinhas. Vizinhas coladas demais: renumera
+ *  tudo no servidor antes (POST /tarefas/renumeracao).
  * ------------------------------------------------------------------ */
 
-const NOME_INICIAL = 'Minhas tarefas';
+const TABELAS = ['listasTarefas', 'tarefas', 'projetos', 'marcos', 'iniciativas', 'relacoesTarefas', 'visoesTarefas'];
 
-// Mesma ordem do servidor: ordem, criado_em, id.
-const porOrdem = (a, b) => (a.ordem - b.ordem)
-  || String(a.criado_em ?? '').localeCompare(String(b.criado_em ?? ''))
-  || String(a.id).localeCompare(String(b.id));
+async function otimista(mudar, gravar) {
+  const antes = Object.fromEntries(TABELAS.map(t => [t, estado[t]]));
+  mudar();
+  avisarMudanca();
+  try {
+    return await gravar();
+  } catch (falha) {
+    Object.assign(estado, antes);
+    avisarMudanca();
+    recarregar().catch(() => {});
+    throw falha;
+  }
+}
 
-export const quadrosDaConta = () => [...estado.quadros].sort(porOrdem);
-export const colunasDe = quadroId => estado.colunas.filter(c => c.quadro_id === quadroId).sort(porOrdem);
-export const cartoesDe = colunaId => estado.cartoes.filter(c => c.coluna_id === colunaId).sort(porOrdem);
+const trocar = (tabela, id, novo) => { estado[tabela] = estado[tabela].map(x => (x.id === id ? { ...x, ...novo } : x)); };
+const juntar = (tabela, linha) => {
+  estado[tabela] = [...estado[tabela].filter(x => x.id !== linha.id), linha];
+  avisarMudanca();
+  return linha;
+};
+const agora = () => new Date().toISOString();
+
+/* ---------- Listas ---------- */
+
+let criandoInicial = null;
+
+/** Primeira visita: cria a lista "Pessoal" (PES), uma vez só, mesmo com duas abas. */
+export function garantirListaInicial() {
+  if (estado.listasTarefas.length) return Promise.resolve();
+  criandoInicial ??= (async () => {
+    try {
+      await criarLista({ nome: 'Pessoal', chave: 'PES', contexto: 'vida', estados: 'completo', inicial: true });
+    } catch (falha) {
+      if (falha?.codigo === 'lista_existente') await recarregar();
+      else throw falha;
+    } finally {
+      criandoInicial = null;
+    }
+  })();
+  return criandoInicial;
+}
+
+export async function criarLista(dados) {
+  return juntar('listasTarefas', await api('/listas-tarefas', { metodo: 'POST', corpo: dados }));
+}
+
+export async function salvarLista(id, campos) {
+  await otimista(() => trocar('listasTarefas', id, campos), () => api(`/listas-tarefas/${id}`, { metodo: 'PATCH', corpo: campos }));
+  // Lista que ficou enxuta: o servidor trocou estados de tarefas.
+  if (campos.estados === 'enxuto') await recarregar();
+}
+
+export function apagarLista(id) {
+  return otimista(
+    () => {
+      const saem = new Set(estado.tarefas.filter(t => t.lista_id === id).map(t => t.id));
+      estado.listasTarefas = estado.listasTarefas.filter(l => l.id !== id);
+      estado.tarefas = estado.tarefas.filter(t => !saem.has(t.id));
+      estado.relacoesTarefas = estado.relacoesTarefas.filter(r => !saem.has(r.origem_id) && !saem.has(r.destino_id));
+      estado.projetos = estado.projetos.map(p => (p.lista_id === id ? { ...p, lista_id: null } : p));
+    },
+    () => api(`/listas-tarefas/${id}`, { metodo: 'DELETE' }),
+  );
+}
+
+/* ---------- Tarefas ---------- */
+
+export async function criarTarefa(dados) {
+  return juntar('tarefas', await api('/tarefas', { metodo: 'POST', corpo: dados }));
+}
+
+/** Como a tarefa fica na tela, antes da resposta (arquivada/excluida viram datas). */
+function previa(t, campos) {
+  const { arquivada, excluida, ...resto } = campos;
+  const nova = { ...t, ...resto, atualizado_em: agora() };
+  if (arquivada !== undefined) nova.arquivada_em = arquivada ? (t.arquivada_em ?? agora()) : null;
+  if (excluida !== undefined) nova.excluida_em = excluida ? (t.excluida_em ?? agora()) : null;
+  if (resto.estado && resto.estado !== t.estado) {
+    nova.concluida_em = estaFechada(resto.estado) ? (estaFechada(t.estado) ? t.concluida_em : agora()) : null;
+  }
+  if ('projeto_id' in resto && resto.projeto_id !== t.projeto_id && !('marco_id' in resto)) nova.marco_id = null;
+  return nova;
+}
+
+/** campos: qualquer coluna editável + { arquivada?, excluida? }. */
+export function salvarTarefa(id, campos) {
+  return otimista(
+    () => {
+      estado.tarefas = estado.tarefas.map((t) => {
+        if (t.id === id) return previa(t, campos);
+        // Subtarefas acompanham a mãe na lixeira e no arquivo.
+        if (t.pai_id === id && (campos.arquivada !== undefined || campos.excluida !== undefined)) {
+          return previa(t, { arquivada: campos.arquivada, excluida: campos.excluida });
+        }
+        return t;
+      });
+    },
+    async () => {
+      const { proxima, ...linha } = await api(`/tarefas/${id}`, { metodo: 'PATCH', corpo: campos });
+      trocar('tarefas', id, linha);
+      if (proxima) estado.tarefas = [...estado.tarefas.filter(t => t.id !== proxima.id), proxima];
+      avisarMudanca();
+      return { ...linha, proxima };
+    },
+  );
+}
 
 /** Ordem para ficar entre `antes` e `depois` (null = ponta). */
 export function ordemEntre(antes, depois) {
@@ -40,158 +142,142 @@ export function precisaRenumerar(ordens) {
   return false;
 }
 
-const umaLinha = r => (Array.isArray(r) ? r[0] : r);
-
-/** Muda a tela, grava; se falhar, desfaz, relê do servidor e repassa o erro. */
-async function otimista(mudar, gravar) {
-  const antes = { quadros: estado.quadros, colunas: estado.colunas, cartoes: estado.cartoes };
-  mudar();
-  avisarMudanca();
-  try {
-    return await gravar();
-  } catch (falha) {
-    Object.assign(estado, antes);
-    avisarMudanca();
-    recarregar().catch(() => {});
-    throw falha;
-  }
-}
-
-/* ---------- Quadros ---------- */
-
-let criandoInicial = null;
-
-/** Primeira visita: cria "Minhas tarefas" (uma vez só, mesmo com chamadas juntas ou duas abas). */
-export function garantirQuadroInicial() {
-  if (estado.quadros.length) return Promise.resolve();
-  criandoInicial ??= (async () => {
-    try {
-      await criarQuadro(NOME_INICIAL, { inicial: true });
-    } catch (falha) {
-      if (falha?.codigo === 'quadro_existente') await recarregar();   // outra aba criou antes
-      else throw falha;
-    } finally {
-      criandoInicial = null;
-    }
-  })();
-  return criandoInicial;
-}
-
-/** Cria o quadro (com as 3 colunas padrão) e devolve o id. */
-export async function criarQuadro(nome, { inicial = false } = {}) {
-  const { quadro, colunas } = await backend().criarQuadro(nome.trim(), { inicial });
-  estado.quadros = [...estado.quadros, quadro];
-  estado.colunas = [...estado.colunas, ...colunas];
-  avisarMudanca();
-  return quadro.id;
-}
-
-export function renomearQuadro(id, nome) {
-  return otimista(
-    () => { estado.quadros = estado.quadros.map(q => (q.id === id ? { ...q, nome } : q)); },
-    () => backend().atualizar('quadros', id, { nome }),
-  );
-}
-
-export function apagarQuadro(id) {
-  const colunas = new Set(colunasDe(id).map(c => c.id));
-  return otimista(
-    () => {
-      estado.quadros = estado.quadros.filter(q => q.id !== id);
-      estado.colunas = estado.colunas.filter(c => c.quadro_id !== id);
-      estado.cartoes = estado.cartoes.filter(c => !colunas.has(c.coluna_id));
-    },
-    () => backend().remover('quadros', id),
-  );
-}
-
-/* ---------- Colunas ---------- */
-
-export async function criarColuna(quadroId, nome) {
-  const linha = umaLinha(await backend().inserir('colunas', { quadro_id: quadroId, nome: nome.trim() }));
-  estado.colunas = [...estado.colunas, linha];
-  avisarMudanca();
-  return linha.id;
-}
-
-export function renomearColuna(id, nome) {
-  return otimista(
-    () => { estado.colunas = estado.colunas.map(c => (c.id === id ? { ...c, nome } : c)); },
-    () => backend().atualizar('colunas', id, { nome }),
-  );
-}
-
-export function apagarColuna(id) {
-  return otimista(
-    () => {
-      estado.colunas = estado.colunas.filter(c => c.id !== id);
-      estado.cartoes = estado.cartoes.filter(c => c.coluna_id !== id);
-    },
-    () => backend().remover('colunas', id),
-  );
-}
-
 /**
- * Põe o item `id` na posição `indice` entre os `irmaos` (a lista do destino, em ordem;
- * `indice` conta só os outros). Vizinhos colados demais: renumera o destino antes.
+ * Solta a tarefa entre as vizinhas `antesId` e `depoisId` (null = ponta),
+ * mudando também os `campos` do grupo de destino (estado, prioridade…).
  */
-function posicionar(tabela, id, irmaos, indice, paiId, extra = {}) {
-  let outros = irmaos.filter(x => x.id !== id);
-  const vizinhos = [outros[indice - 1]?.ordem, outros[indice]?.ordem];
-  const renumerar = vizinhos.every(o => o != null) && precisaRenumerar(vizinhos);
-  const novas = renumerar ? new Map(irmaos.map((x, i) => [x.id, i + 1])) : null;
-  if (novas) outros = outros.map(x => ({ ...x, ordem: novas.get(x.id) }));
-  const ordem = ordemEntre(outros[indice - 1]?.ordem ?? null, outros[indice]?.ordem ?? null);
+export async function moverTarefa(id, campos, antesId, depoisId) {
+  const ordemDe = x => (x ? estado.tarefas.find(t => t.id === x)?.ordem ?? null : null);
+  let [a, b] = [ordemDe(antesId), ordemDe(depoisId)];
+  if (a != null && b != null && precisaRenumerar([Math.min(a, b), Math.max(a, b)])) {
+    await api('/tarefas/renumeracao', { metodo: 'POST' });
+    await recarregar();
+    [a, b] = [ordemDe(antesId), ordemDe(depoisId)];
+  }
+  return salvarTarefa(id, { ...campos, ordem: ordemEntre(a, b) });
+}
+
+export const arquivarTarefa = (id, sim = true) => salvarTarefa(id, { arquivada: sim });
+export const excluirTarefa = id => salvarTarefa(id, { excluida: true });
+export const restaurarTarefa = id => salvarTarefa(id, { excluida: false });
+
+export function apagarDeVez(id) {
   return otimista(
     () => {
-      estado[tabela] = estado[tabela].map((x) => {
-        if (x.id === id) return { ...x, ...extra, ordem };
-        return novas?.has(x.id) ? { ...x, ordem: novas.get(x.id) } : x;
-      });
+      estado.tarefas = estado.tarefas.filter(t => t.id !== id && t.pai_id !== id);
+      estado.relacoesTarefas = estado.relacoesTarefas.filter(r => r.origem_id !== id && r.destino_id !== id);
     },
-    async () => {
-      if (novas) await backend().renumerar(tabela, paiId);
-      await backend().atualizar(tabela, id, { ...extra, ordem });
+    () => api(`/tarefas/${id}`, { metodo: 'DELETE' }),
+  );
+}
+
+export function esvaziarLixeira() {
+  return otimista(
+    () => {
+      const saem = new Set(estado.tarefas.filter(t => t.excluida_em).map(t => t.id));
+      estado.tarefas = estado.tarefas.filter(t => !saem.has(t.id));
+      estado.relacoesTarefas = estado.relacoesTarefas.filter(r => !saem.has(r.origem_id) && !saem.has(r.destino_id));
     },
+    () => api('/tarefas/lixeira', { metodo: 'DELETE' }),
   );
 }
 
-/** Move a coluna para a posição `indice` do quadro. */
-export function moverColuna(colunaId, indice) {
-  const coluna = estado.colunas.find(c => c.id === colunaId);
-  if (!coluna) return Promise.resolve();
-  return posicionar('colunas', colunaId, colunasDe(coluna.quadro_id), indice, coluna.quadro_id);
+/* ---------- Relações, comentários e histórico ---------- */
+
+export async function criarRelacao(origemId, destinoId, tipo) {
+  return juntar('relacoesTarefas', await api('/relacoes-tarefas', { metodo: 'POST', corpo: { origem_id: origemId, destino_id: destinoId, tipo } }));
 }
 
-/* ---------- Cartões ---------- */
-
-export async function criarCartao(colunaId, titulo) {
-  const linha = umaLinha(await backend().inserir('cartoes', { coluna_id: colunaId, titulo: titulo.trim() }));
-  estado.cartoes = [...estado.cartoes, linha];
-  avisarMudanca();
-  return linha.id;
-}
-
-/** campos: { titulo?, descricao?, prazo?, etiqueta? } */
-export function salvarCartao(id, campos) {
+export function apagarRelacao(id) {
   return otimista(
-    () => { estado.cartoes = estado.cartoes.map(c => (c.id === id ? { ...c, ...campos } : c)); },
-    () => backend().atualizar('cartoes', id, campos),
+    () => { estado.relacoesTarefas = estado.relacoesTarefas.filter(r => r.id !== id); },
+    () => api(`/relacoes-tarefas/${id}`, { metodo: 'DELETE' }),
   );
 }
 
-export function apagarCartao(id) {
+export const lerComentarios = tarefaId => api(`/tarefas/${tarefaId}/comentarios`);
+export const comentar = (tarefaId, texto) => api(`/tarefas/${tarefaId}/comentarios`, { metodo: 'POST', corpo: { texto } });
+export const editarComentario = (tarefaId, id, texto) => api(`/tarefas/${tarefaId}/comentarios/${id}`, { metodo: 'PATCH', corpo: { texto } });
+export const apagarComentario = (tarefaId, id) => api(`/tarefas/${tarefaId}/comentarios/${id}`, { metodo: 'DELETE' });
+export const lerAtividades = tarefaId => api(`/tarefas/${tarefaId}/atividades`);
+export const lerAtividadesDoProjeto = projetoId => api(`/projetos/${projetoId}/atividades`);
+
+/* ---------- Projetos e marcos ---------- */
+
+export async function criarProjeto(dados) {
+  return juntar('projetos', await api('/projetos', { metodo: 'POST', corpo: dados }));
+}
+
+export function salvarProjeto(id, campos) {
+  return otimista(() => trocar('projetos', id, campos), async () => {
+    const linha = await api(`/projetos/${id}`, { metodo: 'PATCH', corpo: campos });
+    trocar('projetos', id, linha);
+    avisarMudanca();
+    return linha;
+  });
+}
+
+/** As tarefas ficam, sem projeto e sem marco. */
+export function apagarProjeto(id) {
   return otimista(
-    () => { estado.cartoes = estado.cartoes.filter(c => c.id !== id); },
-    () => backend().remover('cartoes', id),
+    () => {
+      estado.projetos = estado.projetos.filter(p => p.id !== id);
+      estado.marcos = estado.marcos.filter(m => m.projeto_id !== id);
+      estado.tarefas = estado.tarefas.map(t => (t.projeto_id === id ? { ...t, projeto_id: null, marco_id: null } : t));
+    },
+    () => api(`/projetos/${id}`, { metodo: 'DELETE' }),
   );
 }
 
-/** Move o cartão para a posição `indice` da coluna de destino (pode ser a mesma). */
-export function moverCartao(cartaoId, colunaDestinoId, indice) {
-  const cartao = estado.cartoes.find(c => c.id === cartaoId);
-  if (!cartao) return Promise.resolve();
-  // coluna_id só vai quando muda: aí o servidor confere o limite da coluna de destino.
-  const extra = cartao.coluna_id === colunaDestinoId ? {} : { coluna_id: colunaDestinoId };
-  return posicionar('cartoes', cartaoId, cartoesDe(colunaDestinoId), indice, colunaDestinoId, extra);
+export async function criarMarco(dados) {
+  return juntar('marcos', await api('/marcos', { metodo: 'POST', corpo: dados }));
+}
+
+export function salvarMarco(id, campos) {
+  return otimista(() => trocar('marcos', id, campos), () => api(`/marcos/${id}`, { metodo: 'PATCH', corpo: campos }));
+}
+
+export function apagarMarco(id) {
+  return otimista(
+    () => {
+      estado.marcos = estado.marcos.filter(m => m.id !== id);
+      estado.tarefas = estado.tarefas.map(t => (t.marco_id === id ? { ...t, marco_id: null } : t));
+    },
+    () => api(`/marcos/${id}`, { metodo: 'DELETE' }),
+  );
+}
+
+/* ---------- Iniciativas e visões ---------- */
+
+export async function criarIniciativa(dados) {
+  return juntar('iniciativas', await api('/iniciativas', { metodo: 'POST', corpo: dados }));
+}
+
+export function salvarIniciativa(id, campos) {
+  return otimista(() => trocar('iniciativas', id, campos), () => api(`/iniciativas/${id}`, { metodo: 'PATCH', corpo: campos }));
+}
+
+export function apagarIniciativa(id) {
+  return otimista(
+    () => {
+      estado.iniciativas = estado.iniciativas.filter(i => i.id !== id);
+      estado.projetos = estado.projetos.map(p => (p.iniciativa_id === id ? { ...p, iniciativa_id: null } : p));
+    },
+    () => api(`/iniciativas/${id}`, { metodo: 'DELETE' }),
+  );
+}
+
+export async function criarVisao(nome, config) {
+  return juntar('visoesTarefas', await api('/visoes-tarefas', { metodo: 'POST', corpo: { nome, config } }));
+}
+
+export function salvarVisao(id, campos) {
+  return otimista(() => trocar('visoesTarefas', id, campos), () => api(`/visoes-tarefas/${id}`, { metodo: 'PATCH', corpo: campos }));
+}
+
+export function apagarVisao(id) {
+  return otimista(
+    () => { estado.visoesTarefas = estado.visoesTarefas.filter(v => v.id !== id); },
+    () => api(`/visoes-tarefas/${id}`, { metodo: 'DELETE' }),
+  );
 }
