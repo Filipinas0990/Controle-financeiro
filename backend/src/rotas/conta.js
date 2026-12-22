@@ -184,6 +184,9 @@ export async function rotasConta(app, { config }) {
     const ehCli = p.modo === 'cli';
     if (chaveNova !== undefined) {
       const chave = chaveNova.trim();
+      if (provedor === 'anthropic' && chave.startsWith('sk-ant-oat')) {
+        throw erroHttp(400, 'Esse é um token do Claude CLI, não uma chave de API. Escolha "Claude CLI (token)" na lista acima.', 'chave_invalida');
+      }
       if (!CHAVE_FORMATO.test(chave) || (p.prefixo && !chave.startsWith(p.prefixo))) {
         throw erroHttp(400, ehCli
           ? `Isso não parece um token do Claude CLI: ele começa com "${p.prefixo}". Gere com "claude setup-token".`

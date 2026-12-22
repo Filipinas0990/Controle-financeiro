@@ -159,6 +159,11 @@ test('conta: chave fora do formato, recusada ou modelo que o provedor não tem n
 
   const provedor = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'inventada', modelo: 'x', chave: CHAVE });
   assert.equal(provedor.json().codigo, 'provedor_invalido');
+
+  const oatNaApi = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'anthropic', modelo: 'claude-opus-5-5', chave: `sk-ant-oat01-${'A1b2'.repeat(10)}` });
+  assert.equal(oatNaApi.statusCode, 400);
+  assert.equal(oatNaApi.json().codigo, 'chave_invalida');
+  assert.match(oatNaApi.json().erro, /Claude CLI/);
   assert.equal(conta.ia_chave, null);
   await app.close();
 });
