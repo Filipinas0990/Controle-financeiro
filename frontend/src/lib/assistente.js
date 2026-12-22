@@ -142,15 +142,19 @@ export async function enviarMensagem({ texto = '', arquivos = [], senha } = {}) 
   chat.definir(c => ({ ...c, enviando: true, mensagens: [...c.mensagens, provisoria] }));
   try {
     const r = await api('/assistente/mensagens', { metodo: 'POST', corpo });
-    chat.definir(c => ({
-      ...c,
-      enviando:   false,
-      conversaId: r.conversa.id,
-      mensagens:  [
-        ...c.mensagens.filter(m => m !== provisoria).map(m => (m.id === r.substituida ? comEstado(m, 'substituida') : m)),
-        ...r.mensagens,
-      ],
-    }));
+    chat.definir((c) => {
+      // A conversa esfriou (horas sem mensagem) e o servidor abriu outra: a tela começa limpa.
+      const outra = c.conversaId && c.conversaId !== r.conversa.id;
+      return {
+        ...c,
+        enviando:   false,
+        conversaId: r.conversa.id,
+        mensagens:  [
+          ...(outra ? [] : c.mensagens.filter(m => m !== provisoria).map(m => (m.id === r.substituida ? comEstado(m, 'substituida') : m))),
+          ...r.mensagens,
+        ],
+      };
+    });
   } catch (falha) {
     chat.definir(c => ({ ...c, enviando: false, mensagens: c.mensagens.filter(m => m !== provisoria) }));
     throw falha;

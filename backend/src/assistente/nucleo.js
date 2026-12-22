@@ -29,6 +29,7 @@ import { resumoPeriodo, buscarLancamentos, contasPendentes, limitesDoMes, saldoE
 
 const TEMPO_LIMITE_MS = 150_000;
 const MAX_HISTORICO = 40;        // mensagens enviadas à IA como histórico
+export const HORAS_SEM_MENSAGEM = 6;   // depois disso, a próxima mensagem abre uma conversa nova
 const MAX_VOLTAS = 4;            // chamadas à IA por mensagem (ferramentas de leitura)
 const ITENS_NO_HISTORICO = 30;   // proposta maior que isso volta à IA resumida
 
@@ -315,6 +316,18 @@ function conteudoNovo({ texto, textoAnexo, imagens = [], anexos = [] }) {
 /* ---------- Conversa ---------- */
 
 export async function conversaAberta(cliente, userId) {
+  // Conversa parada há HORAS_SEM_MENSAGEM é encerrada: a tela e a IA começam do
+  // zero (as antigas ficam guardadas). Cartão das últimas 24 h ainda sem
+  // decisão segura a conversa aberta, para não sumir antes de lançar.
+  await cliente.query(
+    `update conversas c set encerrada_em = now()
+      where c.user_id = $1 and c.encerrada_em is null
+        and c.atualizado_em < now() - make_interval(hours => $2)
+        and not exists (
+          select 1 from mensagens m
+           where m.conversa_id = c.id and m.user_id = c.user_id
+             and m.proposta->>'estado' = 'aberta' and m.criado_em > now() - interval '24 hours')`,
+    [userId, HORAS_SEM_MENSAGEM]);
   const { rows: [c] } = await cliente.query(
     'select id from conversas where user_id = $1 and encerrada_em is null', [userId]);
   return c ?? null;
