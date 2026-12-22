@@ -7,7 +7,7 @@ Aplicação web para acompanhar receitas, despesas e contas a pagar, com contas 
 - **Conta pessoal ou de empresa:** cada conta tem um tipo, e o login já abre o espaço dela, com categorias e relatórios próprios. Para cuidar dos dois, use uma conta de cada tipo.
 - **Visão geral do mês:** saldo disponível, receitas, despesas e contas a pagar; fluxo de caixa acumulado; gráfico "Para onde vai seu dinheiro?" por categoria; projeção do fim do mês; equilíbrio pela regra 50-30-20; últimos lançamentos.
 - **Transações:** lista agrupada por dia, com filtros por tipo, categoria e busca. Cada lançamento tem data, categoria (sugerida pela descrição) e situação: pago ou pendente.
-- **Assistente IA:** um chat com o Grok (xAI). Escreva ("gastei 45 no mercado", "vendi 150 no pix"), mande foto de nota ou comprovante, PDF ou CSV de extrato, e ele propõe os lançamentos num cartão para conferir: dá para editar, corrigir pelo chat e marcar/desmarcar. Nada é gravado antes de tocar em "Lançar". As conversas ficam no banco (só o texto; fotos e PDFs não são guardados). Pronto para, no futuro, virar consultor: novas ferramentas de leitura entram em `api/src/rotas/assistente.js`.
+- **Assistente IA:** um chat com o Grok (xAI). Escreva ("gastei 45 no mercado", "vendi 150 no pix"), mande foto de nota ou comprovante, PDF ou CSV de extrato, e ele propõe os lançamentos num cartão para conferir: dá para editar, corrigir pelo chat e marcar/desmarcar. Nada é gravado antes de tocar em "Lançar". As conversas ficam no banco (só o texto; fotos e PDFs não são guardados). Pronto para, no futuro, virar consultor: novas ferramentas de leitura entram em `backend/src/rotas/assistente.js`.
 - **Contas pendentes:** contam no "A pagar" e no saldo previsto, mas não no saldo. O sino avisa o que vence nos próximos dias.
 - **Repetir nos próximos meses:** lança aluguel, salário ou assinaturas de uma vez. As cópias futuras entram como pendentes.
 - **Abatimentos e histórico** de atividades de cada mês.
@@ -45,27 +45,31 @@ Tudo fica no mesmo endereço: o nginx entrega o site e repassa o que começa com
 
 Precisa do [Docker](https://docs.docker.com/get-docker/) com Compose e do [Node.js](https://nodejs.org) 22 ou mais novo.
 
-O projeto tem duas partes. Tudo o que é do back-end (Docker, `.env`, comandos de conta) fica **dentro da pasta `api/`**. Na raiz fica só o front.
+O projeto tem duas pastas:
 
-**Back-end** (num terminal, na pasta `api/`):
+- **`frontend/`**: a tela (React). Deu erro na tela, no botão, no visual? É aqui.
+- **`backend/`**: a API, o banco, o Docker, o `.env` e os comandos de conta. Deu erro ao salvar, no login, na IA, no Telegram? É aqui.
+
+**Back-end** (num terminal):
 
 ```bash
-cd api
-npm run criar-env                               # 1. gera o api/.env com senhas aleatórias
+cd backend
+npm run criar-env                               # 1. gera o backend/.env com senhas aleatórias
 docker compose up -d --build                    # 2. sobe banco + API
 docker compose exec api npm run criar-usuario   # 3. cria a sua conta
 ```
 
-**Front** (em outro terminal, na raiz do projeto):
+**Front** (em outro terminal):
 
 ```bash
+cd frontend
 npm install     # só na primeira vez
 npm run dev
 ```
 
 Depois abra **http://localhost:5173** e entre com o e-mail e a senha que você cadastrou. O Vite repassa `/api` para a API em `localhost:3000`.
 
-Os comandos `docker compose` abaixo rodam todos de dentro da pasta `api/`:
+Os comandos `docker compose` abaixo rodam todos de dentro da pasta `backend/`:
 
 - O app **não tem tela de cadastro**. As contas são criadas só pelo comando do passo 3, que pergunta e-mail, nome, tipo e senha (mínimo de 8 caracteres). Também aceita `--email`, `--nome` e `--tipo` direto na linha.
 - **Tipo da conta:** toda conta é `pessoal` ou `empresa` (o banco não aceita conta sem tipo), e o login abre direto o espaço dela. Para ter os dois, crie uma conta de cada tipo, com e-mails diferentes.
@@ -85,12 +89,12 @@ O banco (porta 5433) e a API (porta 3000) ficam abertos só no seu computador (`
 
 ```bash
 git push            # na main: o GitHub Actions publica sozinho (veja a aba Actions)
-npm run publicar    # ou, do seu computador, na hora
+ssh financeiro /srv/controle-financeiro/deploy/atualizar.sh    # ou, do seu computador, na hora
 ```
 
 Os dois rodam o [`deploy/atualizar.sh`](deploy/atualizar.sh) no servidor, que:
 1. baixa a `main` do GitHub (`git pull`);
-2. gera o front (`npm run build`) com a memória do Node limitada a `BUILD_MEMORIA_MB` (padrão 384 MB, no `api/.env`), para o build não tomar a memória do banco e da API. Se o build falhar, nada do que está no ar muda;
+2. gera o front (`npm run build`) com a memória do Node limitada a `BUILD_MEMORIA_MB` (padrão 384 MB, no `backend/.env`), para o build não tomar a memória do banco e da API. Se o build falhar, nada do que está no ar muda;
 3. sobe o back-end (`docker compose up -d --build`, com as migrações do banco);
 4. publica o front em `/var/www/controle-financeiro`;
 5. confere o certificado HTTPS (na primeira vez, pede um);
@@ -126,7 +130,7 @@ O banco e os certificados não são apagados em nenhuma publicação.
 6. **Primeira publicação e sua conta:**
    ```bash
    /srv/controle-financeiro/deploy/atualizar.sh
-   cd /srv/controle-financeiro/api && docker compose exec api npm run criar-usuario
+   cd /srv/controle-financeiro/backend && docker compose exec api npm run criar-usuario
    ```
 
 ### Publicação automática (GitHub Actions)
@@ -150,14 +154,14 @@ Para ligar (uma vez):
 ### Ligar o robô do Telegram (uma vez, pelo dono do servidor)
 
 1. No Telegram, abra **@BotFather** → `/newbot` → escolha um nome (ex.: "Kelmor Finanças") e um usuário terminado em `bot` (ex.: `kelmorfinancas_bot`). O BotFather responde com o **token**.
-2. No servidor, no `api/.env`: `TELEGRAM_BOT_TOKEN=<token>` e `TELEGRAM_SEGREDO=<openssl rand -hex 32>` (o `DOMINIO` já existe). Opcional: `XAI_LIMITE_MENSAL_USD` (padrão 3; 0 = sem limite).
+2. No servidor, no `backend/.env`: `TELEGRAM_BOT_TOKEN=<token>` e `TELEGRAM_SEGREDO=<openssl rand -hex 32>` (o `DOMINIO` já existe). Opcional: `XAI_LIMITE_MENSAL_USD` (padrão 3; 0 = sem limite).
 3. Publique. Na subida, a API registra o webhook (`https://DOMINIO/api/telegram/webhook`) no Telegram.
 
 Depois, **cada pessoa** conecta a própria conta pelo app: **Assistente IA → Telegram → Abrir o Telegram → Começar**.
 
 ### Mais capacidade
 
-Mude `API_REPLICAS` no `api/.env` do servidor (ex.: `3`) e publique. O balanceador do Docker (porta fixa `API_PORTA`, padrão 3000) divide os pedidos entre elas, e o nginx do servidor só conversa com ele. A API não guarda estado em memória (a sessão vai no cookie e o tempo real passa pelo Postgres). Cada réplica abre até `PG_POOL_MAX` conexões (padrão 10): mantenha `réplicas × PG_POOL_MAX` abaixo do limite do Postgres (100).
+Mude `API_REPLICAS` no `backend/.env` do servidor (ex.: `3`) e publique. O balanceador do Docker (porta fixa `API_PORTA`, padrão 3000) divide os pedidos entre elas, e o nginx do servidor só conversa com ele. A API não guarda estado em memória (a sessão vai no cookie e o tempo real passa pelo Postgres). Cada réplica abre até `PG_POOL_MAX` conexões (padrão 10): mantenha `réplicas × PG_POOL_MAX` abaixo do limite do Postgres (100).
 
 ## 🗂️ Estrutura
 
@@ -167,10 +171,10 @@ deploy/
 └── nginx.conf            modelo do nginx: front, /api, HTTPS e cabeçalhos de segurança
 .github/workflows/
 └── publicar.yml          roda o atualizar.sh no servidor a cada push na main
-api/                      todo o back-end (é a única pasta que vai para o servidor)
+backend/                  todo o back-end: API, banco e Docker
 ├── Dockerfile            imagem da API (Node 24, usuário sem privilégios)
 ├── docker-compose.yml    banco + API + balanceador entre réplicas (portas só no 127.0.0.1)
-├── .env.example          modelo de configuração (npm run criar-env gera o api/.env)
+├── .env.example          modelo de configuração (npm run criar-env gera o backend/.env)
 ├── scripts/criar-env.js  gera o .env com senhas aleatórias
 ├── migracoes/            SQL versionado: tabelas, índices e gatilhos de aviso
 └── src/
@@ -185,31 +189,34 @@ api/                      todo o back-end (é a única pasta que vai para o serv
     ├── eventos.js          LISTEN no Postgres → SSE para as abas de cada usuário
     ├── migrar.js           aplica as migrações (com trava, seguro com várias cópias)
     └── cli/                criar-usuario e migrar
-src/
-├── main.jsx            ponto de entrada: carrega o CSS e monta o <App />
-├── App.jsx             sessão, rotas (#/visao-geral, #/transacoes…), carregando e erro
-├── estilos/
-│   ├── app.css           Tailwind + tema (cores, fontes, espaçamentos, sombras)
-│   └── classes.js        receitas de classes reutilizadas (botões, cards, campos…)
-├── lib/                lógica sem React
-│   ├── api.js            fetch para /api, erros e sessão expirada
-│   ├── armazenamento.js  API ou memória (modo demonstração), mesma interface
-│   ├── carga.js · db.js  leitura e escrita dos dados
-│   ├── sessao.js         login (abre o espaço do tipo da conta), logout e demonstração
-│   ├── tempo-real.js     EventSource em /api/eventos
-│   ├── estado.js         estado global + avisos de mudança
-│   ├── calculos.js       saldo, resumos, pendentes, regra 50-30-20
-│   ├── assistente.js     chat do Assistente IA: conversa, preparo dos anexos, lançar proposta
-│   └── datas.js · categorias.js · formato.js · acoes.js · modais.js · toasts.js · demo.js · erros.js · loja.js
-├── hooks/              useEstado, useRota, useLargura, useLoja, useEntrada
-├── componentes/        peças comuns: Icone, Kpi, LinhaTransacao, BarraContexto…
-├── moldura/            menu lateral, topo, sino e menu do usuário
-├── graficos/           Grafico, GraficoLinhas, Rosca, BarrasHorizontais, Dica…
-├── modais/             uma janela por arquivo + CamadaModais
-└── paginas/            Login e uma pasta por página (um card por arquivo)
+frontend/                 toda a tela (React + Vite)
+├── index.html          página única; o React monta tudo dentro dela
+├── vite.config.js      build, @compartilhado (vem do backend/) e /api → API local
+└── src/
+    ├── main.jsx            ponto de entrada: carrega o CSS e monta o <App />
+    ├── App.jsx             sessão, rotas (#/visao-geral, #/transacoes…), carregando e erro
+    ├── estilos/
+    │   ├── app.css           Tailwind + tema (cores, fontes, espaçamentos, sombras)
+    │   └── classes.js        receitas de classes reutilizadas (botões, cards, campos…)
+    ├── lib/                lógica sem React
+    │   ├── api.js            fetch para /api, erros e sessão expirada
+    │   ├── armazenamento.js  API ou memória (modo demonstração), mesma interface
+    │   ├── carga.js · db.js  leitura e escrita dos dados
+    │   ├── sessao.js         login (abre o espaço do tipo da conta), logout e demonstração
+    │   ├── tempo-real.js     EventSource em /api/eventos
+    │   ├── estado.js         estado global + avisos de mudança
+    │   ├── calculos.js       saldo, resumos, pendentes, regra 50-30-20
+    │   ├── assistente.js     chat do Assistente IA: conversa, preparo dos anexos, lançar proposta
+    │   └── datas.js · categorias.js · formato.js · acoes.js · modais.js · toasts.js · demo.js · erros.js · loja.js
+    ├── hooks/              useEstado, useRota, useLargura, useLoja, useEntrada
+    ├── componentes/        peças comuns: Icone, Kpi, LinhaTransacao, BarraContexto…
+    ├── moldura/            menu lateral, topo, sino e menu do usuário
+    ├── graficos/           Grafico, GraficoLinhas, Rosca, BarrasHorizontais, Dica…
+    ├── modais/             uma janela por arquivo + CamadaModais
+    └── paginas/            Login e uma pasta por página (um card por arquivo)
 ```
 
-O estado fica num objeto simples (`src/lib/estado.js`). Quem muda chama `avisarMudanca()`, e os componentes leem com o hook `useEstado()`, que usa o `useSyncExternalStore` do React para redesenhar a tela.
+O estado fica num objeto simples (`frontend/src/lib/estado.js`). Quem muda chama `avisarMudanca()`, e os componentes leem com o hook `useEstado()`, que usa o `useSyncExternalStore` do React para redesenhar a tela.
 
 ## 🔒 Segurança
 

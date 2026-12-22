@@ -27,4 +27,4 @@ O método diz a ação: `GET` lê, `POST` cria, `PATCH` muda só os campos envia
 Todo erro vem como `{ erro, codigo }`: `erro` é a mensagem em português e `codigo` é fixo, para o front decidir o que fazer.
 `400 dados_invalidos` · `401 sem_sessao` · `404 <recurso>_inexistente` (ex.: `transacao_inexistente`) · `409 limite_<recursos>` (ex.: `limite_quadros`) · `410 versao_antiga` (aba com o app antigo: recarregar) · `429 muitas_tentativas` · `429 ip_bloqueado` (o IP passou de 10 tentativas de entrar, trocar a senha ou criar conta e fica bloqueado na API inteira por 1 h; criar conta, por 24 h)
 
-A regra completa, para criar rotas novas, fica no topo de [`api/src/app.js`](api/src/app.js).
+A regra completa, para criar rotas novas, fica no topo de [`backend/src/app.js`](backend/src/app.js).

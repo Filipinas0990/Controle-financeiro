@@ -3,15 +3,15 @@
 #  Publica neste servidor a versão mais nova da branch main do GitHub.
 #
 #    No servidor:         /srv/controle-financeiro/deploy/atualizar.sh
-#    Do seu computador:   npm run publicar
+#    Do seu computador:   ssh financeiro /srv/controle-financeiro/deploy/atualizar.sh
 #    Automático:          a cada push na main (.github/workflows/publicar.yml)
 #
-#  Nesta ordem: baixa o código (git pull), gera o front (npm run build, com
-#  limite de memória), sobe o back-end (docker compose up --build), publica o
+#  Nesta ordem: baixa o código (git pull), gera o front (frontend/: npm run build, com
+#  limite de memória), sobe o back-end (backend/: docker compose up --build), publica o
 #  front, confere o certificado HTTPS (certbot) e recarrega o nginx.
 #  Pode rodar quantas vezes quiser: o que já está certo fica como está.
 #
-#  Lê do api/.env:  DOMINIO, DOMINIOS_EXTRAS, API_REPLICAS, LETSENCRYPT_ACEITO,
+#  Lê do backend/.env:  DOMINIO, DOMINIOS_EXTRAS, API_REPLICAS, LETSENCRYPT_ACEITO,
 #                   BUILD_MEMORIA_MB (opcional, padrão 384)
 # ==========================================================================
 set -euo pipefail
@@ -24,10 +24,10 @@ NGINX_CONF=/etc/nginx/sites-available/controle-financeiro
 passo() { printf '\n==> %s\n' "$*"; }
 falha() { printf '\n✗ %s\n' "$*" >&2; exit 1; }
 
-# Lê uma variável do api/.env sem executar o arquivo (ignora "  # comentário").
+# Lê uma variável do backend/.env sem executar o arquivo (ignora "  # comentário").
 ler_env() {
   local valor
-  valor=$(grep -E "^$1=" "$RAIZ/api/.env" | tail -1 | cut -d= -f2- \
+  valor=$(grep -E "^$1=" "$RAIZ/backend/.env" | tail -1 | cut -d= -f2- \
           | sed -E 's/[[:space:]]+#.*$//; s/^[[:space:]]+//; s/[[:space:]]+$//' || true)
   printf '%s' "${valor:-${2:-}}"
 }
@@ -56,7 +56,7 @@ instalar_nginx() {
 
 principal() {
   cd "$RAIZ"
-  [ -f api/.env ] || falha "Falta o arquivo api/.env (veja api/.env.example)."
+  [ -f backend/.env ] || falha "Falta o arquivo backend/.env (veja backend/.env.example)."
 
   # 1. Código novo. Depois de baixar, roda de novo com o script recém-baixado.
   if [ -z "${CF_CODIGO_NOVO:-}" ]; then
@@ -76,8 +76,8 @@ principal() {
   REPLICAS=$(ler_env API_REPLICAS 1)
   PORTA=$(ler_env API_PORTA 3000)
   MEMORIA=$(ler_env BUILD_MEMORIA_MB 384)
-  [[ $DOMINIO =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || falha "Defina DOMINIO no api/.env (ex.: financeiro.seudominio.com.br)."
-  [[ $EXTRAS =~ ^[a-z0-9.\ -]*$ ]] || falha "DOMINIOS_EXTRAS inválido no api/.env."
+  [[ $DOMINIO =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || falha "Defina DOMINIO no backend/.env (ex.: financeiro.seudominio.com.br)."
+  [[ $EXTRAS =~ ^[a-z0-9.\ -]*$ ]] || falha "DOMINIOS_EXTRAS inválido no backend/.env."
   [[ $REPLICAS =~ ^[1-9][0-9]?$ ]] || falha "API_REPLICAS precisa ser um número (ex.: 1)."
   [[ $PORTA =~ ^[0-9]{2,5}$ ]] || falha "API_PORTA precisa ser uma porta só (ex.: 3000)."
   [[ $MEMORIA =~ ^[1-9][0-9]{2,3}$ ]] || falha "BUILD_MEMORIA_MB precisa ser um número em MB (ex.: 384)."
@@ -89,18 +89,18 @@ principal() {
   #    quem para é o build, com um erro claro ("heap out of memory").
   passo "Front: build do Vite (memória do Node limitada a $MEMORIA MB)"
   local limite="--max-old-space-size=$MEMORIA"
-  NODE_OPTIONS="$limite" npm ci --no-audit --no-fund --no-update-notifier --loglevel=error
-  NODE_OPTIONS="$limite" npm run build --silent
+  (cd frontend && NODE_OPTIONS="$limite" npm ci --no-audit --no-fund --no-update-notifier --loglevel=error)
+  (cd frontend && NODE_OPTIONS="$limite" npm run build --silent)
 
   # 3. Back-end (as migrações do banco rodam quando a API nova sobe)
   passo "Back-end: banco + API ($REPLICAS réplica(s))"
-  (cd api && docker compose up -d --build --remove-orphans --quiet-pull --wait --scale "api=$REPLICAS")
+  (cd backend && docker compose up -d --build --remove-orphans --quiet-pull --wait --scale "api=$REPLICAS")
 
   # 4. Front no ar, já com o back-end novo respondendo
   passo "Front: publicando"
   sudo mkdir -p "$SITE" "$ACME"
-  sudo rsync -a --delete dist/ "$SITE/"
-  rm -rf dist
+  sudo rsync -a --delete frontend/dist/ "$SITE/"
+  rm -rf frontend/dist
 
   # 5. Certificado HTTPS (o certbot renova sozinho depois; aqui só o primeiro
   #    pedido ou quando entram nomes novos em DOMINIOS_EXTRAS).
@@ -124,7 +124,7 @@ principal() {
   fi
   sudo test -f "/etc/letsencrypt/live/$DOMINIO/fullchain.pem" || falha "Ainda não há certificado HTTPS para $DOMINIO.
   Para o certbot pedir um (grátis, da Let's Encrypt), aceite os termos em
-  https://letsencrypt.org/repository/ pondo LETSENCRYPT_ACEITO=sim no api/.env
+  https://letsencrypt.org/repository/ pondo LETSENCRYPT_ACEITO=sim no backend/.env
   e confira se o DNS de $DOMINIO aponta para este servidor."
 
   # 6. nginx: front + /api (para o balanceador, que reparte entre as réplicas)
