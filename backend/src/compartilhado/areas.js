@@ -15,7 +15,6 @@ export const GRUPOS_AREAS = {
 
 export const AREAS = {
   transacoes: { rotulo: 'Transações',    grupo: 'financas',    descricao: 'Entradas, saídas, cartões e o botão de nova transação' },
-  limites:    { rotulo: 'Limites',       grupo: 'financas',    descricao: 'Teto de gastos do mês por categoria' },
   projecoes:  { rotulo: 'Projeções',     grupo: 'financas',    descricao: 'Como o saldo fica nos próximos meses' },
   relatorios: { rotulo: 'Relatórios',    grupo: 'financas',    descricao: 'Para onde o dinheiro foi' },
   agenda:     { rotulo: 'Agenda',        grupo: 'organizacao', descricao: 'Compromissos e lembretes' },

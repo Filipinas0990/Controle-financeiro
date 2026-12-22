@@ -7,8 +7,8 @@ import { ITENS_MENU, AREAS, areasOcultas, areaVisivel, itensVisiveis, precisaEsc
 const conta = areas_ocultas => ({ demo: false, usuario: { id: 'u', areas_ocultas } });
 
 test('áreas: o menu tira só as desligadas; Visão geral fica sempre', () => {
-  const ids = itensVisiveis(['treinos', 'limites']).map(i => i.id);
-  assert.ok(!ids.includes('treinos') && !ids.includes('limites'));
+  const ids = itensVisiveis(['treinos', 'projecoes']).map(i => i.id);
+  assert.ok(!ids.includes('treinos') && !ids.includes('projecoes'));
   assert.equal(ids[0], 'visao-geral');
   assert.equal(ids.length, ITENS_MENU.length - 2);
   assert.equal(areaVisivel('visao-geral', Object.keys(AREAS)), true);

@@ -13,7 +13,7 @@ import { BarraLimite } from '../../componentes/BarraLimite.jsx';
 /* ------------------------------------------------------------------ *
  *  Categorias: as que têm limite (com a barra) e, embaixo, as que
  *  ainda não têm, com o quanto já foi gasto nelas. Só aparece quando o
- *  mês tem ao menos um limite (sem nenhum, a página é SemLimites.jsx).
+ *  mês tem ao menos um limite (sem nenhum, Relatórios → Limites mostra o convite).
  * ------------------------------------------------------------------ */
 
 const textoSituacao = u => (u.resta < 0 ? `Passou ${fmt(-u.resta)}` : u.resta === 0 ? 'No limite' : `Restam ${fmt(u.resta)}`);

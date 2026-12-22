@@ -17,10 +17,10 @@ import { Moldura } from './moldura/Moldura.jsx';
 import { Login } from './paginas/Login.jsx';
 import { VisaoGeral } from './paginas/visao-geral/VisaoGeral.jsx';
 import { Transacoes } from './paginas/transacoes/Transacoes.jsx';
-import { Limites } from './paginas/limites/Limites.jsx';
 import { Agenda } from './paginas/agenda/Agenda.jsx';
 import { Projecoes } from './paginas/projecoes/Projecoes.jsx';
 import { Relatorios } from './paginas/relatorios/Relatorios.jsx';
+import { mudarRel } from './paginas/relatorios/periodo.js';
 import { Assistente } from './paginas/assistente/Assistente.jsx';
 import { Tarefas } from './paginas/tarefas/Tarefas.jsx';
 import { Metas } from './paginas/metas/Metas.jsx';
@@ -46,11 +46,17 @@ const PAGINAS = {
   metas:         { rotulo: 'Metas',       Pagina: Metas },
   treinos:       { rotulo: 'Treinos',     Pagina: Treinos },
   estudos:       { rotulo: 'Estudos',     Pagina: Estudos },
-  limites:       { rotulo: 'Limite de gastos', Pagina: Limites },
+  limites:       { rotulo: 'Relatórios',  Pagina: IrParaLimites },   // endereço antigo: virou aba de Relatórios
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
   ajustes:       { rotulo: 'Ajustes',     Pagina: Ajustes },   // pelo menu da conta
 };
+
+/** #/limites (endereço antigo) abre Relatórios na aba Limites. */
+function IrParaLimites() {
+  useEffect(() => { mudarRel({ aba: 'limites' }); location.replace('#/relatorios'); }, []);
+  return null;
+}
 
 export function App() {
   const { tela } = useEstado();

@@ -5,7 +5,7 @@ import { BlocoLimites, BlocoMetas, BlocoRenda } from './BlocosFinancas.jsx';
 import { AvisoDemo } from './pecas.jsx';
 
 /* Aba Finanças (#/ajustes/financas): categorias, limites, metas e a renda de referência.
-   Na demonstração só Categorias funciona; Limites e Metas somem se a área estiver desligada. */
+   Na demonstração só Categorias funciona; Metas some se a área estiver desligada. */
 
 export function AbaFinancas() {
   const estado = useEstado();
@@ -13,7 +13,7 @@ export function AbaFinancas() {
   return <>
     <AbaCategorias />
     {estado.demo ? <AvisoDemo /> : <>
-      {areaVisivel('limites', ocultas) && <BlocoLimites />}
+      <BlocoLimites />
       {areaVisivel('metas', ocultas) && <BlocoMetas />}
       <BlocoRenda />
     </>}

@@ -5,15 +5,17 @@ import { lancamentosDoPeriodo } from './dados.js';
 import { SeletorPeriodo } from './SeletorPeriodo.jsx';
 import { AbaCategorias } from './AbaCategorias.jsx';
 import { AbaFluxo } from './AbaFluxo.jsx';
+import { AbaLimites } from './AbaLimites.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Relatórios
  *
  *  Um cartão só: título, período no meio e as abas Categorias (rosca ou
- *  linhas) e Entradas x Saídas (colunas + saldo).
+ *  linhas), Entradas x Saídas (colunas + saldo) e Limites (barras e ritmo
+ *  do mês; #/limites abre direto nela).
  * ------------------------------------------------------------------ */
 
-const ABAS = [['categorias', 'Categorias'], ['fluxo', 'Entradas x Saídas']];
+const ABAS = [['categorias', 'Categorias'], ['fluxo', 'Entradas x Saídas'], ['limites', 'Limites']];
 
 export function Relatorios() {
   const { contexto } = useEstado();
@@ -27,14 +29,14 @@ export function Relatorios() {
         <SeletorPeriodo />
       </header>
 
-      <nav className="flex gap-7 border-b border-borda px-4 sm:gap-10 sm:px-10 print:hidden" role="tablist" aria-label="Relatórios">
+      <nav className="flex gap-7 overflow-x-auto [scrollbar-width:none] border-b border-borda px-4 sm:gap-10 sm:px-10 print:hidden" role="tablist" aria-label="Relatórios">
         {ABAS.map(([v, rotulo]) => {
           const ativa = rel.aba === v;
           return (
             <button
               key={v} role="tab" aria-selected={ativa} onClick={() => mudarRel({ aba: v })}
               className={cx(
-                '-mb-px whitespace-nowrap border-b-2 bg-transparent py-3.5 text-md cursor-pointer',
+                '-mb-px shrink-0 whitespace-nowrap border-b-2 bg-transparent py-3.5 text-md cursor-pointer',
                 ativa ? 'border-marca-600 font-medium text-marca-600' : 'border-transparent text-texto-2 hover:text-texto',
               )}
             >
@@ -45,8 +47,8 @@ export function Relatorios() {
       </nav>
 
       <div className="px-4 pt-7 pb-6 sm:px-10 sm:pt-9" role="tabpanel">
-        {rel.aba === 'fluxo'
-          ? <AbaFluxo p={p} lista={lista} />
+        {rel.aba === 'fluxo' ? <AbaFluxo p={p} lista={lista} />
+          : rel.aba === 'limites' ? <AbaLimites />
           : <AbaCategorias p={p} lista={lista} contexto={contexto} />}
       </div>
     </section>

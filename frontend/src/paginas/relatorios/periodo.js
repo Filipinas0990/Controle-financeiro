@@ -13,7 +13,7 @@ import { capitalizar } from '../../lib/formato.js';
  * ------------------------------------------------------------------ */
 
 export const rel = {
-  aba:         'categorias',   // 'categorias' | 'fluxo'
+  aba:         'categorias',   // 'categorias' | 'fluxo' | 'limites'
   grafico:     'rosca',        // categorias: 'rosca' | 'linhas'
   escalaCat:   'dia',          // categorias em linhas: 'dia' | 'semana' | 'mes'
   escalaFluxo: 'dia',          // entradas x saídas: 'dia' | 'semana' | 'mes' | 'acumulado'

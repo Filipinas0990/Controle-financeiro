@@ -22,12 +22,12 @@ export const ITENS_MENU = [
   { id: 'metas',       rotulo: 'Metas', icone: 'alvo' },
   { id: 'treinos',     rotulo: 'Treinos', icone: 'haltere' },
   { id: 'estudos',     rotulo: 'Estudos', icone: 'capelo' },
-  { id: 'limites',     rotulo: 'Limites' },
   { id: 'projecoes',   rotulo: 'Projeções' },
   { id: 'relatorios',  rotulo: 'Relatórios' },
 ];
 
-export const areasOcultas = (e = estado) => (e.demo ? [] : e.usuario?.areas_ocultas ?? []);
+// Só as áreas que ainda existem (Limites saiu do menu e virou aba de Relatórios).
+export const areasOcultas = (e = estado) => (e.demo ? [] : (e.usuario?.areas_ocultas ?? []).filter(id => id in AREAS));
 export const areaVisivel = (id, ocultas = areasOcultas()) => !ocultas.includes(id);
 export const itensVisiveis = (ocultas = areasOcultas()) => ITENS_MENU.filter(i => areaVisivel(i.id, ocultas));
 

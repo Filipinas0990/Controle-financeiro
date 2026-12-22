@@ -1,42 +1,47 @@
 import { useEstado } from '../../hooks/useEstado.js';
 import { usoDosLimites } from '../../lib/limites.js';
-import { nomeMes } from '../../lib/datas.js';
-import { CabecalhoPagina } from '../../componentes/CabecalhoPagina.jsx';
-import { BarraContexto } from '../../componentes/BarraContexto.jsx';
+import { nomeMes, rotuloMes } from '../../lib/datas.js';
+import { abrirModal } from '../../lib/modais.js';
+import { btn } from '../../estilos/classes.js';
+import { Icone } from '../../componentes/Icone.jsx';
 import { LinhaAviso } from '../../componentes/LinhaAviso.jsx';
-import { CardCategoriasLimite } from './CardCategoriasLimite.jsx';
-import { CardRitmoLimites } from './CardRitmoLimites.jsx';
-import { SemLimites } from './SemLimites.jsx';
+import { CardCategoriasLimite } from '../limites/CardCategoriasLimite.jsx';
+import { CardRitmoLimites } from '../limites/CardRitmoLimites.jsx';
+import { rel } from './periodo.js';
 
 /* ------------------------------------------------------------------ *
- *  Limite de gastos
+ *  Relatórios → Limites
  *
- *  Quanto a pessoa quer gastar em cada categoria no mês, e quanto já
- *  foi. As barras somam sozinhas conforme as despesas são lançadas.
- *  Os cálculos ficam em lib/limites.js.
+ *  Quanto já foi gasto em cada categoria com limite no mês, e o ritmo.
+ *  Os limites são por mês: com outro período escolhido, vale o mês
+ *  aberto. Definir e mudar também dá em Ajustes → Finanças.
  * ------------------------------------------------------------------ */
 
-export function Limites() {
+export function AbaLimites() {
   const { mesSel: c, previstosLimites } = useEstado();
   const uso = usoDosLimites(c, { comPrevistos: previstosLimites });
   const comLimite = uso.filter(u => u.limite);
+  const mes = rotuloMes(c).toLowerCase();
 
-  // Sem nenhum limite no mês, a página é só o convite para definir o primeiro.
-  if (!comLimite.length) return <SemLimites />;
+  if (!comLimite.length) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-8 text-center">
+        <h2 className="text-lg font-bold">Nenhum limite em {mes}</h2>
+        <p className="max-w-[46ch] text-md leading-normal text-texto-2">
+          Defina quanto quer gastar em cada categoria e veja aqui o mês somar enquanto as despesas entram.
+        </p>
+        <button type="button" className={btn('primario')} onClick={() => abrirModal('limite')}><Icone nome="mais" />Definir limite</button>
+      </div>
+    );
+  }
 
   return (
-    <>
-      <CabecalhoPagina
-        eyebrow="Limite de gastos"
-        titulo="Gaste com intenção."
-        sub="Defina quanto quer gastar em cada categoria e veja o mês somar enquanto as despesas entram."
-        acao={false}
-      />
-      <BarraContexto />
+    <div className="flex flex-col gap-5">
+      {rel.periodo.tipo !== 'mes' && <p className="text-sm text-texto-2">Os limites são por mês: aqui aparece {mes}.</p>}
       <AvisoDosLimites c={c} comLimite={comLimite} />
       <CardCategoriasLimite c={c} uso={uso} />
       <CardRitmoLimites c={c} comLimite={comLimite} />
-    </>
+    </div>
   );
 }
 

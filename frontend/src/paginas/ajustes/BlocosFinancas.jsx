@@ -8,6 +8,7 @@ import { toast } from '../../lib/toasts.js';
 import { abrirModal } from '../../lib/modais.js';
 import { usoDosLimites } from '../../lib/limites.js';
 import { removerLimite } from '../../lib/acoes.js';
+import { mudarRel } from '../relatorios/periodo.js';
 import { FORMATOS_META, DIAS_SEMANA_REVISAO, DIAS_MES_REVISAO, salvarPrefsMetas, areasDaRoda, PREFS_METAS_PADRAO } from '../../lib/metas.js';
 import { btn, campo, campoRotulo, campos2, iconeBtn, linkSeta } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
@@ -53,7 +54,7 @@ export function BlocoLimites() {
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-texto-2">
           <span>Total: <b className="text-texto tabular-nums">{fmt(total)}</b> por mês</span>
-          <a href="#/limites" className={linkSeta}>Ver o mês<Icone nome="seta-dir" /></a>
+          <a href="#/relatorios" className={linkSeta} onClick={() => mudarRel({ aba: 'limites' })}>Ver nos Relatórios<Icone nome="seta-dir" /></a>
         </div>
       </>}
     </Bloco>

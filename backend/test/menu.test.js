@@ -32,10 +32,10 @@ test('menu: sessão diz null enquanto a pessoa não escolheu', async () => {
 
 test('menu: PUT grava as desligadas na ordem do menu e devolve a conta', async () => {
   const { app, sql, pedir } = await montar();
-  const r = await pedir('PUT', '/conta/menu', { ocultas: ['estudos', 'limites'] });
+  const r = await pedir('PUT', '/conta/menu', { ocultas: ['estudos', 'projecoes'] });
   assert.equal(r.statusCode, 200);
-  assert.deepEqual(sql.find(s => s.texto.startsWith('update usuarios')).valores, [['limites', 'estudos'], 'u']);
-  assert.deepEqual(r.json().usuario.areas_ocultas, ['limites', 'estudos']);
+  assert.deepEqual(sql.find(s => s.texto.startsWith('update usuarios')).valores, [['projecoes', 'estudos'], 'u']);
+  assert.deepEqual(r.json().usuario.areas_ocultas, ['projecoes', 'estudos']);
   // Lista vazia = tudo ligado (e a escolha fica marcada como feita).
   assert.deepEqual((await pedir('PUT', '/conta/menu', { ocultas: [] })).json().usuario.areas_ocultas, []);
   await app.close();
