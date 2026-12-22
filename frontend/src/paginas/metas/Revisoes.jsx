@@ -154,7 +154,7 @@ export function Revisoes() {
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <h2 className="text-md font-bold text-texto">{NOME[tipo]}</h2>
-                  <p className="text-xs text-texto-3">{quando} · <a href="#/ajustes/metas" className="font-semibold text-marca-700 hover:underline">mudar</a></p>
+                  <p className="text-xs text-texto-3">{quando} · <a href="#/ajustes/financas" className="font-semibold text-marca-700 hover:underline">mudar</a></p>
                 </div>
                 {rotulo && <span className={cx('rounded-full px-2 py-0.5 text-2xs font-bold', tom)}>{rotulo}</span>}
               </div>

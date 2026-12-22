@@ -12,11 +12,10 @@ import { Icone } from '../../componentes/Icone.jsx';
 import { Seletor } from '../../componentes/Seletor.jsx';
 import { Bloco, AvisoDemo } from './pecas.jsx';
 
-/* Aba Metas: o jeito do módulo de Metas (formato, revisões, áreas, atalhos) e a renda de referência. */
+/* Blocos da aba Finanças: o jeito do módulo de Metas (formato, revisões, áreas, atalhos) e a renda de referência. */
 
-export function AbaMetas() {
+export function BlocoMetas() {
   const estado = useEstado();
-  const renda = metaDoMes(estado.mesSel);
   const prefs = estado.prefsMetas ?? PREFS_METAS_PADRAO;
   const [salvando, setSalvando] = useState(false);
   const ocultas = areasDaRoda(prefs, { escondidas: true }).filter(a => a.oculta).length;
@@ -29,7 +28,7 @@ export function AbaMetas() {
     } catch (erro) { toast(traduzirErro(erro), 'erro'); } finally { setSalvando(false); }
   }
 
-  return <>
+  return (
     <Bloco
       titulo="Metas"
       descricao="Como as metas novas começam e quando as revisões aparecem. Suas metas ficam em Metas, no menu."
@@ -70,7 +69,13 @@ export function AbaMetas() {
         </div>
       )}
     </Bloco>
+  );
+}
 
+export function BlocoRenda() {
+  const estado = useEstado();
+  const renda = metaDoMes(estado.mesSel);
+  return (
     <Bloco
       titulo="Renda de referência"
       descricao={`Base da regra 50-30-20 em ${rotuloMes(estado.mesSel).toLowerCase()}. Sem ela, o app usa as receitas do mês.`}
@@ -84,5 +89,5 @@ export function AbaMetas() {
         {renda ? <b className="tabular-nums">{fmt(renda)} por mês</b> : <span className="text-texto-2">Usando as receitas do mês</span>}
       </p>
     </Bloco>
-  </>;
+  );
 }

@@ -60,7 +60,7 @@ export function Metas() {
   useEffect(() => { if (!aba && !estado.demo) location.replace('#/metas/ativas'); }, [aba, estado.demo]);
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [caminho]);
 
-  // Atalhos: C nova meta, G + letra para ir, ? lista. Desligáveis em Ajustes → Metas.
+  // Atalhos: C nova meta, G + letra para ir, ? lista. Desligáveis em Ajustes → Finanças.
   const esperandoG = useRef(0);
   const atalhos = estado.prefsMetas?.atalhos !== false;
   useEffect(() => {

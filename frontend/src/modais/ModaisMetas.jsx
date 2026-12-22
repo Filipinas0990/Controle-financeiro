@@ -695,7 +695,7 @@ export function ModalAtalhosMetas({ id, lista = [] }) {
           <li key={k} className="flex items-center justify-between gap-3 text-sm text-texto-2">{r}<Tecla>{k}</Tecla></li>
         ))}
       </ul>
-      {estado.prefsMetas?.atalhos === false && <p className={modalInfo}>Os atalhos estão desligados em Ajustes → Metas.</p>}
+      {estado.prefsMetas?.atalhos === false && <p className={modalInfo}>Os atalhos estão desligados em Ajustes → Finanças.</p>}
     </Modal>
   );
 }
