@@ -154,7 +154,7 @@ export function Assistente() {
         <Mascote tamanho={52} estado={ocupado ? 'pensando' : 'parado'} className="-my-1" />
         <div className="min-w-0 flex-1">
           <h1 className={tituloPagina}>Assistente IA</h1>
-          <p className="text-sm text-texto-2">Mande uma frase, foto ou PDF. Eu preparo os lançamentos e você confere antes de gravar.</p>
+          <p className="text-sm text-texto-2">Mande uma frase, foto ou PDF. Eu preparo o cartão e você confere antes de gravar.</p>
           {uso && <p className="mt-0.5 text-2xs text-texto-3">Uso da IA: {textoUso(uso)}</p>}
         </div>
         {!estado.demo && (

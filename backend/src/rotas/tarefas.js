@@ -214,6 +214,9 @@ async function inserirTarefa(cliente, userId, dados) {
   return nova;
 }
 
+// O assistente cria tarefas pelo mesmo caminho (assistente/acoes.js).
+export { inserirTarefa, registrar as registrarAtividadesTarefa };
+
 /** Plugin genérico para os cadastros simples (iniciativas, visões). */
 function cadastro(app, { rota, tabela, campos, obrigatorios, limite, oque, mensagemLimite, codigoLimite }) {
   app.get(`/${rota}`, async (request) => {

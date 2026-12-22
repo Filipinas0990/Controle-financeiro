@@ -161,9 +161,10 @@ export async function enviarMensagem({ texto = '', arquivos = [], senha } = {}) 
   }
 }
 
-/** Só os campos que a API guarda na proposta. */
-const itemParaApi = ({ chave, data, descricao, valor, tipo, categoria, status, marcado }) =>
-  ({ chave, data, descricao, valor, tipo, categoria: categoria || '', status: status === 'pendente' ? 'pendente' : 'pago', marcado: !!marcado });
+/** Só os campos que a API guarda na proposta. Ação (tarefa, treino…): o servidor usa a guardada; vai só o marcado. */
+const itemParaApi = ({ chave, acao, data, descricao, valor, tipo, categoria, status, marcado }) => (acao
+  ? { chave, acao, marcado: !!marcado }
+  : { chave, data, descricao, valor, tipo, categoria: categoria || '', status: status === 'pendente' ? 'pendente' : 'pago', marcado: !!marcado });
 
 /** O cartão mudou no servidor (outra aba, por exemplo): relê a conversa. */
 async function seFechado(falha) {

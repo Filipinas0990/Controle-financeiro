@@ -1,5 +1,10 @@
+import { ACOES, ehAcao, descreverAcao, resumoDosItens } from '../compartilhado/acoes.js';
+
 /* ------------------------------------------------------------------ *
  *  Resumo de uma resposta do assistente para o Telegram (HTML + botões)
+ *
+ *  O cartão pode misturar lançamentos com tarefas, compromissos, treinos,
+ *  estudos e metas (itens com acao): aí o botão vira ✅ Confirmar.
  *
  *  Sem proposta: só o texto. Com proposta: quantidade, totais, período,
  *  até 5 itens, "… e mais N", repetidos, aviso e, com mais de uma conta
@@ -34,24 +39,32 @@ export function montarResumo(mensagem, { rotuloCategoria = () => '', urlApp = nu
 
   const itens = p.itens;
   const marcados = itens.filter(i => i.marcado !== false);
-  const soma = tipo => marcados.filter(i => i.tipo === tipo).reduce((a, i) => a + Number(i.valor), 0);
+  const lancamentos = itens.filter(i => !ehAcao(i));
+  const soLancamentos = lancamentos.length === itens.length;
+  const soma = tipo => marcados.filter(i => !ehAcao(i) && i.tipo === tipo).reduce((a, i) => a + Number(i.valor), 0);
   const linhas = [];
   if (texto) linhas.push(texto, '');
 
-  const totais = [`<b>${plural(itens.length, 'lançamento', 'lançamentos')}</b>`];
+  const totais = [`<b>${soLancamentos ? plural(itens.length, 'lançamento', 'lançamentos') : resumoDosItens(itens)}</b>`];
   if (soma('saida')) totais.push(`− ${fmtValor(soma('saida'))}`);
   if (soma('entrada')) totais.push(`+ ${fmtValor(soma('entrada'))}`);
   linhas.push(totais.join(' · '));
-  if (itens.length > 1) {
+  if (soLancamentos && itens.length > 1) {
     const datas = itens.map(i => i.data).sort();
     linhas.push(datas[0] === datas.at(-1) ? fmtData(datas[0]) : `${fmtData(datas[0])} a ${fmtData(datas.at(-1))}`);
   }
 
   for (const i of itens.slice(0, MAX_ITENS)) {
-    const valor = i.tipo === 'entrada' ? `+ ${fmtValor(i.valor)}` : fmtValor(i.valor);
-    const partes = [escapar(i.descricao), valor, escapar(rotuloCategoria(i.categoria, i.tipo) || 'Sem categoria'), fmtData(i.data)];
-    if (i.status === 'pendente') partes.push('pendente');
-    const linha = `• ${partes.join(' · ')}`;
+    let linha;
+    if (ehAcao(i)) {
+      const { titulo, detalhes } = descreverAcao(i);
+      linha = `${ACOES[i.acao].emoji} ${[`<b>${escapar(titulo)}</b>`, ...detalhes.map(escapar)].join(' · ')}`;
+    } else {
+      const valor = i.tipo === 'entrada' ? `+ ${fmtValor(i.valor)}` : fmtValor(i.valor);
+      const partes = [escapar(i.descricao), valor, escapar(rotuloCategoria(i.categoria, i.tipo) || 'Sem categoria'), fmtData(i.data)];
+      if (i.status === 'pendente') partes.push('pendente');
+      linha = `• ${partes.join(' · ')}`;
+    }
     linhas.push(i.marcado === false ? `<s>${linha}</s>` : linha);
   }
   if (itens.length > MAX_ITENS) linhas.push(`… e mais ${itens.length - MAX_ITENS}`);
@@ -61,15 +74,16 @@ export function montarResumo(mensagem, { rotuloCategoria = () => '', urlApp = nu
   else if (repetidosFora > 1) linhas.push(`⚠️ ${repetidosFora} parecem já lançados e ficaram de fora.`);
   else if (itens.length === 1 && itens[0].duplicado) linhas.push('⚠️ Parece que este já foi lançado.');
   if (p.aviso) linhas.push(`⚠️ ${escapar(p.aviso)}`);
-  if (!marcados.length) linhas.push('Nenhum item novo para lançar.');
+  if (!marcados.length) linhas.push(soLancamentos ? 'Nenhum item novo para lançar.' : 'Nenhum item novo para salvar.');
 
   const ativa = contas.find(c => c.ativa);
   const outra = ativa ? proximaConta(contas, ativa.userId) : null;
-  if (contas.length > 1 && ativa) linhas.push(`Lançar em: <b>${escapar(ativa.rotulo)}</b>`);
+  if (contas.length > 1 && ativa) linhas.push(`${soLancamentos ? 'Lançar' : 'Salvar'} em: <b>${escapar(ativa.rotulo)}</b>`);
 
   const primeira = [];
   if (marcados.length) {
-    primeira.push({ text: itens.length === 1 ? '✅ Lançar' : `✅ Lançar ${marcados.length}`, callback_data: `l:${mensagem.id}` });
+    const verbo = soLancamentos ? 'Lançar' : 'Confirmar';
+    primeira.push({ text: itens.length === 1 ? `✅ ${verbo}` : `✅ ${verbo} ${marcados.length}`, callback_data: `l:${mensagem.id}` });
   }
   primeira.push({ text: '❌ Descartar', callback_data: `d:${mensagem.id}` });
   const segunda = [];
@@ -113,12 +127,28 @@ const DESCARTOU = [
   "❌ Feito, apaguei da memória. Igual a gente faz com a fatura do mês passado. 😬",
 ];
 
+// Uma ação só: a frase diz o que entrou.
+const FEZ_ACAO = {
+  tarefa:      t => `✅ Tarefa anotada: <b>${t}</b>. Uma coisa a menos pra guardar de cabeça! 📝`,
+  compromisso: (t, d) => `✅ Na agenda: <b>${t}</b>${d ? ` · ${d}` : ''}. Agora não tem como esquecer! 📅`,
+  treino:      (t, d) => `✅ Treino registrado: <b>${t}</b>${d ? ` · ${d}` : ''}. Mandou bem! 💪`,
+  estudo:      (t, d) => `✅ Estudo registrado: <b>${t}</b>${d ? ` · ${d}` : ''}. Cabeça agradece! 📚`,
+  meta:        (t, d) => `✅ Meta atualizada: <b>${t}</b>${d ? ` · ${d}` : ''}. Pra cima! 🎯`,
+};
+
 /**
  * Frase que substitui o cartão depois do ✅: sorteada de uma lista (zero tokens) e com o que
  * entrou — descrição e valor (um item) ou quantidade e total (vários). Sem os itens, só a contagem.
  */
 export function confirmacaoLancado(itens = [], sorte = Math.random, quantidade = null) {
   const lancados = itens.filter(i => i.marcado !== false);
+  if (lancados.some(ehAcao)) {
+    if (lancados.length === 1) {
+      const { titulo, detalhes } = descreverAcao(lancados[0]);
+      return FEZ_ACAO[lancados[0].acao](escapar(titulo), escapar(detalhes[0] ?? ''));
+    }
+    return `✅ Prontinho! <b>${escapar(resumoDosItens(lancados))}</b> no lugar. 🙌`;
+  }
   if (lancados.length === 1) {
     const i = lancados[0];
     const lista = i.tipo === 'entrada' ? LANCOU_ENTRADA : LANCOU_SAIDA;

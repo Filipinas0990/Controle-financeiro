@@ -4,6 +4,7 @@ import { responder, conversaAberta, SAIDA } from '../assistente/nucleo.js';
 import { usoDoMes, tokensDoMes } from '../uso-ia.js';
 import { PROVEDORES } from '../provedores-ia.js';
 import { lancarProposta } from '../assistente/lancar.js';
+import { ACOES } from '../compartilhado/acoes.js';
 
 /* ------------------------------------------------------------------ *
  *  /api/v1/assistente: o chat do app
@@ -12,7 +13,7 @@ import { lancarProposta } from '../assistente/lancar.js';
  *    DELETE /assistente/conversa                     encerra (a próxima mensagem abre outra)
  *    POST   /assistente/mensagens                    manda uma mensagem e recebe a resposta (201)
  *    PATCH  /assistente/propostas/:id                { estado: lancada | descartada, itens?, lancados? }
- *    POST   /assistente/propostas/:id/lancamentos    { itens } grava os lançamentos do cartão (201)
+ *    POST   /assistente/propostas/:id/lancamentos    { itens } grava o cartão: lançamentos e ações (201)
  *    GET    /assistente/uso                          { gastoUsd, limiteUsd } do mês
  *
  *  O "cérebro" fica em src/assistente/nucleo.js (também usado pelo
@@ -51,12 +52,14 @@ const CORPO_MENSAGEM = {
   },
 };
 
+// Lançamento (data, descrição, valor, tipo…) ou ação do cartão (só chave, acao e marcado:
+// o resto vem da proposta guardada). lancar.js confere cada um; sem "required" aqui.
 const ITEM_PROPOSTA = {
   type: 'object',
-  required: ['data', 'descricao', 'valor', 'tipo'],
   additionalProperties: false,
   properties: {
     chave:     { type: 'integer', minimum: 0 },
+    acao:      { type: 'string', enum: Object.keys(ACOES) },
     data:      { type: 'string', format: 'date' },
     descricao: { type: 'string', minLength: 1, maxLength: 200 },
     valor:     { type: 'number', exclusiveMinimum: 0, maximum: 9_999_999_999.99 },
@@ -148,7 +151,8 @@ export async function rotasAssistente(app, { config }) {
     const userId = request.user.sub;
     const { estado, itens, lancados } = request.body;
     const mudancas = { estado };
-    if (itens) mudancas.itens = itens.map((item, i) => ({ chave: i, categoria: '', status: 'pago', marcado: true, ...item }));
+    // Caminho antigo da tela (ela mesma gravava os lançamentos). Ações só se gravam pelo POST.
+    if (itens && !itens.some(i => i.acao)) mudancas.itens = itens.map((item, i) => ({ chave: i, categoria: '', status: 'pago', marcado: true, ...item }));
     if (lancados != null) mudancas.lancados = lancados;
 
     const { rows: [mensagem] } = await app.pool.query(

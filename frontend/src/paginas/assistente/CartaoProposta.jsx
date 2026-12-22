@@ -8,17 +8,27 @@ import { toast } from '../../lib/toasts.js';
 import { btn, cx, linkSeta } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { ItemLancamento } from '../../componentes/ItemLancamento.jsx';
+import { ehAcao, resumoDosItens } from '../../../../backend/src/compartilhado/acoes.js';
+import { ItemAcao } from './ItemAcao.jsx';
 
 /* ------------------------------------------------------------------ *
- *  Cartão com os lançamentos que a IA propôs
+ *  Cartão com o que a IA propôs: lançamentos e, se houver, tarefas,
+ *  compromissos, treinos, estudos e números de metas (itens com acao)
  *
- *  Aberto: dá para editar cada item, marcar e desmarcar (quando há
+ *  Aberto: dá para editar cada lançamento, marcar e desmarcar (quando há
  *  vários) e lançar ou descartar. As edições ficam só aqui até tocar em
- *  "Lançar". Fechado (lançado, descartado, corrigido): só leitura.
+ *  "Lançar" (ou "Confirmar", quando há ações). Fechado (lançado,
+ *  descartado, corrigido): só leitura.
  * ------------------------------------------------------------------ */
 
+function textoGravado(p) {
+  const gravados = p.itens.filter(i => i.marcado !== false);
+  if (gravados.some(ehAcao)) return `Salvo · ${resumoDosItens(gravados)}`;
+  return p.lancados > 1 ? `Lançado · ${p.lancados} lançamentos` : 'Lançado';
+}
+
 const RODAPE_FECHADO = {
-  lancada:     { icone: 'check',    classe: 'text-verde-700', texto: p => (p.lancados > 1 ? `Lançado · ${p.lancados} lançamentos` : 'Lançado') },
+  lancada:     { icone: 'check',    classe: 'text-verde-700', texto: textoGravado },
   descartada:  { icone: 'fechar',   classe: 'text-texto-3',   texto: () => 'Descartado' },
   substituida: { icone: 'editar',   classe: 'text-texto-3',   texto: () => 'Corrigido na mensagem abaixo' },
 };
@@ -27,10 +37,13 @@ export function CartaoProposta({ mensagem, contexto }) {
   const p = mensagem.proposta;
   const aberta = p.estado === 'aberta';
   const varios = p.itens.length > 1;
+  const comAcoes = p.itens.some(ehAcao);
+  const comLancamentos = p.itens.some(i => !ehAcao(i));
 
   // Itens que parecem já estar no app vêm desmarcados (num cartão de um item só, só ganham o aviso).
   // Categoria apagada ou escondida depois da proposta vira "Sem categoria" (não grava código morto).
   const [itens, setItens] = useState(() => p.itens.map(item => {
+    if (ehAcao(item)) return { ...item, marcado: varios ? item.marcado !== false : true };
     const duplicado = aberta && jaLancado(item, contexto);
     return {
       ...item,
@@ -46,7 +59,7 @@ export function CartaoProposta({ mensagem, contexto }) {
 
   const marcados = itens.filter(i => i.marcado);
   const todosMarcados = marcados.length === itens.length;
-  const total = tipo => marcados.filter(i => i.tipo === tipo).reduce((a, i) => a + Number(i.valor), 0);
+  const total = tipo => marcados.filter(i => !ehAcao(i) && i.tipo === tipo).reduce((a, i) => a + Number(i.valor), 0);
 
   async function lancar() {
     if (!marcados.length) return;
@@ -54,7 +67,7 @@ export function CartaoProposta({ mensagem, contexto }) {
     setSalvando('lancar');
     try {
       const n = await lancarProposta(mensagem, itens);
-      toast(`${plural(n, 'lançamento gravado', 'lançamentos gravados')}.`);
+      toast(comAcoes ? `Salvo: ${resumoDosItens(marcados)}.` : `${plural(n, 'lançamento gravado', 'lançamentos gravados')}.`);
     } catch (falha) {
       setErro(traduzirErro(falha));
     } finally {
@@ -91,14 +104,18 @@ export function CartaoProposta({ mensagem, contexto }) {
           <button type="button" className={linkSeta} onClick={() => setItens(l => l.map(i => ({ ...i, marcado: !todosMarcados })))}>
             {todosMarcados ? 'Desmarcar todos' : 'Marcar todos'}
           </button>
-          <span className="text-xs text-texto-2 tabular-nums">
-            <span className="text-verde-700">+ {fmt(total('entrada'))}</span> · <span className="text-vermelho-600">− {fmt(total('saida'))}</span>
-          </span>
+          {comLancamentos ? (
+            <span className="text-xs text-texto-2 tabular-nums">
+              <span className="text-verde-700">+ {fmt(total('entrada'))}</span> · <span className="text-vermelho-600">− {fmt(total('saida'))}</span>
+            </span>
+          ) : <span className="text-xs text-texto-2">{resumoDosItens(itens)}</span>}
         </div>
       )}
 
       <ul className={cx('flex flex-col px-4', !aberta && 'opacity-65', varios && aberta && 'max-h-[60vh] overflow-y-auto overscroll-contain')}>
-        {lista.map(item => (
+        {lista.map(item => (ehAcao(item) ? (
+          <ItemAcao key={item.chave} item={item} comCaixa={varios} travado={!aberta} aoMarcar={marcado => mudar(item.chave, { marcado })} />
+        ) : (
           <ItemLancamento
             key={item.chave} item={item} contexto={contexto}
             comCaixa={varios} travado={!aberta}
@@ -111,7 +128,7 @@ export function CartaoProposta({ mensagem, contexto }) {
             aoTrocarStatus={() => mudar(item.chave, { status: item.status === 'pendente' ? 'pago' : 'pendente' })}
             aoEditar={campos => mudar(item.chave, { ...campos, duplicado: jaLancado({ ...item, ...campos }, contexto) })}
           />
-        ))}
+        )))}
       </ul>
 
       {aberta ? (
@@ -122,9 +139,9 @@ export function CartaoProposta({ mensagem, contexto }) {
           </button>
           <button type="button" className={btn('marca', { tamanho: 'sm' })} onClick={lancar} disabled={!!salvando || !marcados.length}>
             <Icone nome={salvando === 'lancar' ? 'relogio' : 'check'} />
-            {salvando === 'lancar' ? 'Lançando…'
+            {salvando === 'lancar' ? (comAcoes ? 'Salvando…' : 'Lançando…')
               : !marcados.length ? 'Nada marcado'
-              : varios ? `Lançar ${marcados.length}` : 'Lançar'}
+              : `${comAcoes ? 'Confirmar' : 'Lançar'}${varios ? ` ${marcados.length}` : ''}`}
           </button>
         </footer>
       ) : fechado && (

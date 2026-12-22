@@ -9,6 +9,8 @@ import { registrarUso, salvarCotaIa } from '../uso-ia.js';
 import { iaDaConta } from '../chave-ia.js';
 import { marcarRepetidos } from './repetidos.js';
 import { resumoPeriodo, buscarLancamentos, contasPendentes, limitesDoMes, saldoEProjecao } from './consultas.js';
+import { FERRAMENTAS_ACOES, contextoDasAcoes, definicoesAcoes, limparAcoes, acaoParaIa } from './acoes.js';
+import { ehAcao } from '../compartilhado/acoes.js';
 
 /* ------------------------------------------------------------------ *
  *  Núcleo do Assistente IA: o "cérebro", usado pelo app e pelo Telegram
@@ -18,9 +20,10 @@ import { resumoPeriodo, buscarLancamentos, contasPendentes, limitesDoMes, saldoE
  *  ferramentas) e grava tudo numa transação: a mensagem da pessoa, as
  *  intermediárias e a resposta (com a proposta, se houver).
  *
- *  Ferramentas: hoje só propor_lancamentos (terminal: mostra um cartão e
- *  encerra a vez). O consultor do futuro entra acrescentando ferramentas
- *  de leitura em FERRAMENTAS (terminal: false).
+ *  Ferramentas terminais (mostram um cartão e encerram a vez):
+ *  propor_lancamentos e as de acoes.js (tarefas, compromissos, treinos,
+ *  estudos e metas), que viram itens do mesmo cartão. As de leitura
+ *  (terminal: false) consultam os dados e devolvem o resultado à IA.
  *
  *  As categorias vêm do servidor (categoriasParaIa), o custo é registrado
  *  em uso_ia e a conta é conferida contra o limite mensal antes de chamar
@@ -143,31 +146,41 @@ function leitura(nome, descricao, propriedades, obrigatorios, consultar) {
 
 const definicoes = categorias => Object.values(FERRAMENTAS).map(f => f.definicao(categorias));
 
+/** Mostra um cartão e encerra a vez? (propor_lancamentos e as ações de acoes.js) */
+const ehTerminal = nome => !!FERRAMENTAS[nome]?.terminal || Object.hasOwn(FERRAMENTAS_ACOES, nome ?? '');
+
 /**
- * Junta as chamadas de propor_lancamentos de uma resposta numa proposta só.
+ * Junta as chamadas terminais de uma resposta numa proposta só: os
+ * lançamentos e as ações (tarefas, compromissos…) no mesmo cartão.
  * A IA às vezes manda a mesma chamada duas vezes em paralelo: chamadas com
  * o mesmo conteúdo contam uma vez só (senão o cartão vem com itens dobrados).
  * Itens repetidos dentro de uma chamada ficam (dois cafés iguais no extrato).
  */
-function montarProposta(chamadas, ctx) {
+function montarProposta(chamadas, ctx, ctxAcoes) {
   const brutos = [];
+  const deAcoes = [];
   const avisos = [];
   const vistas = new Set();
   let substitui = '';
   for (const chamada of chamadas) {
     let args;
     try { args = JSON.parse(chamada.function?.arguments || '{}'); } catch { continue; }
-    const assinatura = JSON.stringify(args);
+    const nome = String(chamada.function?.name ?? '');
+    const assinatura = nome + JSON.stringify(args);
     if (vistas.has(assinatura)) continue;
     vistas.add(assinatura);
-    if (Array.isArray(args?.lancamentos)) brutos.push(...args.lancamentos);
-    const aviso = String(args?.aviso ?? '').trim();
-    if (aviso) avisos.push(aviso);
+    if (nome === 'propor_lancamentos') {
+      if (Array.isArray(args?.lancamentos)) brutos.push(...args.lancamentos);
+      const aviso = String(args?.aviso ?? '').trim();
+      if (aviso) avisos.push(aviso);
+    } else {
+      deAcoes.push({ nome, args });
+    }
     if (!substitui && UUID_RE.test(String(args?.substitui ?? ''))) substitui = String(args.substitui);
   }
-  const itens = limparLancamentos(brutos, ctx.categorias, ctx.hoje, { comStatus: true });
   return {
-    itens,
+    itens: brutos.length ? limparLancamentos(brutos, ctx.categorias, ctx.hoje, { comStatus: true }) : [],
+    acoes: limparAcoes(deAcoes, ctxAcoes, ctx.hoje),
     aviso: avisos.join(' ').slice(0, 300),
     substitui,
   };
@@ -182,7 +195,7 @@ const chamadaCompacta = (chamada, resumo) => ({
 
 const OBSERVACAO = {
   aberta:      'Mostrada ao usuário; aguardando ele confirmar ou descartar no cartão.',
-  lancada:     'O usuário confirmou: estes lançamentos foram gravados no app.',
+  lancada:     'O usuário confirmou: estes itens foram gravados no app.',
   descartada:  'O usuário descartou esta proposta.',
   substituida: 'Substituída por uma proposta corrigida.',
 };
@@ -194,10 +207,11 @@ function resultadoProposta(mensagem) {
   const itens = p.estado === 'lancada' ? todos.filter(i => i.marcado !== false) : todos;
   const r = { proposta_id: mensagem.id, estado: p.estado, observacao: OBSERVACAO[p.estado] ?? '', quantidade: itens.length };
   if (p.estado === 'lancada') r.lancados = p.lancados ?? itens.length;
-  r.itens = itens.slice(0, ITENS_NO_HISTORICO).map(({ data, descricao, valor, tipo, categoria, status }) =>
-    ({ data, descricao, valor, tipo, categoria, status }));
+  r.itens = itens.slice(0, ITENS_NO_HISTORICO).map(i => (ehAcao(i) ? acaoParaIa(i) : {
+    data: i.data, descricao: i.descricao, valor: i.valor, tipo: i.tipo, categoria: i.categoria, status: i.status,
+  }));
   if (itens.length > ITENS_NO_HISTORICO) {
-    const soma = tipo => +itens.filter(i => i.tipo === tipo).reduce((a, i) => a + Number(i.valor), 0).toFixed(2);
+    const soma = tipo => +itens.filter(i => !ehAcao(i) && i.tipo === tipo).reduce((a, i) => a + Number(i.valor), 0).toFixed(2);
     r.resumida = `Mostrando ${ITENS_NO_HISTORICO} de ${itens.length} itens.`;
     r.total_entradas = soma('entrada');
     r.total_saidas = soma('saida');
@@ -227,7 +241,7 @@ function historicoParaIa(linhas) {
       saida.push({ role: 'assistant', content: m.texto || (chamadas ? null : '…'), ...(chamadas && { tool_calls: chamadas }) });
       // Resultado das ferramentas terminais: montado agora, com o estado atual da proposta.
       for (const c of chamadas ?? []) {
-        if (FERRAMENTAS[c.function?.name]?.terminal) {
+        if (ehTerminal(c.function?.name)) {
           saida.push({ role: 'tool', tool_call_id: c.id, content: m.proposta ? resultadoProposta(m) : '{"estado":"sem_itens"}' });
         }
       }
@@ -245,28 +259,44 @@ function primeiroNome(nome) {
   return primeiro ? primeiro.charAt(0).toUpperCase() + primeiro.slice(1) : '';
 }
 
-function instrucoes(contexto, categorias, hoje, nome = '') {
+/** Regras de cada ação ligada (só entra a das áreas que a conta usa). */
+const REGRAS_ACOES = {
+  tarefa:      '- Tarefa (algo a fazer, com ou sem prazo: "lembrar de pagar o IPVA", "comprar ração até sexta"): propor_tarefas. Título curto, começando pelo verbo.',
+  compromisso: '- Compromisso com dia marcado ("dentista sexta 14h", "aniversário da Ana dia 3", "me lembra amanhã de ligar pro banco"): propor_compromissos. Sem o dia, pergunte. Sem hora, fica o dia todo.',
+  treino:      '- Treino que já aconteceu ("corri 5 km em 30 min", "fiz 1h de musculação"): propor_treinos. Sem a duração, pergunte. Treino para o futuro não se registra: sugira anotar como compromisso.',
+  estudo:      '- Estudo que já aconteceu ("estudei 40 min de inglês"): propor_estudos. Sem os minutos, pergunte.',
+  meta:        '- Progresso de meta ("li mais um livro", "juntei mais 500 pra viagem"): propor_metas, só com as metas da lista da ferramenta. Meta fora da lista atualiza sozinha ou se ajusta na página Metas: diga isso.',
+};
+
+function instrucoes(contexto, categorias, hoje, nome = '', ligadas = []) {
   const espaco = contexto === 'empresa'
     ? 'as finanças de uma empresa (espaço Empresa: vendas, clientes, fornecedores, impostos)'
     : 'as finanças pessoais do usuário (espaço Pessoal: salário, casa, gastos do dia a dia)';
-  return `Você é o assistente financeiro do Kelmor Finanças, um app brasileiro de controle financeiro. Você cuida de ${espaco}.
+  const NOMES = { tarefa: 'tarefas', compromisso: 'compromissos da agenda', treino: 'treinos', estudo: 'estudos', meta: 'o progresso das metas' };
+  const nomes = ligadas.map(a => NOMES[a]);
+  const outras = nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : nomes[0];
+  const regrasAcoes = ligadas.map(a => REGRAS_ACOES[a]).join('\n');
+  return `Você é o assistente do Kelmor Finanças, um app brasileiro de controle financeiro e organização pessoal. Você cuida de ${espaco}${outras ? `, e também anota ${outras}` : ''}.
 Converse como uma pessoa de verdade: um amigo próximo que entende de dinheiro, não um robô nem um relatório.${nome ? `\nA pessoa se chama ${nome}. Chame pelo nome na maioria das respostas, de um jeito natural ("Opa, ${nome}!", "${nome}, olha só:", "Boa, ${nome}! 👏"), variando onde o nome aparece e sem usar em todas seguidas.` : ''}
 Hoje é ${hoje} (${diaDaSemanaNoBrasil()}), no horário de Brasília.
 
-Você faz duas coisas: (1) lança: transforma o que o usuário escreve, fotografa (nota fiscal, cupom, comprovante de PIX, recibo) ou manda em PDF/CSV (extrato, fatura) em lançamentos de entrada e saída; (2) responde perguntas sobre o dinheiro dele, consultando os dados com as ferramentas de leitura.
+Você faz ${outras ? 'três' : 'duas'} coisas: (1) lança: transforma o que o usuário escreve, fotografa (nota fiscal, cupom, comprovante de PIX, recibo) ou manda em PDF/CSV (extrato, fatura) em lançamentos de entrada e saída; (2) responde perguntas sobre o dinheiro dele, consultando os dados com as ferramentas de leitura${outras ? `; (3) anota ${outras}, sempre num cartão para ele confirmar` : ''}.
 
 Como agir:
-- Para lançar, sempre chame a ferramenta propor_lancamentos. Ela mostra um cartão e o usuário confirma lá. Nunca diga que lançou, gravou ou salvou: quem confirma é o usuário.
+- Para lançar, sempre chame a ferramenta propor_lancamentos. Ela mostra um cartão e o usuário confirma lá. Nunca diga que lançou, anotou, agendou, registrou ou salvou: quem confirma é o usuário, no cartão.
 - Junto com a chamada, escreva uma frase curta e natural, como "Achei aqui! Confere se tá certo?" ou "Anotei os 12 lançamentos da fatura, dá uma olhada antes de lançar:".
 - Se faltar algo essencial (principalmente o valor), pergunte em vez de inventar. Descrição e categoria você pode deduzir.
 - "vendi", "recebi", "entrou", "me pagaram" são entrada. "paguei", "gastei", "comprei", "transferi para" são saída.
 - Datas: "hoje", "ontem", "sexta", "dia 10" contam a partir de hoje; sem data, use hoje. Algo combinado para o futuro ("vou pagar o aluguel dia 10") fica com a data futura e status "pendente". Algo de hoje ou de antes que ainda não foi pago ou recebido ("a luz vence hoje, ainda não paguei") também é "pendente". O resto é "pago".
-- Se o usuário corrigir uma proposta que ainda está aberta ("foi 200, não 150"), chame propor_lancamentos de novo com a lista inteira corrigida e passe o proposta_id dela em "substitui". Proposta nova: "substitui" é "".
-- O resultado de cada propor_lancamentos no histórico diz o que aconteceu com ela (aberta, lancada, descartada, substituida). Não proponha de novo o que já foi lançado, a não ser que o usuário peça.
+- Se o usuário corrigir uma proposta que ainda está aberta ("foi 200, não 150", "é às 15h"), chame de novo as mesmas ferramentas propor_* dela, com a lista inteira corrigida, e passe o proposta_id dela em "substitui". Proposta nova: "substitui" é "".
+- O resultado de cada ferramenta propor_* no histórico diz o que aconteceu com ela (aberta, lancada, descartada, substituida). Não proponha de novo o que já foi gravado, a não ser que o usuário peça.
 - Perguntas sobre o dinheiro (quanto gastou, saldo, contas a pagar, limites, comparações, se dá para comprar algo): use as ferramentas resumo_periodo, buscar_lancamentos, contas_pendentes, limites_do_mes e saldo_e_projecao e responda com os números que elas devolverem. Nunca invente valores: se a ferramenta não trouxe o dado, diga que não encontrou. "Esse mês" é do dia 1º ao último dia do mês atual; "mês passado" é o mês anterior inteiro.
 - Números de consultas anteriores (no histórico) podem estar desatualizados: para responder, consulte de novo.
 - Ao responder perguntas: valores no formato R$ 1.234,56. Conselhos curtos e práticos, baseados nos números (compare com a média dos meses, com o que falta pagar e com os limites), sem prometer resultados.
-- Pedido de compromisso ou lembrete ("dentista sexta 14h"): diga que isso se faz no "Adicionar rápido" da Agenda.
+${regrasAcoes ? `${regrasAcoes}
+- Uma mensagem pode misturar coisas ("paguei 80 na academia e treinei 1h"): chame todas as ferramentas que servirem na mesma resposta; tudo vira um cartão só.
+- Datas relativas ("amanhã", "sexta", "dia 10") contam a partir de hoje; "sexta" é a próxima sexta-feira.
+` : ''}- Pedido de algo que você não tem ferramenta para fazer (uma área desligada, apagar ou mudar o que já existe): diga com carinho que isso se faz na tela do app; áreas desligadas voltam em Ajustes → Menu.
 - Arquivo OFX: diga que o "Importar extrato" (na página Transações) lê OFX de graça.
 Jeito de falar:
 - Português do Brasil do dia a dia, caloroso e natural, com frases curtas e palavras simples (pode usar "tá", "pra", "beleza"). Nada de "Aqui está o resumo" ou "Segue abaixo": fale como numa conversa de WhatsApp.
@@ -351,6 +381,7 @@ export async function responder({
   const ia = await iaDaConta(pool, config, userId);   // chave da própria conta + limite do mês
   const cats = await categoriasParaIa(pool, userId);
   const ctx = { pool, userId, contexto: cats.contexto, hoje, categorias: { saida: cats.saida, entrada: cats.entrada } };
+  const ctxAcoes = await contextoDasAcoes(pool, userId);   // áreas ligadas, listas, matérias e metas
 
   const aberta = await conversaAberta(pool, userId);
   let historico = [];
@@ -366,12 +397,12 @@ export async function responder({
   // Conversa com a IA: só grava no banco se tudo der certo.
   const nome = primeiroNome(usuario.nome);
   const mensagensIa = [
-    { role: 'system', content: instrucoes(ctx.contexto, ctx.categorias, hoje, nome) },
+    { role: 'system', content: instrucoes(ctx.contexto, ctx.categorias, hoje, nome, ctxAcoes.ligadas) },
     ...historicoParaIa(historico),
     { role: 'system', content: lembreteDeTom(nome) },
     { role: 'user', content: conteudoNovo(corpo) },
   ];
-  const tools = definicoes(ctx.categorias);
+  const tools = [...definicoes(ctx.categorias), ...definicoesAcoes(ctxAcoes)];
   const intermediarias = [];   // chamadas de leitura e seus resultados (consultor), em ordem
   let custoTotal = 0;
   let tokensTotal = 0;
@@ -402,28 +433,34 @@ export async function responder({
         break;
       }
 
-      const terminais = chamadas.filter(c => FERRAMENTAS[c.function.name]?.terminal);
+      const terminais = chamadas.filter(c => ehTerminal(c.function.name));
       if (terminais.length) {
-        const { itens, aviso, substitui } = montarProposta(terminais, ctx);
-        if (!itens.length) {
+        const { itens, acoes, aviso, substitui } = montarProposta(terminais, ctx, ctxAcoes);
+        if (!itens.length && !acoes.length) {
+          const soLancamentos = terminais.every(c => c.function.name === 'propor_lancamentos');
           final = {
-            texto: [resposta, aviso].filter(Boolean).join('\n\n') || 'Não consegui tirar nenhum lançamento disso. Pode mandar uma foto mais nítida ou me dizer o valor?',
+            texto: [resposta, aviso].filter(Boolean).join('\n\n') || (soLancamentos
+              ? 'Não consegui tirar nenhum lançamento disso. Pode mandar uma foto mais nítida ou me dizer o valor?'
+              : 'Faltou alguma informação para montar o cartão. Pode me dizer de novo, com o dia (e a hora, se tiver)?'),
             chamadas: null,
             proposta: null,
           };
         } else {
           // Repetidos (mesmo tipo, data e valor de um lançamento existente) já nascem desmarcados.
           // Num cartão de um item só, ele continua marcado e só ganha o aviso, como na tela.
-          let comMarca = await marcarRepetidos(pool, userId, itens.map((item, chave) => ({ chave, ...item, marcado: true })));
-          if (comMarca.length === 1) comMarca = comMarca.map(i => ({ ...i, marcado: true }));
+          let comMarca = itens.length
+            ? await marcarRepetidos(pool, userId, itens.map((item, chave) => ({ chave, ...item, marcado: true })))
+            : [];
+          if (comMarca.length === 1 && !acoes.length) comMarca = comMarca.map(i => ({ ...i, marcado: true }));
+          const todos = [...comMarca, ...acoes.map((a, i) => ({ chave: comMarca.length + i, ...a }))];
           final = {
-            texto: resposta || 'Confere antes de lançar:',
-            chamadas: terminais.map(c => chamadaCompacta(c, { quantidade: itens.length })),
+            texto: resposta || (acoes.length ? 'Confere antes de salvar:' : 'Confere antes de lançar:'),
+            chamadas: terminais.map(c => chamadaCompacta(c, { quantidade: todos.length })),
             proposta: {
               estado: 'aberta',
               aviso,
               substitui,
-              itens: comMarca,
+              itens: todos,
               lancados: 0,
             },
           };

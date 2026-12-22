@@ -238,3 +238,23 @@ test('com histórico longo e seco, um lembrete do jeito de falar vai logo antes 
   assert.doesNotMatch(lembrete.content, /Oliveira/);
   await app.close();
 });
+
+test('lançamento e compromisso na mesma resposta viram um cartão só; só vão para a IA as ações que servem', async () => {
+  const grok = grokFalso();
+  grok.resposta = [
+    chamada('a', [lanc('Academia', 80)]),
+    { id: 'b', type: 'function', function: { name: 'propor_compromissos', arguments: JSON.stringify({
+      compromissos: [{ titulo: 'Dentista', data: '2026-12-26', hora: '14:00', local: '', repetir: 'nao', lembrete: 0 }], substitui: '',
+    }) } },
+  ];
+  const app = await appSoDoAssistente(poolFalso());
+  const r = await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'paguei 80 na academia e dentista sexta 14h' } });
+  assert.equal(r.statusCode, 201);
+  const itens = r.json().mensagens[1].proposta.itens;
+  assert.deepEqual(itens.map(i => [i.chave, i.acao ?? 'lancamento']), [[0, 'lancamento'], [1, 'compromisso']]);
+  assert.equal(itens[1].hora, '14:00');
+  const nomes = grok.pedido.tools.map(t => t.function.name);
+  assert.ok(nomes.includes('propor_tarefas') && nomes.includes('propor_compromissos'));
+  assert.ok(!nomes.includes('propor_metas'));   // nenhuma meta aceita número à mão nesta conta
+  await app.close();
+});
