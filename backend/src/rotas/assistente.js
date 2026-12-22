@@ -1,7 +1,8 @@
 import { erroHttp, PARAM_ID } from '../util.js';
 import { IMAGEM, MAX_LANCAMENTOS, CORPO_CATEGORIAS } from '../ia.js';
 import { responder, conversaAberta, SAIDA } from '../assistente/nucleo.js';
-import { usoDoMes } from '../uso-ia.js';
+import { usoDoMes, tokensDoMes } from '../uso-ia.js';
+import { PROVEDORES } from '../provedores-ia.js';
 import { lancarProposta } from '../assistente/lancar.js';
 
 /* ------------------------------------------------------------------ *
@@ -126,10 +127,20 @@ export async function rotasAssistente(app, { config }) {
     pool: app.pool, userId: request.user.sub, mensagemId: request.params.id, itens: request.body.itens, origem: 'app',
   })));
 
-  app.get('/assistente/uso', async request => ({
-    gastoUsd: await usoDoMes(app.pool, request.user.sub),
-    limiteUsd: Number(config.limiteMensalUsd) || 0,
-  }));
+  app.get('/assistente/uso', async request => {
+    const userId = request.user.sub;
+    const { rows: [u] } = await app.pool.query('select ia_provedor, ia_cota from usuarios where id = $1', [userId]);
+    const provedor = PROVEDORES[u?.ia_provedor] ? u.ia_provedor : null;
+    const modo = provedor ? (PROVEDORES[provedor].modo ?? 'chave') : null;
+    return {
+      provedor,
+      modo,
+      gastoUsd: await usoDoMes(app.pool, userId),
+      limiteUsd: modo === 'cli' ? 0 : (Number(config.limiteMensalUsd) || 0),
+      tokensMes: await tokensDoMes(app.pool, userId),
+      cota: modo === 'cli' ? (u?.ia_cota ?? null) : null,
+    };
+  });
 
   app.patch('/assistente/propostas/:id', {
     schema: { params: PARAM_ID, body: CORPO_PROPOSTA },

@@ -22,6 +22,22 @@ export async function usoDoMes(pool, userId) {
   return Number(linha?.total) || 0;
 }
 
+/** Quantos tokens a conta já usou com IA neste mês. */
+export async function tokensDoMes(pool, userId) {
+  const { rows: [linha] } = await pool.query(
+    `select coalesce(sum(tokens), 0)::bigint as total from uso_ia
+      where user_id = $1
+        and criado_em >= (date_trunc('month', now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo')`,
+    [userId]);
+  return Number(linha?.total) || 0;
+}
+
+/** Salva o último retrato da cota retornado pelo Claude Code CLI. */
+export async function salvarCotaIa(pool, userId, cota) {
+  if (!cota || typeof cota !== 'object') return;
+  await pool.query('update usuarios set ia_cota = $1 where id = $2', [JSON.stringify(cota), userId]);
+}
+
 /** Lança 429 (limite_ia) se a conta já chegou no limite do mês. */
 export async function conferirLimite(pool, config, userId) {
   const limite = Number(config.limiteMensalUsd) || 0;
@@ -29,9 +45,16 @@ export async function conferirLimite(pool, config, userId) {
   if (await usoDoMes(pool, userId) >= limite) throw erroHttp(429, MENSAGEM_LIMITE, 'limite_ia');
 }
 
-/** Registra o custo de uma chamada (origem: assistente | telegram | extrato | voz). */
-export async function registrarUso(pool, userId, origem, custoUsd) {
-  if (!(Number(custoUsd) > 0)) return;
+/** Registra o custo (e os tokens, se informados) de uma chamada (origem: assistente | telegram | extrato | voz). */
+export async function registrarUso(pool, userId, origem, custoUsd, tokens = 0) {
+  const custo = Number(custoUsd) > 0 ? +Number(custoUsd).toFixed(6) : 0;
+  const qtdTokens = Number(tokens) > 0 ? Math.round(Number(tokens)) : 0;
+  if (!custo && !qtdTokens) return;
+  if (qtdTokens > 0) {
+    await pool.query('insert into uso_ia (user_id, origem, custo_usd, tokens) values ($1, $2, $3, $4)',
+      [userId, origem, custo || null, qtdTokens]);
+    return;
+  }
   await pool.query('insert into uso_ia (user_id, origem, custo_usd) values ($1, $2, $3)',
-    [userId, origem, +Number(custoUsd).toFixed(6)]);
+    [userId, origem, custo]);
 }

@@ -33,9 +33,11 @@ export async function iaDaConta(pool, config, userId) {
     throw erroHttp(409, 'Não consegui abrir a chave da sua IA. Cadastre ela de novo em Ajustes.', 'ia_chave_ilegivel');
   }
   const provedor = PROVEDORES[linha.ia_provedor] ? linha.ia_provedor : 'xai';
+  const modo = PROVEDORES[provedor].modo ?? 'chave';
   // Chaves antigas (só xAI) não têm modelo: vale o do .env.
   const modelo = linha.ia_modelo || (provedor === 'xai' ? config.xaiModelo : '');
   if (!modelo) throw erroHttp(409, 'Escolha o modelo da sua IA em Ajustes.', 'ia_sem_chave');
-  await conferirLimite(pool, config, userId);
+  // Claude CLI usa os tokens da assinatura: não aplica o limite em dólares (XAI_LIMITE_MENSAL_USD).
+  if (modo !== 'cli') await conferirLimite(pool, config, userId);
   return { ...config, ia: { provedor, chave, modelo, recursos: { ...recursosPadrao(provedor), ...(linha.ia_recursos ?? {}) } } };
 }

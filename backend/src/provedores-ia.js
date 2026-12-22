@@ -31,6 +31,10 @@ export const PROVEDORES = {
     nome: 'Anthropic (Claude)', painel: 'platform.claude.com', prefixo: 'sk-ant-',
     estrutura: true, imagem: true, custo: 'tabela', sugeridos: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
   },
+  claude_cli: {
+    nome: 'Claude CLI (token)', painel: 'claude setup-token', prefixo: 'sk-ant-oat',
+    modo: 'cli', estrutura: true, imagem: true, sugeridos: ['sonnet', 'opus', 'haiku'],
+  },
   gemini: {
     nome: 'Google (Gemini)', base: 'https://generativelanguage.googleapis.com/v1beta/openai', painel: 'aistudio.google.com/apikey', prefixo: 'AIza',
     estrutura: false, imagem: true, sugeridos: ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-pro'],
@@ -53,11 +57,18 @@ export const PROVEDORES = {
   },
 };
 
-export const ID_PROVEDOR = /^[a-z]{2,20}$/;
+export const ID_PROVEDOR = /^[a-z][a-z0-9_]{1,20}$/;
+
+const MODELOS_CLAUDE_CLI = [
+  { id: 'haiku',  recursos: { imagem: true, estrutura: true, esforco: true } },
+  { id: 'opus',   recursos: { imagem: true, estrutura: true, esforco: true } },
+  { id: 'sonnet', recursos: { imagem: true, estrutura: true, esforco: true } },
+];
 
 /** O que o front mostra na escolha de provedor. */
 export const provedoresPublicos = () => Object.entries(PROVEDORES).map(([id, p]) => ({
-  id, nome: p.nome, painel: p.painel, prefixo: p.prefixo, ouveAudio: !!p.voz, leImagem: p.imagem, custoConhecido: !!p.custo,
+  id, nome: p.nome, painel: p.painel, prefixo: p.prefixo, modo: p.modo ?? 'chave',
+  ouveAudio: !!p.voz, leImagem: p.imagem, custoConhecido: !!p.custo,
 }));
 
 /** Recursos de um modelo quando o provedor não diz nada sobre ele. */
@@ -102,6 +113,9 @@ export async function listarModelos(provedor, chave, log) {
   const padrao = recursosPadrao(provedor);
   let modelos;
 
+  if (provedor === 'claude_cli') {
+    return MODELOS_CLAUDE_CLI.map(m => ({ id: m.id, recursos: { ...m.recursos } }));
+  }
   if (provedor === 'anthropic') {
     const cliente = new Anthropic({ apiKey: chave, maxRetries: 1, timeout: 15_000 });
     modelos = [];

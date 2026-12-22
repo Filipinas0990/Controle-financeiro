@@ -1,6 +1,7 @@
 import { erroHttp } from './util.js';
 import { PROVEDORES, recursosPadrao } from './provedores-ia.js';
 import { chamarAnthropic, instrucaoJson } from './ia-anthropic.js';
+import { chamarClaudeCli } from './ia-claude-cli.js';
 
 /* ------------------------------------------------------------------ *
  *  IA da conta: o que a leitura de extratos e o assistente dividem
@@ -115,6 +116,7 @@ export async function chamarIa(cfg, corpo, { log, tempoLimiteMs = 150_000, texto
     throw erroHttp(422, 'O modelo de IA escolhido não lê imagens. Para fotos e PDF escaneado, escolha em Ajustes um modelo que leia imagens.', 'ia_sem_imagem');
   }
   const ia = { ...cfg, ia: { ...cfg.ia, recursos } };
+  if (cfg.ia.provedor === 'claude_cli') return chamarClaudeCli(ia, corpo, { log, tempoLimiteMs, textos: t });
   if (cfg.ia.provedor === 'anthropic') return chamarAnthropic(ia, corpo, { log, tempoLimiteMs, textos: t, maxTokens });
   return chamarCompativel(ia, corpo, { log, tempoLimiteMs, textos: t });
 }

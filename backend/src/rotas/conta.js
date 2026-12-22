@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import { erroHttp, SENHA_MINIMA, TEXTO } from '../util.js';
 import { cifrar, decifrar } from '../cifra.js';
 import { PROVEDORES, listarModelos, modeloSugerido, provedoresPublicos, recursosPadrao } from '../provedores-ia.js';
-import { usoDoMes } from '../uso-ia.js';
+import { verificarTokenClaudeCli } from '../ia-claude-cli.js';
+import { usoDoMes, tokensDoMes, salvarCotaIa } from '../uso-ia.js';
 import { AREAS } from '../compartilhado/areas.js';
 
 /* ------------------------------------------------------------------ *
@@ -22,7 +23,7 @@ import { AREAS } from '../compartilhado/areas.js';
  * ------------------------------------------------------------------ */
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const CHAVE_FORMATO = /^[A-Za-z0-9_.:-]{16,300}$/;
+const CHAVE_FORMATO = /^[A-Za-z0-9_.:-]{16,500}$/;
 const USERNAME = /^[a-z0-9_.]{3,30}$/;
 
 export async function rotasConta(app, { config }) {
@@ -30,10 +31,11 @@ export async function rotasConta(app, { config }) {
 
   async function resumo(userId) {
     const { rows: [u] } = await app.pool.query(
-      `select id, email, nome, username, tipo, ia_chave is not null as ia, ia_chave_final, ia_provedor, ia_modelo, ia_recursos, areas_ocultas
+      `select id, email, nome, username, tipo, ia_chave is not null as ia, ia_chave_final, ia_provedor, ia_modelo, ia_recursos, ia_cota, areas_ocultas
          from usuarios where id = $1`, [userId]);
     if (!u) throw erroHttp(401, 'Sua sessão expirou. Entre de novo.', 'sem_sessao');
     const provedor = PROVEDORES[u.ia_provedor] ? u.ia_provedor : 'xai';   // chaves antigas eram da xAI
+    const modo = u.ia ? (PROVEDORES[provedor].modo ?? 'chave') : null;
     return {
       usuario: {
         id: u.id, email: u.email, nome: u.nome, username: u.username ?? null, tipo: u.tipo, ia: u.ia,
@@ -42,11 +44,14 @@ export async function rotasConta(app, { config }) {
       ia: {
         temChave:  u.ia,
         provedor:  u.ia ? provedor : null,
+        modo,
         modelo:    u.ia ? (u.ia_modelo || (provedor === 'xai' ? config.xaiModelo : null)) : null,
         final:     u.ia ? u.ia_chave_final : null,
         leImagem:  { ...recursosPadrao(provedor), ...(u.ia_recursos ?? {}) }.imagem,
         gastoUsd:  await usoDoMes(app.pool, userId),
-        limiteUsd: Number(config.limiteMensalUsd) || 0,
+        limiteUsd: modo === 'cli' ? 0 : (Number(config.limiteMensalUsd) || 0),
+        tokensMes: await tokensDoMes(app.pool, userId),
+        cota:      modo === 'cli' ? (u.ia_cota ?? null) : null,
       },
       provedores: provedoresPublicos(),
     };
@@ -164,8 +169,8 @@ export async function rotasConta(app, { config }) {
 
   /* ---------- IA da conta ---------- */
 
-  const PROVEDOR = { type: 'string', pattern: '^[a-z]{2,20}$' };
-  const CHAVE = { type: 'string', minLength: 1, maxLength: 300 };
+  const PROVEDOR = { type: 'string', pattern: '^[a-z][a-z0-9_]{1,20}$' };
+  const CHAVE = { type: 'string', minLength: 1, maxLength: 500 };
   const MODELO = { type: 'string', pattern: '^[A-Za-z0-9._:/@+-]{1,120}$' };
 
   function exigirCifra() {
@@ -176,18 +181,21 @@ export async function rotasConta(app, { config }) {
   async function chaveParaUsar(userId, provedor, chaveNova) {
     const p = PROVEDORES[provedor];
     if (!p) throw erroHttp(400, 'Escolha uma IA da lista.', 'provedor_invalido');
+    const ehCli = p.modo === 'cli';
     if (chaveNova !== undefined) {
       const chave = chaveNova.trim();
       if (!CHAVE_FORMATO.test(chave) || (p.prefixo && !chave.startsWith(p.prefixo))) {
-        throw erroHttp(400, p.prefixo
-          ? `Isso não parece uma chave da ${p.nome}: ela começa com "${p.prefixo}".`
-          : `Isso não parece uma chave da ${p.nome}. Copie a chave inteira, em ${p.painel}.`, 'chave_invalida');
+        throw erroHttp(400, ehCli
+          ? `Isso não parece um token do Claude CLI: ele começa com "${p.prefixo}". Gere com "claude setup-token".`
+          : p.prefixo
+            ? `Isso não parece uma chave da ${p.nome}: ela começa com "${p.prefixo}".`
+            : `Isso não parece uma chave da ${p.nome}. Copie a chave inteira, em ${p.painel}.`, 'chave_invalida');
       }
       return { chave, nova: true };
     }
     const { rows: [linha] } = await app.pool.query('select ia_chave, ia_provedor from usuarios where id = $1', [userId]);
     if (!linha?.ia_chave || (linha.ia_provedor ?? 'xai') !== provedor) {
-      throw erroHttp(400, `Cole a chave da ${p.nome}.`, 'chave_faltando');
+      throw erroHttp(400, ehCli ? 'Cole o token do Claude CLI (gerado com "claude setup-token").' : `Cole a chave da ${p.nome}.`, 'chave_faltando');
     }
     try {
       return { chave: decifrar(config.chaveCifra, linha.ia_chave, userId), nova: false };
@@ -196,7 +204,7 @@ export async function rotasConta(app, { config }) {
     }
   }
 
-  // Confere a chave no provedor e devolve os modelos (nada é guardado aqui).
+  // Confere a chave/token no provedor e devolve os modelos (nada é guardado aqui).
   app.post('/conta/ia/verificacao', {
     config: { rateLimit: { max: 30, timeWindow: '15 minutes' } },
     schema: {
@@ -205,14 +213,20 @@ export async function rotasConta(app, { config }) {
   }, async request => {
     exigirCifra();
     const { provedor } = request.body;
-    const { chave } = await chaveParaUsar(request.user.sub, provedor, request.body.chave);
+    const { chave, nova } = await chaveParaUsar(request.user.sub, provedor, request.body.chave);
+    let cota = null;
+    if (provedor === 'claude_cli') {
+      const r = await verificarTokenClaudeCli(chave, { claudeCliBin: config.claudeCliBin, log: request.log });
+      cota = r.cota;
+      if (cota && !nova) await salvarCotaIa(app.pool, request.user.sub, cota);
+    }
     const modelos = await listarModelos(provedor, chave, request.log);
     if (!modelos.length) throw erroHttp(409, `A ${PROVEDORES[provedor].nome} não ofereceu nenhum modelo para esta chave.`, 'sem_modelos');
     const ids = modelos.map(m => m.id);
-    return { modelos: ids, sugerido: modeloSugerido(provedor, ids, config) };
+    return { modelos: ids, sugerido: modeloSugerido(provedor, ids, config), ...(cota && { cota }) };
   });
 
-  // Escolhe provedor e modelo; com `chave`, cadastra (ou troca) a chave também.
+  // Escolhe provedor e modelo; com `chave`, cadastra (ou troca) a chave/token também.
   app.put('/conta/ia', {
     config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
     schema: {
@@ -226,6 +240,11 @@ export async function rotasConta(app, { config }) {
     const userId = request.user.sub;
     const { provedor, modelo } = request.body;
     const { chave, nova } = await chaveParaUsar(userId, provedor, request.body.chave);
+    let cota = null;
+    if (provedor === 'claude_cli' && nova) {
+      const r = await verificarTokenClaudeCli(chave, { claudeCliBin: config.claudeCliBin, log: request.log });
+      cota = r.cota;
+    }
     const modelos = await listarModelos(provedor, chave, request.log);
     const escolhido = modelos.find(m => m.id === modelo);
     if (!escolhido) throw erroHttp(400, `A ${PROVEDORES[provedor].nome} não oferece o modelo "${modelo}" para esta chave. Escolha um da lista.`, 'modelo_invalido');
@@ -233,8 +252,8 @@ export async function rotasConta(app, { config }) {
     const recursos = JSON.stringify(escolhido.recursos);
     if (nova) {
       await app.pool.query(
-        'update usuarios set ia_chave = $1, ia_chave_final = $2, ia_provedor = $3, ia_modelo = $4, ia_recursos = $5 where id = $6',
-        [cifrar(config.chaveCifra, chave, userId), chave.slice(-4), provedor, modelo, recursos, userId]);
+        'update usuarios set ia_chave = $1, ia_chave_final = $2, ia_provedor = $3, ia_modelo = $4, ia_recursos = $5, ia_cota = $6 where id = $7',
+        [cifrar(config.chaveCifra, chave, userId), chave.slice(-4), provedor, modelo, recursos, cota && JSON.stringify(cota), userId]);
     } else {
       await app.pool.query('update usuarios set ia_provedor = $1, ia_modelo = $2, ia_recursos = $3 where id = $4',
         [provedor, modelo, recursos, userId]);
@@ -246,7 +265,7 @@ export async function rotasConta(app, { config }) {
   app.delete('/conta/ia', async request => {
     const userId = request.user.sub;
     await app.pool.query(
-      'update usuarios set ia_chave = null, ia_chave_final = null, ia_provedor = null, ia_modelo = null, ia_recursos = null where id = $1', [userId]);
+      'update usuarios set ia_chave = null, ia_chave_final = null, ia_provedor = null, ia_modelo = null, ia_recursos = null, ia_cota = null where id = $1', [userId]);
     request.log.info('IA da conta removida');
     return resumo(userId);
   });

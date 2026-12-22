@@ -216,12 +216,59 @@ export const temPropostaAberta = () => chat.ler().mensagens.some(m => m.proposta
 
 const dolar = v => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** "US$ 0,42 de US$ 3,00 este mês" (limite 0 = sem limite: "US$ 0,42 este mês"). */
-export function textoUso(gastoUsd, limiteUsd) {
-  return limiteUsd > 0 ? `US$ ${dolar(gastoUsd)} de US$ ${dolar(limiteUsd)} este mês` : `US$ ${dolar(gastoUsd)} este mês`;
+export const formatarTokens = v => Number(v || 0).toLocaleString('pt-BR');
+
+const NOMES_JANELA = {
+  five_hour: '5h',
+  seven_day: '7d',
+  seven_day_sonnet: '7d Sonnet',
+  seven_day_opus: '7d Opus',
+};
+
+export const nomeJanelaCota = chave => NOMES_JANELA[chave] ?? chave.replace(/_/g, ' ');
+
+/** Lista ordenada de janelas de cota [{ id, rotulo, usadoPct, restantePct, renovaEm }]. */
+export function janelasDeCota(cota) {
+  const mapa = cota?.janelas;
+  if (!mapa || typeof mapa !== 'object') return [];
+  const ordem = ['five_hour', 'seven_day', 'seven_day_sonnet', 'seven_day_opus'];
+  return Object.entries(mapa)
+    .filter(([, d]) => d && Number.isFinite(Number(d.restantePct)))
+    .sort(([a], [b]) => {
+      const ia = ordem.indexOf(a);
+      const ib = ordem.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    })
+    .map(([id, d]) => ({
+      id,
+      rotulo: nomeJanelaCota(id),
+      usadoPct: Math.max(0, Math.min(100, Number(d.usadoPct) || 0)),
+      restantePct: Math.max(0, Math.min(100, Number(d.restantePct) || 0)),
+      renovaEm: d.renovaEm || null,
+    }));
 }
 
-/** { gastoUsd, limiteUsd } da conta neste mês. */
+/**
+ * Texto curto do uso:
+ * - Claude CLI: "12.450 tokens este mês · faltam 51% (5h) · 89% (7d)"
+ * - API key:    "US$ 0,42 de US$ 3,00 este mês" (ou sem limite: "US$ 0,42 este mês")
+ */
+export function textoUso(gastoOuUso, limiteUsd) {
+  if (gastoOuUso && typeof gastoOuUso === 'object') {
+    const uso = gastoOuUso;
+    if (uso.modo === 'cli') {
+      const tokens = `${formatarTokens(uso.tokensMes)} tokens este mês`;
+      const janelas = janelasDeCota(uso.cota);
+      if (!janelas.length) return tokens;
+      const resto = janelas.map(j => `${j.restantePct}% (${j.rotulo})`).join(' · ');
+      return `${tokens} · faltam ${resto}`;
+    }
+    return textoUso(uso.gastoUsd, uso.limiteUsd);
+  }
+  return limiteUsd > 0 ? `US$ ${dolar(gastoOuUso)} de US$ ${dolar(limiteUsd)} este mês` : `US$ ${dolar(gastoOuUso)} este mês`;
+}
+
+/** { provedor, modo, gastoUsd, limiteUsd, tokensMes, cota } da conta neste mês. */
 export const usoDoMes = () => api('/assistente/uso');
 
 /** { ligado, conectado: { nome } | null, robo } */

@@ -34,7 +34,10 @@ services:
       retries: 10
 
   api:
-    build: .
+    build:
+      context: .
+      args:
+        INSTALAR_CLAUDE_CLI: ${INSTALAR_CLAUDE_CLI:-false}
     restart: unless-stopped
     init: true
     environment:
@@ -47,6 +50,7 @@ services:
       XAI_MODELO: ${XAI_MODELO:-grok-4.3}
       XAI_LIMITE_MENSAL_USD: ${XAI_LIMITE_MENSAL_USD:-3}
       XAI_STT_USD_HORA: ${XAI_STT_USD_HORA:-0.10}
+      CLAUDE_CLI_BIN: ${CLAUDE_CLI_BIN:-claude}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_SEGREDO: ${TELEGRAM_SEGREDO:-}
       DOMINIO: ${DOMINIO:-}

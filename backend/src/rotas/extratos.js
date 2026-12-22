@@ -3,7 +3,7 @@ import {
   chamarIa, lerJson, hojeNoBrasil, regrasDeLancamento, listaDeCategorias, idsDeCategorias,
   limparLancamentos, CORPO_CATEGORIAS, IMAGEM,
 } from '../ia.js';
-import { registrarUso } from '../uso-ia.js';
+import { registrarUso, salvarCotaIa } from '../uso-ia.js';
 import { iaDaConta } from '../chave-ia.js';
 
 /* ------------------------------------------------------------------ *
@@ -91,7 +91,7 @@ export async function rotasExtratos(app, { config }) {
       for (const url of imagens) conteudo.push({ type: 'image_url', image_url: { url, detail: 'high' } });
     }
 
-    const { escolha, custoUsd, tokens } = await chamarIa(ia, {
+    const { escolha, custoUsd, tokens, cota } = await chamarIa(ia, {
       temperature: 0,
       messages: [
         { role: 'system', content: instrucoes(categorias, hoje) },
@@ -99,7 +99,11 @@ export async function rotasExtratos(app, { config }) {
       ],
       response_format: { type: 'json_schema', json_schema: { name: 'extrato', strict: true, schema: esquema(categorias) } },
     }, { log: request.log, tempoLimiteMs: TEMPO_LIMITE_MS, maxTokens: 32_000 });
-    await registrarUso(app.pool, request.user.sub, 'extrato', custoUsd);
+    await registrarUso(app.pool, request.user.sub, 'extrato', custoUsd, tokens);
+    if (cota) {
+      await salvarCotaIa(app.pool, request.user.sub, cota)
+        .catch(falha => request.log.warn({ erro: falha?.message }, 'Falha ao salvar cota da IA'));
+    }
 
     if (escolha?.finish_reason === 'length') {
       throw erroHttp(422, 'O extrato é grande demais para ler de uma vez. Divida em partes menores (por mês, por exemplo).', 'extrato_grande');

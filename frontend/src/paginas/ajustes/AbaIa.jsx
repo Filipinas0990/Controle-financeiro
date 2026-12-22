@@ -4,6 +4,7 @@ import { traduzirErro } from '../../lib/erros.js';
 import { confirmar } from '../../lib/modais.js';
 import { toast } from '../../lib/toasts.js';
 import { btn, campo, campoInput, campoRotulo, cx, erro as classeErro } from '../../estilos/classes.js';
+import { formatarTokens, janelasDeCota } from '../../lib/assistente.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { modalInfo } from '../../modais/Modal.jsx';
 import { Bloco, CampoSenha } from './pecas.jsx';
@@ -11,15 +12,25 @@ import { Bloco, CampoSenha } from './pecas.jsx';
 /* ------------------------------------------------------------------ *
  *  Aba IA
  *
- *  Cada conta escolhe a IA (xAI, OpenAI, Claude, Gemini…), o modelo, e
- *  cadastra a própria chave, pagando só o próprio uso. Passos: escolher
- *  a IA → colar a chave → "Ver modelos" (a chave é conferida no provedor)
- *  → escolher o modelo → Salvar. Para trocar só o modelo, a chave pode
- *  ficar em branco: vale a guardada. A chave nunca volta do servidor.
+ *  Cada conta escolhe a IA (xAI, OpenAI, Claude, Claude CLI, Gemini…),
+ *  o modelo, e cadastra a própria chave/token. No Claude CLI, o token
+ *  (gerado por "claude setup-token") usa os tokens da assinatura em vez
+ *  de créditos em dólares, e a tela mostra os tokens gastos no mês e
+ *  o quanto ainda falta da cota.
  * ------------------------------------------------------------------ */
 
 const dolares = v => `US$ ${Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const MAX_NO_SELETOR = 80;   // acima disso, campo com busca (datalist)
+
+function formatarRenovacao(iso) {
+  if (!iso) return '';
+  const data = new Date(iso);
+  if (Number.isNaN(data.getTime())) return '';
+  return data.toLocaleString('pt-BR', {
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  });
+}
 
 export function AbaIa({ ia, provedores, aoSalvar }) {
   const [editando, setEditando] = useState(!ia.temChave);
@@ -64,16 +75,50 @@ function Situacao({ ia, provedor, aoTrocar, aoSalvar }) {
     }
   }
 
+  const ehCli = ia.modo === 'cli' || provedor?.modo === 'cli';
+  const janelas = ehCli ? janelasDeCota(ia.cota) : [];
   const uso = ia.limiteUsd > 0 ? `${dolares(ia.gastoUsd)} de ${dolares(ia.limiteUsd)}` : dolares(ia.gastoUsd);
   return <>
-    <div className="flex flex-col gap-1 rounded-xl bg-verde-100 px-4 py-3 text-sm text-verde-700">
-      <span className="inline-flex items-center gap-2 font-semibold [&_svg]:size-4.5"><Icone nome="check" />{provedor?.nome ?? ia.provedor} · {ia.modelo}</span>
-      <span>Chave terminada em …{ia.final}</span>
-      <span>
-        {provedor?.custoConhecido
-          ? <>Uso neste mês: {uso}</>
-          : <>O gasto aparece no painel do provedor ({provedor?.painel})</>}
-      </span>
+    <div className="flex flex-col gap-2 rounded-xl bg-verde-100 px-4 py-3 text-sm text-verde-700">
+      <div className="flex flex-col gap-1">
+        <span className="inline-flex items-center gap-2 font-semibold [&_svg]:size-4.5"><Icone nome="check" />{provedor?.nome ?? ia.provedor} · {ia.modelo}</span>
+        <span>{ehCli ? 'Token' : 'Chave'} terminad{ehCli ? 'o' : 'a'} em …{ia.final}</span>
+        <span>
+          {ehCli
+            ? <>Tokens neste mês: <strong>{formatarTokens(ia.tokensMes)}</strong> (cota da assinatura)</>
+            : provedor?.custoConhecido
+              ? <>Uso neste mês: {uso}</>
+              : <>O gasto aparece no painel do provedor ({provedor?.painel})</>}
+        </span>
+      </div>
+      {ehCli && (
+        janelas.length ? (
+          <div className="mt-1 flex flex-col gap-2 border-t border-verde-700/15 pt-2">
+            {janelas.map(j => {
+              const renova = formatarRenovacao(j.renovaEm);
+              return (
+                <div key={j.id} className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold">Janela de {j.rotulo}</span>
+                    <span>
+                      {j.usadoPct}% usado · <strong>faltam {j.restantePct}%</strong>
+                      {renova && <> · renova {renova}</>}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-verde-700/15" aria-label={`Janela ${j.rotulo}: faltam ${j.restantePct}%`}>
+                    <div
+                      className={cx('h-full rounded-full transition-all', j.usadoPct >= 85 ? 'bg-vermelho-600' : j.usadoPct >= 65 ? 'bg-amarelo-600' : 'bg-verde-700')}
+                      style={{ width: `${j.usadoPct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <span className="text-xs text-verde-700/80">A cota restante aparece aqui após a primeira resposta do assistente ou leitura de extrato.</span>
+        )
+      )}
     </div>
     <Avisos provedor={provedor} leImagem={ia.leImagem} />
     <div className="flex flex-wrap gap-2">
@@ -110,7 +155,8 @@ function Formulario({ ia, provedores, aoCancelar, aoSalvar }) {
   const [ocupado, setOcupado] = useState(null);   // 'modelos' | 'salvar'
 
   const p = provedores.find(x => x.id === provedor);
-  const temGuardada = ia.temChave && ia.provedor === provedor;   // dá para deixar a chave em branco
+  const ehCli = p?.modo === 'cli';
+  const temGuardada = ia.temChave && ia.provedor === provedor;   // dá para deixar a chave/token em branco
 
   function escolherProvedor(id) {
     setProvedor(id);
@@ -122,7 +168,9 @@ function Formulario({ ia, provedores, aoCancelar, aoSalvar }) {
 
   async function verModelos() {
     setErro('');
-    if (!chave.trim() && !temGuardada) return setErro(`Cole a chave da ${p.nome}.`);
+    if (!chave.trim() && !temGuardada) {
+      return setErro(ehCli ? 'Cole o token do Claude CLI (gerado com "claude setup-token").' : `Cole a chave da ${p.nome}.`);
+    }
     setOcupado('modelos');
     try {
       const r = await listarModelosIa(provedor, chave.trim() || undefined);
@@ -172,19 +220,28 @@ function Formulario({ ia, provedores, aoCancelar, aoSalvar }) {
 
       <div className="flex flex-col gap-2">
         <CampoSenha
-          rotulo={`2. Chave da ${p.nome}`}
-          dica={temGuardada ? `(em branco: mantém a atual, …${ia.final})` : undefined}
+          rotulo={ehCli ? '2. Token do Claude CLI' : `2. Chave da ${p.nome}`}
+          dica={temGuardada ? `(em branco: mantém ${ehCli ? 'o atual' : 'a atual'}, …${ia.final})` : undefined}
           valor={chave} aoMudar={v => { setChave(v); setLista(null); }} autoComplete="off"
         />
         <p className="text-xs text-texto-3">
-          Crie em <a className="font-semibold text-marca-700" href={`https://${p.painel}`} target="_blank" rel="noopener noreferrer">{p.painel}</a>
-          {p.prefixo && <> · começa com "{p.prefixo}"</>}. Coloque crédito na conta do provedor antes de usar.
+          {ehCli ? (
+            <>
+              Gere no terminal com <code className="rounded bg-fundo-2 px-1 py-0.5 font-mono text-texto-2">claude setup-token</code>
+              {p.prefixo && <> · começa com "{p.prefixo}"</>}. Usa os tokens da sua assinatura do Claude, sem crédito de API e sem limite mensal em dólares.
+            </>
+          ) : (
+            <>
+              Crie em <a className="font-semibold text-marca-700" href={`https://${p.painel}`} target="_blank" rel="noopener noreferrer">{p.painel}</a>
+              {p.prefixo && <> · começa com "{p.prefixo}"</>}. Coloque crédito na conta do provedor antes de usar.
+            </>
+          )}
         </p>
       </div>
 
       {lista ? (
         <label className={campo}>
-          <span className={campoRotulo}>3. Modelo <small>({lista.length} disponíveis para a sua chave)</small></span>
+          <span className={campoRotulo}>3. Modelo <small>({lista.length} disponíveis para {ehCli ? 'o seu token' : 'a sua chave'})</small></span>
           {lista.length <= MAX_NO_SELETOR ? (
             <select className={campoInput()} value={modelo} onChange={e => setModelo(e.target.value)}>
               <option value="">Escolha…</option>
@@ -197,7 +254,10 @@ function Formulario({ ia, provedores, aoCancelar, aoSalvar }) {
         </label>
       ) : (
         <button type="button" className={cx(btn('secundario'), 'self-start')} onClick={verModelos} disabled={!!ocupado}>
-          <Icone nome={ocupado === 'modelos' ? 'relogio' : 'busca'} />{ocupado === 'modelos' ? 'Conferindo a chave…' : '3. Conferir chave e ver modelos'}
+          <Icone nome={ocupado === 'modelos' ? 'relogio' : 'busca'} />
+          {ocupado === 'modelos'
+            ? (ehCli ? 'Conferindo o token…' : 'Conferindo a chave…')
+            : (ehCli ? '3. Conferir token e ver modelos' : '3. Conferir chave e ver modelos')}
         </button>
       )}
 
@@ -214,8 +274,8 @@ function Formulario({ ia, provedores, aoCancelar, aoSalvar }) {
       </div>
 
       <div className={modalInfo}>
-        <span>A chave é conferida no provedor, guardada criptografada e nunca aparece de novo, nem para você.</span>
-        <span>Para ler extratos e conversar no assistente, prefira um modelo que leia imagens e use ferramentas. O OpenRouter dá acesso a centenas de modelos com uma chave só.</span>
+        <span>{ehCli ? 'O token é conferido no Claude Code CLI oficial, guardado criptografado e nunca aparece de novo, nem para você.' : 'A chave é conferida no provedor, guardada criptografada e nunca aparece de novo, nem para você.'}</span>
+        <span>{ehCli ? 'Atenção: o token CLI consome a cota da sua assinatura pessoal (janelas de 5 horas e 7 dias). Para contas de terceiros ou alto volume, use uma chave de API.' : 'Para ler extratos e conversar no assistente, prefira um modelo que leia imagens e use ferramentas. O OpenRouter dá acesso a centenas de modelos com uma chave só.'}</span>
       </div>
     </form>
   );

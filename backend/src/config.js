@@ -75,6 +75,8 @@ export function lerConfig() {
     limiteMensalUsd: numero('XAI_LIMITE_MENSAL_USD', 3),
     // Preço da transcrição de áudio por hora (a resposta da xAI não traz custo).
     sttUsdHora:   numero('XAI_STT_USD_HORA', 0.10),
+    // Caminho do binário oficial do Claude Code CLI (provedor claude_cli).
+    claudeCliBin: process.env.CLAUDE_CLI_BIN || 'claude',
     // Robô do Telegram (opcional: sem token, nada de Telegram liga).
     telegramToken:   process.env.TELEGRAM_BOT_TOKEN || null,
     telegramSegredo: process.env.TELEGRAM_SEGREDO || null,

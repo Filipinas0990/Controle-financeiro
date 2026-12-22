@@ -8,6 +8,10 @@ ENV NODE_ENV=production
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
+# Opcional: instala o binário oficial do Claude Code CLI (provedor claude_cli).
+ARG INSTALAR_CLAUDE_CLI=false
+RUN if [ "$INSTALAR_CLAUDE_CLI" = "true" ]; then npm install -g @anthropic-ai/claude-code && npm cache clean --force; fi
+
 COPY src ./src
 COPY migracoes ./migracoes
 

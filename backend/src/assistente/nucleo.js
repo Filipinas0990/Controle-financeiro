@@ -5,7 +5,7 @@ import {
   idsDeCategorias, limparLancamentos,
 } from '../ia.js';
 import { categoriasParaIa } from '../categorias-conta.js';
-import { registrarUso } from '../uso-ia.js';
+import { registrarUso, salvarCotaIa } from '../uso-ia.js';
 import { iaDaConta } from '../chave-ia.js';
 import { marcarRepetidos } from './repetidos.js';
 import { resumoPeriodo, buscarLancamentos, contasPendentes, limitesDoMes, saldoEProjecao } from './consultas.js';
@@ -362,11 +362,12 @@ export async function responder({
   const intermediarias = [];   // chamadas de leitura e seus resultados (consultor), em ordem
   let custoTotal = 0;
   let tokensTotal = 0;
+  let ultimaCota = null;
   let final = null;            // { texto, chamadas, proposta }
 
   try {
     for (let volta = 0; volta < MAX_VOLTAS && !final; volta++) {
-      const { escolha, custoUsd, tokens } = await chamarIa(ia, {
+      const { escolha, custoUsd, tokens, cota } = await chamarIa(ia, {
         temperature: 0.4,   // um pouco de variação no jeito de falar (os números vêm das ferramentas)
         messages: mensagensIa,
         tools,
@@ -374,6 +375,7 @@ export async function responder({
       }, { log, tempoLimiteMs: TEMPO_LIMITE_MS, textos: TEXTOS_IA, maxTokens: 16_000 });
       custoTotal += custoUsd ?? 0;
       tokensTotal += tokens;
+      if (cota) ultimaCota = cota;
 
       if (escolha?.finish_reason === 'length') {
         throw erroHttp(422, 'A mensagem ficou grande demais para a IA. Tente mandar em partes menores (um mês de extrato por vez, por exemplo).', 'ia_grande');
@@ -439,9 +441,13 @@ export async function responder({
       }
     }
   } finally {
-    // O custo vale mesmo se algo falhou depois da chamada: conta no limite do mês.
-    await registrarUso(pool, userId, origem === 'telegram' ? 'telegram' : 'assistente', custoTotal)
+    // O uso vale mesmo se algo falhou depois da chamada: conta no limite do mês (ou nos tokens do mês).
+    await registrarUso(pool, userId, origem === 'telegram' ? 'telegram' : 'assistente', custoTotal, tokensTotal)
       .catch(falha => log?.warn({ erro: falha?.message }, 'Falha ao registrar uso de IA'));
+    if (ultimaCota) {
+      await salvarCotaIa(pool, userId, ultimaCota)
+        .catch(falha => log?.warn({ erro: falha?.message }, 'Falha ao salvar cota da IA'));
+    }
   }
   if (!final) final = { texto: 'Não consegui concluir agora. Tente perguntar de outro jeito.', chamadas: null, proposta: null };
 
