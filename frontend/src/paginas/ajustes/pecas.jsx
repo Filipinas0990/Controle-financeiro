@@ -9,7 +9,7 @@ export function Bloco({ titulo, descricao, acao, children }) {
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-borda/80 bg-superficie p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-56">
           <h2 className="text-md font-bold">{titulo}</h2>
           {descricao && <p className="mt-0.5 text-sm text-texto-2">{descricao}</p>}
         </div>

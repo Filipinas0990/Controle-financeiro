@@ -64,21 +64,57 @@ function BotaoAdiar({ revisao, tamanho = 'sm' }) {
 
 /** Faixa no topo das metas ativas quando há revisão para fazer. */
 export function AvisoRevisao({ revisao }) {
+  const comecada = revisao.situacao === 'rascunho';
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-marca-600/20 bg-marca-50/60 px-4 py-3">
+    <div className="flex items-center gap-3 rounded-2xl border border-marca-600/20 bg-marca-50/60 px-4 py-3 max-sm:gap-2.5 max-sm:py-2.5 max-sm:pr-2 sm:flex-wrap">
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-superficie text-marca-700 shadow-xs"><Icone nome="repetir" className="size-4.5" /></span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-texto">{NOME[revisao.tipo]} · {rotuloDaRevisao(revisao.tipo, revisao.periodo)}</p>
-        <p className="text-xs text-texto-2">
-          {revisao.situacao === 'rascunho' ? 'Você começou: continue de onde parou.' : 'Cinco minutos para olhar o que andou. Adiar não cria fila.'}
+        <p className="text-sm font-bold text-texto">
+          {NOME[revisao.tipo]}<span className="max-sm:hidden"> · {rotuloDaRevisao(revisao.tipo, revisao.periodo)}</span>
+        </p>
+        <p className="truncate text-xs text-texto-2 sm:hidden">{comecada ? 'Começada · ' : ''}{rotuloDaRevisao(revisao.tipo, revisao.periodo)}</p>
+        <p className="text-xs text-texto-2 max-sm:hidden">
+          {comecada ? 'Você começou: continue de onde parou.' : 'Cinco minutos para olhar o que andou. Adiar não cria fila.'}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <a href={urlDoFluxo(revisao)} className={btn('marca', { tamanho: 'sm' })}>{revisao.situacao === 'rascunho' ? 'Continuar' : 'Fazer agora'}</a>
-        <BotaoAdiar revisao={revisao} />
-        <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => dispensar(revisao)}>Dispensar</button>
+      <div className="flex shrink-0 gap-2 sm:flex-wrap">
+        <a href={urlDoFluxo(revisao)} className={btn('marca', { tamanho: 'sm' })}>
+          {comecada ? 'Continuar' : <><span className="max-sm:hidden!">Fazer agora</span><span className="sm:hidden!">Fazer</span></>}
+        </a>
+        <span className="contents max-sm:hidden"><BotaoAdiar revisao={revisao} /></span>
+        <button type="button" className={cx(btn('fantasma', { tamanho: 'sm' }), 'max-sm:hidden')} onClick={() => dispensar(revisao)}>Dispensar</button>
+        <MenuRevisao revisao={revisao} />
       </div>
     </div>
+  );
+}
+
+/** No celular, Adiar e Dispensar ficam juntos num menu, para a faixa caber numa linha. */
+function MenuRevisao({ revisao }) {
+  return (
+    <ComMenu largura={220} alinhar="fim" titulo="Adiar ou dispensar" botao={({ ref, alternar, ...a }) => (
+      <button ref={ref} type="button" onClick={alternar} {...a} aria-label="Adiar ou dispensar"
+              className="grid size-8 cursor-pointer place-items-center rounded-lg text-texto-2 hover:bg-superficie sm:hidden">
+        <Icone nome="reticencias" className="size-4.5" />
+      </button>
+    )}>
+      {fechar => (
+        <ul className="flex flex-col">
+          {[[1, 'Adiar para amanhã'], [3, 'Adiar 3 dias'], [7, 'Adiar uma semana']].map(([d, r]) => (
+            <li key={d}>
+              <button type="button" onClick={() => { fechar(); adiar(revisao, d); }}
+                      className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2.5 text-left text-sm hover:bg-superficie-2">
+                {r}<span className="text-2xs text-texto-3">{fmtData(somarDias(hojeIso(), d))}</span>
+              </button>
+            </li>
+          ))}
+          <li className="mt-1 border-t border-borda pt-1">
+            <button type="button" onClick={() => { fechar(); dispensar(revisao); }}
+                    className="flex w-full cursor-pointer rounded-lg px-2.5 py-2.5 text-left text-sm text-texto-2 hover:bg-superficie-2">Dispensar esta revisão</button>
+          </li>
+        </ul>
+      )}
+    </ComMenu>
   );
 }
 
@@ -272,7 +308,9 @@ export function FluxoRevisao({ tipo, periodo }) {
           <p className="text-2xs font-bold tracking-wider text-marca-700 uppercase">{NOME[tipo]}</p>
           <h1 className="font-titulo text-[24px] leading-tight tracking-[-0.01em] text-texto sm:text-[28px]">{rotuloDaRevisao(tipo, periodo)}</h1>
         </div>
-        <button type="button" onClick={sair} className={btn('secundario', { tamanho: 'sm' })}>Sair e continuar depois</button>
+        <button type="button" onClick={sair} className={btn('secundario', { tamanho: 'sm' })} title="Sair e continuar depois">
+          <span className="max-sm:hidden!">Sair e continuar depois</span><span className="sm:hidden!">Continuar depois</span>
+        </button>
       </header>
 
       <ol className="grid grid-cols-4 gap-1.5" aria-label="Passos">

@@ -6,9 +6,9 @@ import { pilhaModais, abrirModal } from '../../lib/modais.js';
 import { btn, cx } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { Vazio, textoVazio } from '../../componentes/EstadoVazio.jsx';
-import { LIMITES_METAS, abertas, metasDoContexto, revisoesPendentes, periodoDe } from '../../lib/metas.js';
+import { LIMITES_METAS, CONTEXTOS_META, abertas, metasDoContexto, revisoesPendentes, periodoDe } from '../../lib/metas.js';
 import { hojeIso } from '../../lib/datas.js';
-import { partesDaRota, digitando, Tecla, BarraProgresso } from '../tarefas/pecas.jsx';
+import { partesDaRota, digitando, Tecla, BarraProgresso, ComMenu, Opcoes } from '../tarefas/pecas.jsx';
 import { useContextoMetas, EscolhaContexto } from './pecas.jsx';
 import { ListaMetas } from './ListaMetas.jsx';
 import { GavetaMeta } from './GavetaMeta.jsx';
@@ -100,7 +100,9 @@ export function Metas() {
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:items-start lg:gap-7">
-      <Navegacao aba={aba || 'ativas'} ctx={ctx} setCtx={setCtx} padrao={padraoDaTela(aba, sub, ctx)} />
+      {/* No passo a passo da revisão, o celular mostra só a revisão. */}
+      <Navegacao aba={aba || 'ativas'} ctx={ctx} setCtx={setCtx} padrao={padraoDaTela(aba, sub, ctx)}
+                 className={aba === 'revisoes' && sub && extra ? 'max-lg:hidden' : ''} />
       <div className="min-w-0 flex-1">{conteudo}</div>
       {m && <GavetaMeta id={m} />}
     </section>
@@ -128,7 +130,27 @@ function ItemNav({ href, ativo, icone, rotulo, conta, destaque, tecla }) {
   );
 }
 
-function Navegacao({ aba, ctx, setCtx, padrao }) {
+const NOMES_CONTEXTO = [['vida', CONTEXTOS_META.vida], ['trabalho', CONTEXTOS_META.trabalho], ['tudo', 'Tudo']];
+
+/** Vida / Trabalho / Tudo no celular: um botão que abre a escolha embaixo da tela. */
+function ContextoCompacto({ valor, aoMudar }) {
+  const nome = NOMES_CONTEXTO.find(([v]) => v === valor)?.[1] ?? 'Tudo';
+  return (
+    <ComMenu largura={200} alinhar="fim" titulo="Mostrar metas de" botao={({ ref, alternar, ...a }) => (
+      <button ref={ref} type="button" onClick={alternar} {...a} aria-label={`Mostrar metas de: ${nome}`}
+              className="inline-flex h-8.5 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-borda bg-superficie pr-2.5 pl-3 text-sm font-semibold text-texto lg:hidden">
+        {nome}<Icone nome="chev-baixo" className="size-3.5 text-texto-3" />
+      </button>
+    )}>
+      {fechar => (
+        <Opcoes opcoes={NOMES_CONTEXTO.map(([v, r]) => ({ valor: v, rotulo: r }))} valor={valor}
+                aoEscolher={(v) => { aoMudar(v); fechar(); }} />
+      )}
+    </ComMenu>
+  );
+}
+
+function Navegacao({ aba, ctx, setCtx, padrao, className = '' }) {
   const estado = useEstado();
   const emAberto = abertas(estado.metas);
   const doCtx = abertas(metasDoContexto(estado.metas, ctx));
@@ -136,18 +158,22 @@ function Navegacao({ aba, ctx, setCtx, padrao }) {
   const pct = Math.min(100, Math.round((emAberto.length / LIMITES_METAS.abertas) * 100));
 
   return (
-    <nav aria-label="Metas" className="flex shrink-0 flex-col gap-3 lg:sticky lg:top-4 lg:w-56">
+    <nav aria-label="Metas" className={cx('flex shrink-0 flex-col gap-3 lg:sticky lg:top-4 lg:w-56', className)}>
       <button type="button" className={cx(btn('marca'), 'rounded-xl max-lg:hidden')} onClick={() => abrirModal('nova-meta', { padrao })}>
         <Icone nome="mais" />Nova meta<span className="ml-auto rounded bg-white/20 px-1.5 font-mono text-[10px]">C</span>
       </button>
 
-      <EscolhaContexto valor={ctx} aoMudar={setCtx} className="max-lg:order-last max-lg:self-start lg:w-full" />
+      <EscolhaContexto valor={ctx} aoMudar={setCtx} className="w-full max-lg:hidden" />
 
-      <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
-        {ITENS.map(([chave, rotulo, icone, tecla]) => (
-          <ItemNav key={chave} href={`#/metas/${chave}`} ativo={aba === chave} icone={icone} rotulo={rotulo} tecla={tecla}
-                   conta={chave === 'ativas' ? doCtx.length : null} destaque={chave === 'revisoes' ? pendentes : 0} />
-        ))}
+      {/* No celular: as seções rolam de lado e Vida / Trabalho / Tudo vira um botão no fim da mesma linha. */}
+      <div className="flex items-center gap-2 lg:block">
+        <div className="-ml-3 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-0.5 pl-3 [scrollbar-width:none] max-lg:[mask-image:linear-gradient(to_right,#000_88%,transparent)] max-lg:pr-6 sm:ml-0 sm:pl-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:py-0">
+          {ITENS.map(([chave, rotulo, icone, tecla]) => (
+            <ItemNav key={chave} href={`#/metas/${chave}`} ativo={aba === chave} icone={icone} rotulo={rotulo} tecla={tecla}
+                     conta={chave === 'ativas' ? doCtx.length : null} destaque={chave === 'revisoes' ? pendentes : 0} />
+          ))}
+        </div>
+        <ContextoCompacto valor={ctx} aoMudar={setCtx} />
       </div>
 
       <div className="flex flex-col gap-1.5 rounded-xl border border-borda px-3 py-2.5 max-lg:hidden">

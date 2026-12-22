@@ -145,11 +145,11 @@ export function RodaDaVida({ ctx }) {
                   </div>
                   <div className="flex items-center gap-2">
                     <button type="button" onClick={() => mudar(a.chave, n - 1)} disabled={n <= 1} aria-label={`Diminuir ${a.nome}`}
-                            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg border border-borda text-texto-2 hover:text-texto disabled:cursor-default disabled:opacity-40">−</button>
+                            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg border border-borda text-texto-2 hover:text-texto disabled:cursor-default disabled:opacity-40 sem-hover:size-9 sem-hover:text-lg">−</button>
                     <input type="range" min="1" max="10" step="1" value={n} onChange={e => mudar(a.chave, Number(e.target.value))}
                            aria-label={`Nota de ${a.nome}`} className="h-7 min-w-0 flex-1 cursor-pointer accent-marca-600" />
                     <button type="button" onClick={() => mudar(a.chave, n + 1)} disabled={n >= 10} aria-label={`Aumentar ${a.nome}`}
-                            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg border border-borda text-texto-2 hover:text-texto disabled:cursor-default disabled:opacity-40">+</button>
+                            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg border border-borda text-texto-2 hover:text-texto disabled:cursor-default disabled:opacity-40 sem-hover:size-9 sem-hover:text-lg">+</button>
                     <b className="w-6 text-right text-md tabular-nums text-marca-700">{n}</b>
                   </div>
                 </li>

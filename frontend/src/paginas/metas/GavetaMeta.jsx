@@ -307,15 +307,17 @@ function Resultados({ meta, aberta }) {
         })}
       </ul>
       {aberta && resultados.length < LIMITES_METAS.resultadosMax && (novo ? (
-        <form className="flex flex-wrap items-end gap-2 rounded-2xl border border-dashed border-borda-forte p-3" onSubmit={(e) => { e.preventDefault(); adicionar(); }}>
+        <form className="grid grid-cols-2 gap-2 rounded-2xl border border-dashed border-borda-forte p-3 sm:flex sm:flex-wrap sm:items-end" onSubmit={(e) => { e.preventDefault(); adicionar(); }}>
           <input autoFocus value={novo.titulo} onChange={e => setNovo({ ...novo, titulo: e.target.value })} placeholder="Resultado-chave (opcional)" maxLength={120}
-                 className="h-9 min-w-40 flex-1 rounded-lg border border-borda bg-superficie px-2.5 text-sm sem-hover:text-[16px]" />
+                 className="col-span-2 h-9 min-w-0 rounded-lg border border-borda bg-superficie px-2.5 text-sm sm:min-w-40 sm:flex-1 sem-hover:text-[16px]" />
           <input value={novo.alvo} onChange={e => setNovo({ ...novo, alvo: e.target.value })} placeholder="Alvo" inputMode="decimal" aria-label="Alvo"
-                 className="h-9 w-20 rounded-lg border border-borda bg-superficie px-2.5 text-sm tabular-nums sem-hover:text-[16px]" />
+                 className="h-9 min-w-0 rounded-lg border border-borda bg-superficie px-2.5 text-sm tabular-nums sm:w-20 sem-hover:text-[16px]" />
           <input value={novo.unidade} onChange={e => setNovo({ ...novo, unidade: e.target.value })} placeholder="Unidade" maxLength={30} aria-label="Unidade"
-                 className="h-9 w-24 rounded-lg border border-borda bg-superficie px-2.5 text-sm sem-hover:text-[16px]" />
-          <button type="submit" className={btn('marca', { tamanho: 'sm' })}>Adicionar</button>
-          <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => setNovo(null)}>Cancelar</button>
+                 className="h-9 min-w-0 rounded-lg border border-borda bg-superficie px-2.5 text-sm sm:w-24 sem-hover:text-[16px]" />
+          <div className="col-span-2 flex flex-row-reverse gap-2 sm:contents">
+            <button type="submit" className={btn('marca', { tamanho: 'sm' })}>Adicionar</button>
+            <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => setNovo(null)}>Cancelar</button>
+          </div>
         </form>
       ) : (
         <button type="button" onClick={() => setNovo({ titulo: '', alvo: '', unidade: '' })}
@@ -418,9 +420,10 @@ function Marcos({ meta }) {
       {marcos.length < LIMITES_METAS.marcos && (
         <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); adicionar(); }}>
           <Icone nome="bandeira" className="ml-1 size-4 shrink-0 text-texto-3" />
-          <input value={novo} onChange={e => setNovo(e.target.value)} placeholder="Novo marco (Enter)" maxLength={120} aria-label="Novo marco"
+          <input value={novo} onChange={e => setNovo(e.target.value)} placeholder="Novo marco" maxLength={120} aria-label="Novo marco"
                  onKeyDown={(e) => { if (e.key === 'Escape') { setNovo(''); e.currentTarget.blur(); e.stopPropagation(); } }}
                  className="h-8.5 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 text-sm placeholder:text-texto-3 hover:border-borda focus:border-marca-600 focus:outline-none sem-hover:text-[16px]" />
+          {novo.trim() && <button type="submit" className={btn('secundario', { tamanho: 'sm' })}>Adicionar</button>}
         </form>
       )}
     </section>
