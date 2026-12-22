@@ -112,13 +112,16 @@ function Detalhe({ t, menu, setMenu }) {
         <div className="flex flex-col gap-6 px-4 py-5 sm:px-6 lg:flex-row-reverse lg:items-start">
           <Campos t={t} menu={menu} setMenu={setMenu} salvar={salvar} />
 
-          <div className="flex min-w-0 flex-1 flex-col gap-6">
-            {pai && (
-              <button type="button" onClick={() => abrirTarefa(pai.id)} className="-mb-3 flex cursor-pointer items-center gap-1.5 self-start text-xs font-semibold text-texto-2 hover:text-marca-700">
-                <Icone nome="subtarefa" className="size-3.5" />Subtarefa de {codigo(pai)} · <span className="max-w-60 truncate">{pai.titulo}</span>
-              </button>
-            )}
-            <Titulo t={t} salvar={salvar} />
+          {/* Abaixo de lg a coluna "some" (contents) para o título subir acima dos campos. */}
+          <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-6">
+            <div className="flex flex-col gap-6 max-lg:-order-1">
+              {pai && (
+                <button type="button" onClick={() => abrirTarefa(pai.id)} className="-mb-3 flex cursor-pointer items-center gap-1.5 self-start text-xs font-semibold text-texto-2 hover:text-marca-700">
+                  <Icone nome="subtarefa" className="size-3.5" />Subtarefa de {codigo(pai)} · <span className="max-w-60 truncate">{pai.titulo}</span>
+                </button>
+              )}
+              <Titulo t={t} salvar={salvar} />
+            </div>
             <Descricao t={t} salvar={salvar} />
             {!t.pai_id && <Subtarefas t={t} />}
             <Relacoes t={t} />
@@ -220,8 +223,8 @@ function Descricao({ t, salvar }) {
 function Campo({ rotulo, tecla, aberto, alternar, fechar, botao, largura = 240, children }) {
   const ancora = useRef(null);
   return (
-    <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-1">
-      <span className="flex w-24 shrink-0 items-center gap-1.5 text-xs font-semibold text-texto-3 lg:w-auto">
+    <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2 lg:flex-col lg:items-stretch lg:gap-1">
+      <span className="flex shrink-0 items-center gap-1.5 px-2 text-xs font-semibold text-texto-3 sm:w-24 sm:px-0 lg:w-auto">
         {rotulo}{tecla && <span className="max-lg:hidden"><Tecla>{tecla}</Tecla></span>}
       </span>
       <button ref={ancora} type="button" onClick={alternar} aria-expanded={aberto}
@@ -242,7 +245,7 @@ function Campos({ t, menu, setMenu, salvar }) {
   const vazio = texto => <span className="text-texto-3">{texto}</span>;
 
   return (
-    <aside className="flex shrink-0 flex-col gap-1.5 rounded-2xl border border-borda bg-superficie-2/40 p-3 lg:sticky lg:top-0 lg:w-60 lg:gap-3">
+    <aside className="grid shrink-0 grid-cols-2 gap-x-1.5 gap-y-2 rounded-2xl border border-borda bg-superficie-2/40 p-2.5 sm:flex sm:flex-col sm:gap-1.5 sm:p-3 lg:sticky lg:top-0 lg:w-60 lg:gap-3">
       <Campo rotulo="Estado" tecla="S" {...prop('estado')}
              botao={<><IconeEstado estado={t.estado} />{ESTADOS[t.estado].rotulo}</>}>
         <Opcoes opcoes={opcoesEstado(t.lista_id)} valor={t.estado} aoEscolher={v => escolher({ estado: v })} />

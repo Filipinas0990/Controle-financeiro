@@ -58,7 +58,7 @@ export function FormatoQuadro({ tarefas, exib, aoMudarExib, estados, novaTarefa 
 
   return (
     <DndContext sensors={sensores} collisionDetection={colisao} onDragStart={e => setArrastando(e.active.id)} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
-      <div className="-mx-3 overflow-x-auto px-3 pb-3 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
+      <div className="-mx-3 snap-x snap-proximity scroll-px-3 overflow-x-auto px-3 pb-3 sm:mx-0 sm:snap-none sm:px-0 [scrollbar-width:thin]">
         <div className="flex min-h-[55vh] items-stretch gap-3">
           {visiveis.map(e => (
             <Coluna key={e} estado={e} tarefas={porEstado(e)} compacta={exib.densidade === 'compacta'} arrastando={arrastando} novaTarefa={novaTarefa} />
@@ -87,7 +87,7 @@ function Coluna({ estado, tarefas, compacta, arrastando, novaTarefa }) {
     <section
       ref={setNodeRef}
       className={cx(
-        'flex w-[78vw] max-w-75 shrink-0 flex-col rounded-2xl border bg-superficie-2/80 transition-colors sm:w-72',
+        'flex w-[78vw] max-w-75 shrink-0 snap-start flex-col rounded-2xl border bg-superficie-2/80 transition-colors sm:w-72',
         isOver ? 'border-marca-600/60 bg-marca-50/70' : 'border-borda',
       )}
     >

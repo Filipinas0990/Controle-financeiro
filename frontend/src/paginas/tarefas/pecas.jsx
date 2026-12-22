@@ -159,12 +159,26 @@ export function PontoProjeto({ cor, className = 'size-2.5' }) {
  * rolagem nem por gaveta. Fecha com clique fora ou Esc (o Esc não fecha a
  * janela de baixo).
  */
+const CONSULTA_CELULAR = '(max-width: 39.99rem)';
+/** true em tela de celular (abaixo de 640px), atualizando ao girar ou redimensionar. */
+export function useCelular() {
+  const [celular, setCelular] = useState(() => window.matchMedia(CONSULTA_CELULAR).matches);
+  useEffect(() => {
+    const m = window.matchMedia(CONSULTA_CELULAR);
+    const mudar = () => setCelular(m.matches);
+    m.addEventListener('change', mudar);
+    return () => m.removeEventListener('change', mudar);
+  }, []);
+  return celular;
+}
+
 export function Flutuante({ aberto, ancora, aoFechar, largura = 248, alinhar = 'inicio', children, className = '' }) {
   const caixa = useRef(null);
   const [pos, setPos] = useState(null);
+  const celular = useCelular();
 
   useLayoutEffect(() => {
-    if (!aberto) { setPos(null); return undefined; }
+    if (!aberto || celular) { setPos(null); return undefined; }
     const calcular = () => {
       const el = ancora.current;
       if (!el || !caixa.current) return;
@@ -181,7 +195,7 @@ export function Flutuante({ aberto, ancora, aoFechar, largura = 248, alinhar = '
     window.addEventListener('resize', calcular);
     window.addEventListener('scroll', calcular, true);
     return () => { window.removeEventListener('resize', calcular); window.removeEventListener('scroll', calcular, true); };
-  }, [aberto, ancora, largura, alinhar]);
+  }, [aberto, ancora, largura, alinhar, celular]);
 
   useEffect(() => {
     if (!aberto) return undefined;
@@ -193,6 +207,23 @@ export function Flutuante({ aberto, ancora, aoFechar, largura = 248, alinhar = '
   }, [aberto, ancora, aoFechar]);
 
   if (!aberto) return null;
+  // No celular: folha presa embaixo, com véu (tocar fora fecha), acima da barra de navegação.
+  if (celular) {
+    return createPortal(
+      <>
+        <div className="fixed inset-0 z-119 bg-veu/30" aria-hidden="true" />
+        <div
+          ref={caixa}
+          role="dialog"
+          className={cx('fixed inset-x-0 bottom-0 z-120 max-h-[78dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-borda bg-superficie p-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-alta', className)}
+        >
+          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-borda-forte" aria-hidden="true" />
+          {children}
+        </div>
+      </>,
+      document.body,
+    );
+  }
   return createPortal(
     <div
       ref={caixa}

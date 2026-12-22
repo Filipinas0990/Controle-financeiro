@@ -120,13 +120,13 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
         <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
             <h1 className="font-titulo text-[26px] leading-tight tracking-[-0.01em] text-texto sm:text-[30px]">{titulo}</h1>
-            {subtitulo && <p className="mt-1 text-sm text-texto-2">{subtitulo}</p>}
+            {subtitulo && <p className="mt-1 text-sm text-texto-2 max-sm:hidden">{subtitulo}</p>}
           </div>
           <div className="flex items-center gap-2">
             {cabecalho}
             {modo === 'ativas' && (
-              <button type="button" className={cx(btn('marca'), 'rounded-xl')} onClick={() => novaTarefa()} title="Nova tarefa (C)">
-                <Icone nome="mais" />Nova tarefa
+              <button type="button" className={cx(btn('marca'), 'rounded-xl max-sm:h-10 max-sm:px-3.5')} onClick={() => novaTarefa()} title="Nova tarefa (C)">
+                <Icone nome="mais" /><span className="max-sm:hidden!">Nova tarefa</span><span className="sm:hidden!">Nova</span>
               </button>
             )}
           </div>
@@ -168,7 +168,8 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
           {() => <PainelExibicao exib={exib} aoMudar={mudarExib} />}
         </ComMenu>
 
-        <label className="relative ml-auto max-sm:order-last max-sm:w-full">
+        <div className="ml-auto flex items-center gap-2 max-sm:order-last max-sm:w-full">
+        <label className="relative max-sm:flex-1">
           <Icone nome="busca" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-texto-3" />
           <input
             type="search"
@@ -187,10 +188,11 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
             </button>
           )
         ) : modo === 'ativas' && (
-          <button type="button" className={cx(btn('fantasma', { tamanho: 'sm' }), 'h-9 rounded-lg')} onClick={salvarComoVisao} title="Guardar estes filtros e esta exibição">
-            <Icone nome="estrela" />Salvar visão
+          <button type="button" className={cx(btn('fantasma', { tamanho: 'sm' }), 'h-9 rounded-lg max-sm:px-2.5')} onClick={salvarComoVisao} title="Guardar estes filtros e esta exibição" aria-label="Salvar visão">
+            <Icone nome="estrela" /><span className="max-sm:hidden!">Salvar visão</span>
           </button>
         )}
+        </div>
       </div>
 
       {nFiltros > 0 && <ChipsDeFiltro filtros={filtros} aoMudar={setFiltros} />}

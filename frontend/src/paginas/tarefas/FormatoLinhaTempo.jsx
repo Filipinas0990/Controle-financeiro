@@ -141,7 +141,7 @@ export function FormatoLinhaTempo({ tarefas, exib }) {
       <div key={t.id} className="flex border-b border-borda/70 last:border-b-0" style={{ height: altura }}>
         <button
           type="button" onClick={() => abrirTarefa(t.id)}
-          className="sticky left-0 z-10 flex w-38 shrink-0 cursor-pointer items-center gap-2 border-r border-borda bg-superficie px-2.5 text-left hover:bg-superficie-2 sm:w-64"
+          className="sticky left-0 z-10 flex w-32 shrink-0 cursor-pointer items-center gap-2 border-r border-borda bg-superficie px-2.5 text-left hover:bg-superficie-2 sm:w-64"
         >
           <IconeEstado estado={t.estado} className="size-3.75" />
           <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold text-texto-3 max-sm:hidden">{codigo(t)}</span>
@@ -190,7 +190,7 @@ export function FormatoLinhaTempo({ tarefas, exib }) {
         <div style={{ width: largura + 256 }} className="min-w-full">
           {/* Cabeçalho: meses e dias */}
           <div className="sticky top-0 z-20 flex border-b border-borda bg-superficie">
-            <div className="sticky left-0 z-10 flex w-38 shrink-0 items-end border-r border-borda bg-superficie px-2.5 pb-1.5 text-2xs font-bold uppercase tracking-wider text-texto-3 sm:w-64">
+            <div className="sticky left-0 z-10 flex w-32 shrink-0 items-end border-r border-borda bg-superficie px-2.5 pb-1.5 text-2xs font-bold uppercase tracking-wider text-texto-3 sm:w-64">
               {comData.length} com data
             </div>
             <div style={{ width: largura }} className="shrink-0">

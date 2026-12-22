@@ -9,7 +9,7 @@ import { Icone } from '../../componentes/Icone.jsx';
 import {
   ESTADOS_INICIATIVA, projetosDaConta, iniciativasDaConta, marcosDe, progressoDoProjeto, salvarProjeto, salvarIniciativa,
 } from '../../lib/tarefas.js';
-import { fmtData } from './pecas.jsx';
+import { fmtData, useCelular } from './pecas.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Roteiro: projetos (do início à entrega) e iniciativas na linha do
@@ -23,12 +23,14 @@ const ESCALAS = { mes: { dia: 14, antes: 30, depois: 150 }, trimestre: { dia: 5,
 const mais = (iso, n) => { const d = deIso(iso); return isoLocal(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
 const menor = (a, b) => (a < b ? a : b);
 const maior = (a, b) => (a > b ? a : b);
-const LARGURA_NOME = 240;
+// Coluna dos nomes: mais estreita no celular, para sobrar espaço para a linha do tempo.
+const NOME = 'var(--nome)';
 
 export function Roteiro() {
   const estado = useEstado();
   const hoje = hojeIso();
   const [escala, setEscala] = useState('mes');
+  const celular = useCelular();
   const [arrasto, setArrasto] = useState(null);
   const [verFechados, setVerFechados] = useState(false);
   const rolagem = useRef(null);
@@ -143,7 +145,7 @@ export function Roteiro() {
     const temData = p.inicio || p.entrega;
     return (
       <div key={p.id} className="flex h-12 border-b border-borda/70">
-        <a href={`#/tarefas/projetos/${p.id}`} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-borda bg-superficie px-3 no-underline hover:bg-superficie-2" style={{ width: LARGURA_NOME }}>
+        <a href={`#/tarefas/projetos/${p.id}`} className="sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-borda bg-superficie px-3 no-underline hover:bg-superficie-2" style={{ width: NOME }}>
           <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: p.cor }} />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-texto">{p.nome}</span>
           <span className="text-2xs font-semibold text-texto-3">{prog.pct}%</span>
@@ -199,11 +201,11 @@ export function Roteiro() {
           <p className="max-w-sm text-sm text-texto-2">Crie um projeto com início e entrega. Para agrupar vários com o mesmo objetivo, crie uma iniciativa.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-borda bg-superficie shadow-card">
+        <div className="overflow-hidden rounded-2xl border border-borda bg-superficie shadow-card" style={{ '--nome': celular ? '136px' : '240px' }}>
           <div ref={rolagem} className="overflow-x-auto [scrollbar-width:thin]">
-            <div style={{ width: largura + LARGURA_NOME }}>
+            <div style={{ width: `calc(${largura}px + ${NOME})` }}>
               <div className="sticky top-0 z-20 flex border-b border-borda bg-superficie">
-                <div className="sticky left-0 z-10 shrink-0 border-r border-borda bg-superficie px-3 py-2 text-2xs font-bold uppercase tracking-wider text-texto-3" style={{ width: LARGURA_NOME }}>
+                <div className="sticky left-0 z-10 shrink-0 border-r border-borda bg-superficie px-3 py-2 text-2xs font-bold uppercase tracking-wider text-texto-3" style={{ width: NOME }}>
                   {comData.length} de {projetos.length} com datas
                 </div>
                 <div className="relative h-8 shrink-0" style={{ width: largura }}>
@@ -220,7 +222,7 @@ export function Roteiro() {
                   <div className="flex h-11 border-b border-borda bg-superficie-2/60">
                     <button type="button" onClick={() => i && abrirModal('iniciativa', { iniciativaId: i.id })}
                             className={cx('sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r border-borda bg-superficie-2 px-3 text-left', i && 'cursor-pointer hover:bg-superficie')}
-                            style={{ width: LARGURA_NOME }}>
+                            style={{ width: NOME }}>
                       <Icone nome={i ? 'alvo' : 'camadas'} className="size-4 shrink-0 text-texto-3" />
                       <span className="min-w-0 flex-1 truncate text-xs font-bold uppercase tracking-wide text-texto-2">{i ? i.nome : 'Sem iniciativa'}</span>
                       {i && <span className="text-2xs font-semibold text-texto-3">{ESTADOS_INICIATIVA[i.estado]}</span>}
@@ -234,7 +236,7 @@ export function Roteiro() {
                   </div>
                   {dele.map(linhaProjeto)}
                   {i && !dele.length && (
-                    <p className="sticky left-0 border-b border-borda/70 px-3 py-2 text-xs text-texto-3" style={{ width: LARGURA_NOME + 200 }}>Nenhum projeto nesta iniciativa (escolha a iniciativa ao editar o projeto).</p>
+                    <p className="sticky left-0 border-b border-borda/70 px-3 py-2 text-xs text-texto-3" style={{ width: `calc(${NOME} + 200px)` }}>Nenhum projeto nesta iniciativa (escolha a iniciativa ao editar o projeto).</p>
                   )}
                 </div>
               ))}
