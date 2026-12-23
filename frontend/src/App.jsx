@@ -76,7 +76,7 @@ export function App() {
 }
 
 function Painel() {
-  const { erro, carregado } = useEstado();
+  const { erro, carregado, offline } = useEstado();
   const rota = useRota();
   const base = rota.split(/[/?]/)[0];   // "tarefas/minhas?t=…" → "tarefas"
   const id = PAGINAS[base] ? base : 'visao-geral';
@@ -91,8 +91,12 @@ function Painel() {
   // Página nova começa do topo.
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [id]);
 
+  // Treinos funciona offline com cache local e fila de envio: abre mesmo sem rede.
+  const treinosOffline = id === 'treinos' && (offline || erro?.codigo === 'sem_conexao');
+
   let conteudo;
-  if (erro)            conteudo = <TelaDeErro erro={erro} />;
+  if (treinosOffline)  conteudo = <Pagina />;
+  else if (erro)       conteudo = <TelaDeErro erro={erro} />;
   else if (!carregado) conteudo = <Esqueleto />;
   else                 conteudo = <Pagina />;
 
@@ -120,10 +124,18 @@ function TelaInicial() {
 }
 
 function TelaDeErro({ erro }) {
+  const semRede = erro?.codigo === 'sem_conexao';
   return (
-    <Vazio icone="alerta" titulo="Não foi possível carregar seus dados" pagina>
-      <p className={textoVazio}>{traduzirErro(erro)}</p>
-      <button className={cx(btn('primario'), 'mt-2.5')} onClick={carregarTudo}>Tentar de novo</button>
+    <Vazio icone="alerta" titulo={semRede ? 'Você está sem internet' : 'Não foi possível carregar seus dados'} pagina>
+      <p className={textoVazio}>
+        {semRede
+          ? 'Sem conexão com o servidor agora. Você ainda pode abrir Treinos offline e sincronizar quando o sinal voltar.'
+          : traduzirErro(erro)}
+      </p>
+      <div className="mt-2.5 flex flex-wrap justify-center gap-2">
+        <button className={btn('primario')} onClick={carregarTudo}>Tentar de novo</button>
+        {semRede && <a className={btn('secundario')} href="#/treinos">Abrir Treinos offline</a>}
+      </div>
     </Vazio>
   );
 }

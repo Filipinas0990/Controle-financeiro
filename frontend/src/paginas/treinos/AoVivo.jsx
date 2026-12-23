@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLoja } from '../../hooks/useLoja.js';
 import {
   treinos, aoVivo, adicionarExercicioAoVivo, removerExercicioAoVivo, alterarSerie, adicionarSerie, removerSerie, marcarSerie,
-  mudarDescanso, pularDescanso, descartarTreino, alternarTipoSerie, moverExercicioAoVivo, mudarNomeAoVivo, mudarNotasAoVivo,
-  iniciarDescanso, mudarNotasDoExercicio, TIPOS_SERIE,
+  marcarTodasSeries, repetirPrimeiraSerie, mudarDescanso, pularDescanso, descartarTreino, alternarTipoSerie,
+  moverExercicioAoVivo, mudarNomeAoVivo, mudarNotasAoVivo, iniciarDescanso, mudarNotasDoExercicio, TIPOS_SERIE,
 } from '../../lib/treinos.js';
 import { GRUPOS } from '../../lib/exercicios.js';
 import { abrirModal, confirmar } from '../../lib/modais.js';
@@ -76,8 +76,8 @@ export function AoVivo() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-2xs font-bold uppercase tracking-wider text-laranja-700">
-            Treino ao vivo
-            {treino.data && <span className="rounded-full bg-amarelo-100 px-2 py-0.5 normal-case tracking-normal text-amarelo-700">Registrando para {dataLonga(treino.data)}</span>}
+            {treino.data ? 'Registro de treino' : 'Treino ao vivo'}
+            {treino.data && <span className="rounded-full bg-amarelo-100 px-2 py-0.5 normal-case tracking-normal text-amarelo-700">{dataLonga(treino.data)}</span>}
           </p>
           {editandoNome ? (
             <input autoFocus className="mt-0.5 h-11 w-full max-w-md rounded-lg border border-marca-600 bg-superficie px-3 font-titulo text-2xl" maxLength={60} defaultValue={treino.nome}
@@ -90,7 +90,9 @@ export function AoVivo() {
               <Icone nome="editar" className="size-4 shrink-0 text-texto-3 opacity-0 transition-opacity group-hover:opacity-100" />
             </button>
           )}
-          <p className="font-mono text-sm tabular-nums text-texto-2">{fmtRelogio(decorrido)} · {feitas}/{total} séries</p>
+          <p className="font-mono text-sm tabular-nums text-texto-2">
+            {treino.data ? `${feitas}/${total} séries marcadas` : `${fmtRelogio(decorrido)} · ${feitas}/${total} séries`}
+          </p>
         </div>
         <div className="flex gap-2">
           <button type="button" className={btn('fantasma')} onClick={descartar}>Descartar</button>
@@ -111,7 +113,7 @@ export function AoVivo() {
         <button type="button" className={btn('secundario', { tamanho: 'grande' })} onClick={() => abrirModal('escolher-exercicio', { aoEscolher: adicionarExercicioAoVivo })}>
           <Icone nome="mais" />Adicionar exercício
         </button>
-        {!restante && <button type="button" className={btn('fantasma', { tamanho: 'grande' })} onClick={() => iniciarDescanso()}><Icone nome="cronometro" />Descanso agora</button>}
+        {!restante && !treino.data && <button type="button" className={btn('fantasma', { tamanho: 'grande' })} onClick={() => iniciarDescanso()}><Icone nome="cronometro" />Descanso agora</button>}
         <button type="button" className={btn('fantasma', { tamanho: 'grande' })} aria-expanded={verNotas} onClick={() => setVerNotas(v => !v)}><Icone nome="comentario" />Notas do treino</button>
       </div>
       {verNotas && (
@@ -192,9 +194,19 @@ function CartaoExercicio({ exercicio: e, primeiro, ultimo }) {
           );
         })}
       </ol>
-      <div className="flex items-center justify-between gap-2 px-4 pt-1 pb-3 sm:px-5">
-        <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => adicionarSerie(e.chave)}><Icone nome="mais" />Série</button>
-        <span className="text-2xs text-texto-3">Toque no número para mudar o tipo da série</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-1 pb-3 sm:px-5">
+        <div className="flex flex-wrap items-center gap-1">
+          <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => adicionarSerie(e.chave)}><Icone nome="mais" />Série</button>
+          {e.series.length > 1 && (
+            <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => repetirPrimeiraSerie(e.chave)} title="Copia carga e repetições da 1ª série para as outras">
+              <Icone nome="repetir" />Igual à 1ª
+            </button>
+          )}
+          <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => marcarTodasSeries(e.chave)}>
+            <Icone nome="check" />{e.series.every(s => s.feita) ? 'Desmarcar todas' : 'Marcar todas'}
+          </button>
+        </div>
+        <span className="text-2xs text-texto-3">Toque no número para mudar o tipo</span>
       </div>
     </section>
   );

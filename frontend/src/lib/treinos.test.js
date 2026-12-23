@@ -4,7 +4,11 @@ import {
   diaDaSemana, totaisDoDia, sequenciaDeTreino, seriesPorGrupo, recordes, proximaFicha,
   historicoDoExercicio, resumoDaSemana, resumoDaSessao, serieValida, volumeDaSessao, umRmEstimado,
   calcularProntidao, musculosDaSessao, resumoUltimosDias, conquistas, ultimaSemana,
+  aoVivo, treinos, iniciarTreino, adicionarExercicioAoVivo, alterarSerie, marcarTodasSeries,
+  repetirPrimeiraSerie, marcarSerie, descartarTreino, registrarTreino, apagarTreino, contarPendentes, ehOfflineId,
 } from './treinos.js';
+import { biblioteca, filtrarExercicios } from './exercicios.js';
+import { estado } from './estado.js';
 
 /* Contas de Treinos. Rode com: node --test "src/lib/*.test.js"
    Datas de referência: 2026-12-21 é uma segunda-feira. */
@@ -164,4 +168,77 @@ test('últimos 7 dias e conquistas', () => {
   assert.equal(c['dez-km'].atual, 6);
   assert.equal(c['primeiro-recorde'].data, '2026-12-20');
   assert.equal(ultimaSemana(sessoes, HOJE).filter(d => d.treinou).length, 2);
+});
+
+test('busca inteligente de exercícios: apelidos populares, região simples e aparelho', () => {
+  const todos = biblioteca([]);
+  const ids = opts => filtrarExercicios(todos, opts).map(e => e.id);
+  assert.ok(ids({ texto: 'abrir perna' }).includes('abducao'));
+  assert.ok(ids({ texto: 'fechar perna' }).includes('cadeira-adutora'));
+  assert.ok(ids({ texto: 'esticar perna' }).includes('cadeira-extensora'));
+  assert.ok(ids({ texto: 'puxar de cima' }).includes('puxada-frente'));
+  assert.ok(ids({ texto: 'fechar bracos' }).includes('peck-deck'));
+  assert.ok(ids({ texto: 'maquina peito' }).includes('supino-maquina'));
+  assert.ok(ids({ regiao: 'pernas', equipamento: 'maquina' }).includes('leg-press'));
+  assert.ok(!ids({ regiao: 'pernas', equipamento: 'maquina' }).includes('supino-maquina'));
+});
+
+test('ao vivo rápido: repetir 1ª série, marcar todas e sem descanso em data retroativa', () => {
+  iniciarTreino({ data: '2026-12-20' });
+  adicionarExercicioAoVivo({ id: 'supino-maquina', nome: 'Supino na máquina', grupo: 'peito' });
+  const ex = aoVivo.ler().exercicios[0];
+  alterarSerie(ex.chave, 0, { carga: 35, reps: 12 });
+  repetirPrimeiraSerie(ex.chave);
+  const atualizado = aoVivo.ler().exercicios[0];
+  assert.deepEqual(atualizado.series.map(s => [s.carga, s.reps]), [[35, 12], [35, 12], [35, 12]]);
+
+  // Em data retroativa, marcar uma série não dispara cronômetro de descanso.
+  marcarSerie(ex.chave, 0);
+  assert.equal(aoVivo.ler().descanso, null);
+
+  // Marcar todas completa o restante; chamar de novo desmarca todas.
+  marcarTodasSeries(ex.chave);
+  assert.equal(aoVivo.ler().exercicios[0].series.every(s => s.feita), true);
+  marcarTodasSeries(ex.chave);
+  assert.equal(aoVivo.ler().exercicios[0].series.every(s => !s.feita), true);
+  descartarTreino();
+});
+
+test('fila offline: registra treino sem conexão e permite remover da fila local', async () => {
+  const prevNav = globalThis.navigator;
+  const prevStorage = globalThis.localStorage;
+  const mem = new Map();
+  globalThis.localStorage = {
+    getItem: k => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+    removeItem: k => mem.delete(k),
+  };
+  Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+  estado.usuario = { id: 'u-teste' };
+  treinos.definir({
+    dono: 'u-teste', situacao: 'pronto', erro: null, modoOffline: true, sincronizando: false,
+    fichas: [], sessoes: [], exercicios: [], planejados: [], programas: [], checkins: [],
+    preferencias: treinos.ler().preferencias,
+  });
+
+  try {
+    const salvo = await registrarTreino({
+      tipo: 'forca', nome: 'Peito offline', data: HOJE, duracao_min: 50,
+      series: [serie('supino-maquina', 30, 12)],
+    });
+    assert.equal(ehOfflineId(salvo.id), true);
+    assert.equal(salvo._pendente, true);
+    assert.equal(contarPendentes(), 1);
+    assert.equal(treinos.ler().sessoes[0].id, salvo.id);
+
+    await apagarTreino(salvo.id);
+    assert.equal(contarPendentes(), 0);
+    assert.equal(treinos.ler().sessoes.length, 0);
+  } finally {
+    estado.usuario = null;
+    if (prevNav === undefined) delete globalThis.navigator;
+    else Object.defineProperty(globalThis, 'navigator', { value: prevNav, configurable: true });
+    if (prevStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = prevStorage;
+  }
 });

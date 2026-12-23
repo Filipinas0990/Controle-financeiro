@@ -21,7 +21,7 @@ import { PREFERENCIAS_TREINO_PADRAO, TIPOS_TREINO, TIPOS_SERIE } from '../../../
 export { TIPOS_TREINO, TIPOS_SERIE };
 
 const VAZIO = {
-  dono: null, situacao: 'vazio', erro: null,
+  dono: null, situacao: 'vazio', erro: null, modoOffline: false, sincronizando: false,
   fichas: [], sessoes: [], exercicios: [], planejados: [], programas: [], checkins: [],
   preferencias: PREFERENCIAS_TREINO_PADRAO,
 };
@@ -29,73 +29,275 @@ export const treinos = criarLoja(VAZIO);
 
 const dono = () => estado.usuario?.id ?? null;
 
+/* ---------- Cache e fila offline (localStorage no aparelho) ---------- */
+
+const chaveCache = uid => `kelmor:treinos-cache:${uid ?? 'anonimo'}`;
+const chaveFila = uid => `kelmor:treinos-fila:${uid ?? 'anonimo'}`;
+const estaSemRede = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+const ehSemConexao = erro => erro?.codigo === 'sem_conexao';
+
+function lerJson(chave, padrao) {
+  if (typeof localStorage === 'undefined') return padrao;
+  try {
+    const bruto = localStorage.getItem(chave);
+    return bruto ? JSON.parse(bruto) : padrao;
+  } catch {
+    return padrao;
+  }
+}
+
+function gravarJson(chave, valor) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    if (valor == null) localStorage.removeItem(chave);
+    else localStorage.setItem(chave, JSON.stringify(valor));
+  } catch { /* sem espaço ou modo privado */ }
+}
+
+const lerFila = uid => {
+  const f = lerJson(chaveFila(uid), []);
+  return Array.isArray(f) ? f : [];
+};
+const salvarFila = (uid, fila) => gravarJson(chaveFila(uid), fila.length ? fila : null);
+
+function salvarCache(uid, d) {
+  if (!uid) return;
+  gravarJson(chaveCache(uid), {
+    fichas: (d.fichas ?? []).filter(x => !x._pendente),
+    sessoes: (d.sessoes ?? []).filter(x => !x._pendente),
+    exercicios: d.exercicios ?? [],
+    planejados: d.planejados ?? [],
+    programas: d.programas ?? [],
+    checkins: d.checkins ?? [],
+    preferencias: d.preferencias ?? PREFERENCIAS_TREINO_PADRAO,
+  });
+}
+
+function atualizarCacheLocal() {
+  const s = treinos.ler();
+  if (s.situacao === 'pronto' && s.dono) salvarCache(s.dono, s);
+}
+
+const ordenarSessoes = l => [...l].sort((a, b) => b.data.localeCompare(a.data) || String(b.criado_em).localeCompare(String(a.criado_em)));
+const ordenarPlanejados = l => [...l].sort((a, b) => (a.data ?? '').localeCompare(b.data ?? '') || String(a.criado_em).localeCompare(String(b.criado_em)));
+
+function mesclarFila(base, fila) {
+  const sessoesPendentes = fila
+    .filter(item => item.tipo === 'treino')
+    .map(item => ({ id: item.id, ...item.dados, criado_em: item.criadoEm, _pendente: true }));
+  const fichasPendentes = fila
+    .filter(item => item.tipo === 'ficha')
+    .map(item => ({ id: item.id, ...item.dados, _pendente: true }));
+  return {
+    fichas: [...(base.fichas ?? []), ...fichasPendentes],
+    sessoes: ordenarSessoes([...sessoesPendentes, ...(base.sessoes ?? [])]),
+    exercicios: base.exercicios ?? [],
+    planejados: base.planejados ?? [],
+    programas: base.programas ?? [],
+    checkins: base.checkins ?? [],
+    preferencias: { ...PREFERENCIAS_TREINO_PADRAO, ...(base.preferencias ?? {}) },
+  };
+}
+
+const novoIdOffline = () => `offline-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+export const ehOfflineId = id => String(id ?? '').startsWith('offline-');
+export const contarPendentes = (s = treinos.ler()) =>
+  (s.sessoes ?? []).filter(x => x._pendente).length + (s.fichas ?? []).filter(x => x._pendente).length;
+
+function hidratarDoCache(uid, { modoOffline = true } = {}) {
+  const cache = lerJson(chaveCache(uid), null) ?? {};
+  const fila = lerFila(uid);
+  const mesclado = mesclarFila(cache, fila);
+  treinos.definir({
+    ...VAZIO, dono: uid, situacao: 'pronto', erro: null, modoOffline, ...mesclado,
+  });
+}
+
 export async function carregarTreinos({ forcar = false } = {}) {
+  const uid = dono();
   const atual = treinos.ler();
-  if (!forcar && atual.dono === dono() && atual.situacao !== 'erro' && atual.situacao !== 'vazio') return;
-  treinos.definir({ ...VAZIO, dono: dono(), situacao: 'carregando' });
+  if (!forcar && atual.dono === uid && atual.situacao !== 'erro' && atual.situacao !== 'vazio') return;
+  if (estaSemRede()) {
+    hidratarDoCache(uid, { modoOffline: true });
+    return;
+  }
+  treinos.definir({ ...VAZIO, dono: uid, situacao: 'carregando' });
   try {
     const [fichas, sessoes, exercicios, planejados, programas, checkins, preferencias] = await Promise.all([
       api('/fichas'), api('/treinos?desde=2000-01-01'), api('/exercicios'), api('/treinos-planejados'),
       api('/programas'), api('/checkins-treino'), api('/preferencias/treinos'),
     ]);
-    treinos.definir({ dono: dono(), situacao: 'pronto', erro: null, fichas, sessoes, exercicios, planejados, programas, checkins, preferencias });
+    const servidor = { fichas, sessoes, exercicios, planejados, programas, checkins, preferencias };
+    salvarCache(uid, servidor);
+    const fila = lerFila(uid);
+    treinos.definir({ ...VAZIO, dono: uid, situacao: 'pronto', erro: null, modoOffline: false, ...mesclarFila(servidor, fila) });
+    if (fila.length) sincronizarPendentes().catch(() => {});
   } catch (erro) {
-    treinos.definir({ ...VAZIO, dono: dono(), situacao: 'erro', erro });
+    if (ehSemConexao(erro)) {
+      hidratarDoCache(uid, { modoOffline: true });
+      return;
+    }
+    treinos.definir({ ...VAZIO, dono: uid, situacao: 'erro', erro });
   }
 }
 
+let sincronizacaoEmCurso = null;
+
+/** Envia para a API os treinos e fichas salvos offline enquanto estava sem sinal. */
+export function sincronizarPendentes() {
+  if (sincronizacaoEmCurso) return sincronizacaoEmCurso;
+  const uid = dono();
+  if (!uid || estaSemRede()) return Promise.resolve({ enviados: 0, restantes: uid ? lerFila(uid).length : 0 });
+
+  const fila = lerFila(uid);
+  if (!fila.length) return Promise.resolve({ enviados: 0, restantes: 0 });
+
+  sincronizacaoEmCurso = (async () => {
+    treinos.definir(s => ({ ...s, sincronizando: true }));
+    let enviados = 0;
+    const restantes = [];
+    let parouSemRede = false;
+
+    for (const item of fila) {
+      if (parouSemRede) {
+        restantes.push(item);
+        continue;
+      }
+      try {
+        if (item.tipo === 'treino') {
+          const salvo = await api('/treinos', { metodo: 'POST', corpo: item.dados });
+          treinos.definir(s => ({
+            ...s,
+            sessoes: ordenarSessoes([salvo, ...s.sessoes.filter(x => x.id !== item.id && x.id !== salvo.id)]),
+          }));
+        } else if (item.tipo === 'ficha') {
+          const salva = await api('/fichas', { metodo: 'POST', corpo: item.dados });
+          treinos.definir(s => ({
+            ...s,
+            fichas: [...s.fichas.filter(x => x.id !== item.id && x.id !== salva.id), salva],
+          }));
+        }
+        enviados += 1;
+      } catch (erro) {
+        restantes.push(item);
+        if (ehSemConexao(erro) || erro?.status === 401) parouSemRede = true;
+      }
+    }
+
+    salvarFila(uid, restantes);
+    treinos.definir(s => ({ ...s, sincronizando: false, modoOffline: parouSemRede && estaSemRede() }));
+    atualizarCacheLocal();
+    return { enviados, restantes: restantes.length };
+  })().finally(() => { sincronizacaoEmCurso = null; });
+
+  return sincronizacaoEmCurso;
+}
+
 const trocar = (lista, item) => lista.map(x => (x.id === item.id ? item : x));
-const ordenarSessoes = l => [...l].sort((a, b) => b.data.localeCompare(a.data) || String(b.criado_em).localeCompare(String(a.criado_em)));
-const ordenarPlanejados = l => [...l].sort((a, b) => (a.data ?? '').localeCompare(b.data ?? '') || String(a.criado_em).localeCompare(String(b.criado_em)));
 
 /* ---------- Fichas e exercícios próprios ---------- */
 
+function enfileirarFicha(dados) {
+  const uid = dono();
+  const id = novoIdOffline();
+  const criadoEm = new Date().toISOString();
+  const fila = [...lerFila(uid), { id, tipo: 'ficha', dados, criadoEm }];
+  salvarFila(uid, fila);
+  const pendente = { id, ...dados, _pendente: true };
+  treinos.definir(s => ({ ...s, modoOffline: true, fichas: [...s.fichas, pendente] }));
+  return pendente;
+}
+
 export async function criarFicha(dados) {
-  const ficha = await api('/fichas', { metodo: 'POST', corpo: dados });
-  treinos.definir(s => ({ ...s, fichas: [...s.fichas, ficha] }));
-  return ficha;
+  if (estaSemRede()) return enfileirarFicha(dados);
+  try {
+    const ficha = await api('/fichas', { metodo: 'POST', corpo: dados });
+    treinos.definir(s => ({ ...s, fichas: [...s.fichas, ficha] }));
+    atualizarCacheLocal();
+    return ficha;
+  } catch (erro) {
+    if (ehSemConexao(erro)) return enfileirarFicha(dados);
+    throw erro;
+  }
 }
 export async function salvarFicha(id, dados) {
   const ficha = await api(`/fichas/${id}`, { metodo: 'PATCH', corpo: dados });
   treinos.definir(s => ({ ...s, fichas: trocar(s.fichas, ficha) }));
+  atualizarCacheLocal();
   return ficha;
 }
 export async function apagarFicha(id) {
+  if (ehOfflineId(id)) {
+    const uid = dono();
+    salvarFila(uid, lerFila(uid).filter(x => x.id !== id));
+    treinos.definir(s => ({ ...s, fichas: s.fichas.filter(f => f.id !== id) }));
+    return;
+  }
   await api(`/fichas/${id}`, { metodo: 'DELETE' });
   const solta = x => (x.ficha_id === id ? { ...x, ficha_id: null } : x);
   treinos.definir(s => ({ ...s, fichas: s.fichas.filter(f => f.id !== id), sessoes: s.sessoes.map(solta), planejados: s.planejados.map(solta) }));
+  atualizarCacheLocal();
 }
 
 export async function criarExercicio(dados) {
   const exercicio = await api('/exercicios', { metodo: 'POST', corpo: dados });
   treinos.definir(s => ({ ...s, exercicios: [...s.exercicios, exercicio] }));
+  atualizarCacheLocal();
   return exercicio;
 }
 export async function salvarExercicio(id, dados) {
   const exercicio = await api(`/exercicios/${id}`, { metodo: 'PATCH', corpo: dados });
   treinos.definir(s => ({ ...s, exercicios: trocar(s.exercicios, exercicio) }));
+  atualizarCacheLocal();
   return exercicio;
 }
 export async function apagarExercicio(id) {
   await api(`/exercicios/${id}`, { metodo: 'DELETE' });
   treinos.definir(s => ({ ...s, exercicios: s.exercicios.filter(e => e.id !== id) }));
+  atualizarCacheLocal();
 }
 
 /* ---------- Sessões ---------- */
 
+function enfileirarTreino(dados) {
+  const uid = dono();
+  const id = novoIdOffline();
+  const criadoEm = new Date().toISOString();
+  const fila = [...lerFila(uid), { id, tipo: 'treino', dados, criadoEm }];
+  salvarFila(uid, fila);
+  const pendente = { id, ...dados, criado_em: criadoEm, _pendente: true };
+  treinos.definir(s => ({ ...s, modoOffline: true, sessoes: ordenarSessoes([pendente, ...s.sessoes]) }));
+  return pendente;
+}
+
 export async function registrarTreino(dados) {
-  const sessao = await api('/treinos', { metodo: 'POST', corpo: dados });
-  treinos.definir(s => ({ ...s, sessoes: ordenarSessoes([sessao, ...s.sessoes]) }));
-  return sessao;
+  if (estaSemRede()) return enfileirarTreino(dados);
+  try {
+    const sessao = await api('/treinos', { metodo: 'POST', corpo: dados });
+    treinos.definir(s => ({ ...s, sessoes: ordenarSessoes([sessao, ...s.sessoes]) }));
+    atualizarCacheLocal();
+    return sessao;
+  } catch (erro) {
+    if (ehSemConexao(erro)) return enfileirarTreino(dados);
+    throw erro;
+  }
 }
 export async function salvarTreino(id, dados) {
   const sessao = await api(`/treinos/${id}`, { metodo: 'PATCH', corpo: dados });
   treinos.definir(s => ({ ...s, sessoes: ordenarSessoes(trocar(s.sessoes, sessao)) }));
+  atualizarCacheLocal();
   return sessao;
 }
 export async function apagarTreino(id) {
+  if (ehOfflineId(id)) {
+    const uid = dono();
+    salvarFila(uid, lerFila(uid).filter(x => x.id !== id));
+    treinos.definir(s => ({ ...s, sessoes: s.sessoes.filter(x => x.id !== id) }));
+    return;
+  }
   await api(`/treinos/${id}`, { metodo: 'DELETE' });
   treinos.definir(s => ({ ...s, sessoes: s.sessoes.filter(x => x.id !== id) }));
+  atualizarCacheLocal();
 }
 
 /* ---------- Plano ---------- */
@@ -153,6 +355,7 @@ export async function apagarCheckins() {
 export async function salvarPreferencias(campos) {
   const preferencias = await api('/preferencias/treinos', { metodo: 'PATCH', corpo: campos });
   treinos.definir(s => ({ ...s, preferencias }));
+  atualizarCacheLocal();
   return preferencias;
 }
 
@@ -164,9 +367,12 @@ export function alternarFavorito(id) {
 
 /** Apaga sessões, fichas, exercícios, plano, check-ins e ajustes de Treinos. */
 export async function excluirTudoDeTreinos() {
+  const uid = dono();
   await api('/modulos/treinos?confirmar=excluir-tudo', { metodo: 'DELETE' });
   descartarTreino();
-  treinos.definir({ ...VAZIO, dono: dono(), situacao: 'pronto' });
+  gravarJson(chaveCache(uid), null);
+  gravarJson(chaveFila(uid), null);
+  treinos.definir({ ...VAZIO, dono: uid, situacao: 'pronto' });
 }
 
 /* ---------- Contas ---------- */
@@ -611,13 +817,40 @@ export function removerSerie(chave, i) {
   mudarExercicio(chave, e => ({ ...e, series: e.series.filter((_, j) => j !== i) }));
 }
 
+/** Marca todas as séries de um exercício como feitas (ou desmarca, se todas já estiverem). */
+export function marcarTodasSeries(chave) {
+  mudarExercicio(chave, e => {
+    const todasFeitas = e.series.length > 0 && e.series.every(s => s.feita);
+    return { ...e, series: e.series.map(s => ({ ...s, feita: !todasFeitas })) };
+  });
+}
+
+/** Copia carga, repetições, tempo ou distância da primeira série para as demais do exercício. */
+export function repetirPrimeiraSerie(chave) {
+  mudarExercicio(chave, e => {
+    const primeira = e.series[0];
+    if (!primeira || e.series.length <= 1) return e;
+    const { carga, reps, tempo_s, distancia_m } = primeira;
+    return {
+      ...e,
+      series: e.series.map((s, idx) => (idx === 0 ? s : {
+        ...s,
+        ...(carga !== undefined && { carga }),
+        ...(reps !== undefined && { reps }),
+        ...(tempo_s !== undefined && { tempo_s }),
+        ...(distancia_m !== undefined && { distancia_m }),
+      })),
+    };
+  });
+}
+
 /** Normal → aquecimento → drop → até a falha → normal. */
 const PROXIMO_TIPO = { normal: 'aquecimento', aquecimento: 'drop', drop: 'falha', falha: 'normal' };
 export function alternarTipoSerie(chave, i) {
   mudarExercicio(chave, e => ({ ...e, series: e.series.map((s, j) => (j === i ? { ...s, tipo: PROXIMO_TIPO[s.tipo ?? 'normal'] } : s)) }));
 }
 
-/** Marca (ou desmarca) a série; ao marcar, começa o descanso (se estiver ligado nos ajustes). */
+/** Marca (ou desmarca) a série; ao marcar, começa o descanso (só no treino ao vivo e se ligado nos ajustes). */
 export function marcarSerie(chave, i) {
   const t = aoVivo.ler();
   const ex = t?.exercicios.find(e => e.chave === chave);
@@ -626,7 +859,7 @@ export function marcarSerie(chave, i) {
   alterarSerie(chave, i, { feita });
   const { descanso_s, descanso_auto } = treinos.ler().preferencias;
   const total = ex.descanso_s ?? descanso_s;
-  if (feita && !descanso_auto) return;
+  if (feita && (!descanso_auto || t.data)) return;
   guardar(atual => atual && ({ ...atual, descanso: feita ? { ate: Date.now() + total * 1000, total } : null }));
 }
 export const iniciarDescanso = (total = treinos.ler().preferencias.descanso_s) =>
@@ -648,8 +881,8 @@ export function seriesParaSalvar(t) {
     })));
 }
 
-/** Grava na API (só séries feitas) e limpa o aparelho. extra: { esforco, notas }. */
-export async function terminarTreino({ esforco = null, notas = null } = {}) {
+/** Grava na API (ou na fila offline) e limpa o aparelho. extra: { esforco, notas, duracaoMin }. */
+export async function terminarTreino({ esforco = null, notas = null, duracaoMin = null } = {}) {
   const t = aoVivo.ler();
   if (!t) return null;
   const series = seriesParaSalvar(t);
@@ -657,11 +890,13 @@ export async function terminarTreino({ esforco = null, notas = null } = {}) {
   // As notas de cada exercício vão junto com as do treino ("Supino: banco no 3").
   const doExercicio = t.exercicios.filter(e => e.notas?.trim()).map(e => `${e.nome}: ${e.notas.trim()}`);
   const texto = [(notas ?? t.notas ?? '').trim(), ...doExercicio].filter(Boolean).join('\n');
+  const minutosCalculados = Math.round((Date.now() - t.inicio) / 60000);
+  const duracao = Math.min(1440, Math.max(1, Math.round(duracaoMin ?? minutosCalculados)));
   const sessao = await registrarTreino({
     tipo: 'forca', nome: t.nome.trim().slice(0, 60) || 'Treino', data: t.data ?? isoLocal(new Date(t.inicio)),
-    duracao_min: Math.min(1440, Math.max(1, Math.round((Date.now() - t.inicio) / 60000))),
-    // A ficha pode ter sido apagada durante o treino: aí ele é salvo sem a ligação.
-    ...(t.fichaId && treinos.ler().fichas.some(f => f.id === t.fichaId) && { ficha_id: t.fichaId }),
+    duracao_min: duracao,
+    // A ficha pode ter sido apagada durante o treino ou criada offline (ainda sem UUID do servidor).
+    ...(t.fichaId && !ehOfflineId(t.fichaId) && treinos.ler().fichas.some(f => f.id === t.fichaId) && { ficha_id: t.fichaId }),
     ...(esforco && { esforco }), ...(texto && { notas: texto.slice(0, 1000) }), series,
   });
   guardar(null);

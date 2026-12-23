@@ -332,11 +332,14 @@ function Fichas() {
           <section key={f.id} className={card()}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className={cardTitulo}>{f.nome}</h2>
+                <h2 className={cardTitulo}>
+                  {f.nome}
+                  {f._pendente && <span className="ml-2 rounded-full bg-amarelo-100 px-2 py-0.5 text-2xs font-bold text-amarelo-700">Aguardando envio</span>}
+                </h2>
                 <p className={cardSub}>{f.itens.length} exercícios · {series} séries · cerca de {fmtDuracao(estimarMinutos(f.itens))}</p>
                 <div className="mt-1.5"><DiasDaFicha dias={f.dias} /></div>
               </div>
-              <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => abrirModal('ficha', { ficha: f })}><Icone nome="editar" />Editar</button>
+              {!f._pendente && <button type="button" className={btn('fantasma', { tamanho: 'sm' })} onClick={() => abrirModal('ficha', { ficha: f })}><Icone nome="editar" />Editar</button>}
             </div>
             <ol className="flex flex-col divide-y divide-borda text-sm">
               {f.itens.map((item, i) => (

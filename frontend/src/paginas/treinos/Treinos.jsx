@@ -2,9 +2,12 @@ import { useEffect, useLayoutEffect } from 'react';
 import { useEstado } from '../../hooks/useEstado.js';
 import { useLoja } from '../../hooks/useLoja.js';
 import { useRota } from '../../hooks/useRota.js';
-import { treinos, aoVivo, carregarTreinos, retomarAoVivo, resumoUltimosDias } from '../../lib/treinos.js';
+import {
+  treinos, aoVivo, carregarTreinos, retomarAoVivo, resumoUltimosDias, contarPendentes, sincronizarPendentes,
+} from '../../lib/treinos.js';
 import { gravacao, retomarGravacao, segundosGravados, MODALIDADES_GPS } from '../../lib/gps.js';
 import { traduzirErro } from '../../lib/erros.js';
+import { toast } from '../../lib/toasts.js';
 import { btn, cx, erro as classeErro } from '../../estilos/classes.js';
 import { CabecalhoPagina } from '../../componentes/CabecalhoPagina.jsx';
 import { Abas } from '../../componentes/Abas.jsx';
@@ -41,13 +44,26 @@ const ABAS = [
 const ANTIGAS = { resumo: 'hoje', fichas: 'biblioteca/fichas', evolucao: 'progresso/evolucao', exercicios: 'biblioteca' };
 
 export function Treinos() {
-  const { demo } = useEstado();
+  const { demo, offline } = useEstado();
   const [, pedida, sub, id] = useRota().split('/');
   const dados = useLoja(treinos);
   const vivo = useLoja(aoVivo);
   const gps = useLoja(gravacao);
 
   useEffect(() => { if (!demo) { carregarTreinos(); retomarAoVivo(); retomarGravacao(); } }, [demo]);
+  useEffect(() => {
+    if (demo) return undefined;
+    const tentarSincronizar = async () => {
+      if (!navigator.onLine) return;
+      const { enviados } = await sincronizarPendentes().catch(() => ({ enviados: 0 }));
+      if (enviados > 0) {
+        toast(enviados === 1 ? '1 treino pendente foi sincronizado.' : `${enviados} itens pendentes foram sincronizados.`);
+      }
+    };
+    const aoVoltar = () => { if (document.visibilityState === 'visible') tentarSincronizar(); };
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => document.removeEventListener('visibilitychange', aoVoltar);
+  }, [demo]);
   useEffect(() => { if (ANTIGAS[pedida]) location.replace(`#/treinos/${ANTIGAS[pedida]}`); }, [pedida]);
   // Outra aba ou um detalhe (sessão, exercício) começa do topo; trocar de sub-aba não mexe na rolagem.
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [pedida, id]);
@@ -65,6 +81,8 @@ export function Treinos() {
   if (pedida === 'gps' && gps && pronto) return <GravandoGps />;
 
   const aba = ABAS.some(([a]) => a === pedida) ? pedida : 'hoje';
+  const pendentes = contarPendentes(dados);
+  const semRede = offline || dados.modoOffline;
   let conteudo;
   if (dados.situacao === 'erro') {
     conteudo = (
@@ -89,6 +107,7 @@ export function Treinos() {
 
   return <>
     <CabecalhoPagina eyebrow="Treinos" titulo="Corpo em movimento." acao={false} sub={sub7} />
+    {(semRede || pendentes > 0) && <FaixaOffline semRede={semRede} pendentes={pendentes} sincronizando={dados.sincronizando} />}
     {vivo && <FaixaAoVivo treino={vivo} />}
     {gps && <FaixaGps gravacao={gps} />}
     <Abas base="treinos" abas={ABAS} ativa={aba} rotulo="Treinos" />
@@ -126,5 +145,40 @@ function FaixaGps({ gravacao: g }) {
       </span>
       <span className="inline-flex items-center gap-1 text-sm font-bold">Abrir<Icone nome="seta-dir" className="size-4" /></span>
     </a>
+  );
+}
+
+/** Aviso discreto quando está sem internet ou há treinos aguardando sincronização. */
+function FaixaOffline({ semRede, pendentes, sincronizando }) {
+  async function sincronizar() {
+    const { enviados, restantes } = await sincronizarPendentes().catch(() => ({ enviados: 0, restantes: pendentes }));
+    if (enviados > 0) {
+      toast(enviados === 1 ? '1 item sincronizado com a conta.' : `${enviados} itens sincronizados com a conta.`);
+      carregarTreinos({ forcar: true });
+    } else if (restantes > 0) {
+      toast('Ainda sem conexão com o servidor. Os treinos continuam seguros no aparelho.', 'erro');
+    }
+  }
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amarelo-600/25 bg-amarelo-100/80 px-4 py-3 text-sm text-amarelo-700">
+      <Icone nome="celular" className="size-4.5 shrink-0" />
+      <span className="min-w-0 flex-1">
+        {semRede ? (
+          <>
+            <b>Modo offline:</b> você pode registrar treinos normalmente na academia; tudo fica salvo neste aparelho
+            {pendentes > 0 ? ` (${pendentes} ${pendentes === 1 ? 'aguardando envio' : 'aguardando envio'})` : ''}.
+          </>
+        ) : (
+          <>
+            <b>{pendentes} {pendentes === 1 ? 'item salvo offline' : 'itens salvos offline'}</b> aguardando envio para a conta.
+          </>
+        )}
+      </span>
+      {pendentes > 0 && !semRede && (
+        <button type="button" className={btn('secundario', { tamanho: 'sm' })} disabled={sincronizando} onClick={sincronizar}>
+          <Icone nome="repetir" />{sincronizando ? 'Enviando…' : 'Sincronizar agora'}
+        </button>
+      )}
+    </div>
   );
 }

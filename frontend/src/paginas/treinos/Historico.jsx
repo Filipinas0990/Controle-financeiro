@@ -89,7 +89,10 @@ function Sessoes() {
               <a href={`#/treinos/historico/sessao/${s.id}`} className="flex items-center gap-3 px-5 py-3 text-texto no-underline transition-colors duration-150 hover:bg-superficie-2/60">
                 <span className={cx('grid size-9 shrink-0 place-items-center rounded-xl [&_svg]:size-4.5', tomDoTipo(s.tipo))}><Icone nome={iconeDoTipo(s.tipo)} /></span>
                 <span className="min-w-0 flex-1">
-                  <b className="block truncate text-sm">{s.nome}</b>
+                  <b className="flex items-center gap-2 truncate text-sm">
+                    <span className="truncate">{s.nome}</span>
+                    {s._pendente && <span className="shrink-0 rounded-full bg-amarelo-100 px-2 py-0.5 text-2xs font-bold text-amarelo-700">Aguardando envio</span>}
+                  </b>
                   <span className="block truncate text-xs text-texto-2">{dataLonga(s.data)} · {fmtDuracao(s.duracao_min)} · {resumoDaSessao(s)}</span>
                 </span>
                 {s.tipo === 'forca' && volumeDaSessao(s) > 0 && <span className="hidden font-mono text-xs text-texto-3 sm:inline">{fmtNumero(volumeDaSessao(s))} kg</span>}
@@ -198,7 +201,10 @@ function DetalheSessao({ id }) {
         <span className={cx('grid size-12 shrink-0 place-items-center rounded-2xl [&_svg]:size-6', tomDoTipo(s.tipo))}><Icone nome={iconeDoTipo(s.tipo)} /></span>
         <div className="min-w-0">
           <h2 className="font-titulo text-[30px] font-normal leading-tight sm:text-[34px]">{s.nome}</h2>
-          <p className="text-sm text-texto-2">{dataLonga(s.data)} · {nomeModalidade(s)}</p>
+          <p className="flex flex-wrap items-center gap-2 text-sm text-texto-2">
+            <span>{dataLonga(s.data)} · {nomeModalidade(s)}</span>
+            {s._pendente && <span className="rounded-full bg-amarelo-100 px-2 py-0.5 text-2xs font-bold text-amarelo-700">Salvo offline · aguardando envio</span>}
+          </p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -206,7 +212,7 @@ function DetalheSessao({ id }) {
           <button type="button" className={btn('primario')} onClick={() => comecarTreino({ repetir: s })}><Icone nome="repetir" />Repetir</button>
           <button type="button" className={btn('secundario')} onClick={salvarComoFicha}>Salvar como ficha</button>
         </>}
-        <button type="button" className={btn('secundario')} onClick={() => abrirModal('editar-sessao', { sessaoId: s.id })}><Icone nome="editar" />Editar</button>
+        {!s._pendente && <button type="button" className={btn('secundario')} onClick={() => abrirModal('editar-sessao', { sessaoId: s.id })}><Icone nome="editar" />Editar</button>}
         {linha && <button type="button" className={btn('secundario')} onClick={() => baixarArquivo(`${s.data}-${s.tipo}.gpx`, gpxDe(s.nome, linha), 'application/gpx+xml')}><Icone nome="download" />GPX</button>}
         <button type="button" className={cx(btn('fantasma'), 'text-vermelho-600')} disabled={apagando} onClick={apagar}><Icone nome="lixeira" />Apagar</button>
       </div>

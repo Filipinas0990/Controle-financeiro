@@ -38,6 +38,7 @@ export const estado = {
   prefsMetas:    null,
   metasCarregadas: false,
   carregado:     false,
+  offline:       typeof navigator !== 'undefined' ? !navigator.onLine : false,
   erro:          null,          // falha na última carga (mostra a tela de erro)
   filtros:       { tipo: 'todas', busca: '', categoria: '' },
 

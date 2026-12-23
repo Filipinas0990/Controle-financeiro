@@ -1,0 +1,19 @@
+{
+  "name": "Kelmor",
+  "short_name": "Kelmor",
+  "description": "Finanças, tarefas, metas, treinos e estudos — funciona offline na academia.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#0047ba",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
