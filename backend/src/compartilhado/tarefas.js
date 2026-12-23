@@ -30,6 +30,9 @@ export function estadoNoConjunto(estado, conjunto) {
   return NO_ENXUTO[estado] ?? 'a_fazer';
 }
 
+/** Colunas do quadro de uma conta nova: uma por estado, na ordem de sempre. */
+export const COLUNAS_PADRAO = CONJUNTOS.completo.estados.map(estado => ({ nome: ESTADOS[estado].rotulo, estado }));
+
 export const ESTADOS_FECHADOS = ['feita', 'cancelada', 'duplicada'];
 export const estaFechada = estado => ESTADOS_FECHADOS.includes(estado);
 
@@ -67,6 +70,7 @@ export const LIMITES_TAREFAS = {
   marcos: 50,             // por projeto
   iniciativas: 30,
   visoes: 30,
+  colunas: 20,            // do quadro
   comentarios: 200,       // por tarefa
   relacoes: 50,           // por tarefa
 };

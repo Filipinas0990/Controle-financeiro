@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   codigo, relacoesDe, estaBloqueada, statusPrazo, semanaDe, grupoDePrazo, filtrarTarefas, ordenarTarefas,
   aplicarExibicao, agruparTarefas, camposDoGrupo, progressoDoProjeto, rotulosDaConta, corDoRotulo, tarefasDeHoje,
-  filtrosAtivos, FILTROS_VAZIOS,
+  filtrosAtivos, FILTROS_VAZIOS, colunasDoQuadro, colunaDaTarefa, colunaEscondida, alternarEscondida, camposDaColuna,
 } from './tarefas-dados.js';
 import { ordemEntre, precisaRenumerar } from './tarefas.js';
 
@@ -134,4 +134,41 @@ test('ordemEntre: pontas e meio; renumerar quando as ordens ficam coladas', () =
   assert.equal(ordemEntre(1, 2), 1.5);
   assert.equal(precisaRenumerar([1, 2, 3]), false);
   assert.equal(precisaRenumerar([1, 1 + 1e-9, 2]), true);
+});
+
+const COLUNAS = [
+  { id: 'C3', nome: 'Feito', estado: 'feita', ordem: 3 },
+  { id: 'C1', nome: 'A fazer', estado: 'a_fazer', ordem: 1 },
+  { id: 'C2', nome: 'Fazendo', estado: 'em_andamento', ordem: 2 },
+  { id: 'C4', nome: 'Esperando', estado: 'em_andamento', ordem: 4 },
+];
+
+test('colunas do quadro: em ordem, só as dos estados da lista; sem as da conta, uma por estado', () => {
+  assert.deepEqual(colunasDoQuadro(null, COLUNAS).map(c => c.id), ['C1', 'C2', 'C3', 'C4']);
+  assert.deepEqual(colunasDoQuadro(['a_fazer', 'feita'], COLUNAS).map(c => c.id), ['C1', 'C3']);
+  const fixas = colunasDoQuadro(null, []);
+  assert.equal(fixas.length, 8);
+  assert.ok(fixas.every(c => c.fixa));
+  assert.deepEqual(camposDaColuna(fixas[0]), { estado: 'triagem' });
+  assert.deepEqual(camposDaColuna(COLUNAS[3]), { estado: 'em_andamento', coluna_id: 'C4' });
+});
+
+test('coluna da tarefa: a dela se for do mesmo estado; senão a primeira do estado; senão aberta/fechada como ela', () => {
+  const cols = colunasDoQuadro(null, COLUNAS);
+  assert.equal(colunaDaTarefa({ estado: 'em_andamento', coluna_id: 'C4' }, cols).id, 'C4');
+  assert.equal(colunaDaTarefa({ estado: 'em_andamento', coluna_id: null }, cols).id, 'C2');
+  assert.equal(colunaDaTarefa({ estado: 'em_andamento', coluna_id: 'C3' }, cols).id, 'C2');   // coluna de outro estado
+  assert.equal(colunaDaTarefa({ estado: 'backlog', coluna_id: null }, cols).id, 'C1');        // sem coluna de backlog
+  assert.equal(colunaDaTarefa({ estado: 'cancelada', coluna_id: null }, cols).id, 'C3');      // fechada vai para a fechada
+});
+
+test('coluna escondida: pelo id, ou pelo estado (exibição antiga) só na primeira coluna dele', () => {
+  const cols = colunasDoQuadro(null, COLUNAS);
+  const [c1, c2, c3, c4] = cols;
+  assert.equal(colunaEscondida(c2, ['em_andamento'], cols), true);
+  assert.equal(colunaEscondida(c4, ['em_andamento'], cols), false);
+  assert.deepEqual(alternarEscondida(c2, ['em_andamento', 'feita'], cols), ['feita']);
+  assert.deepEqual(alternarEscondida(c4, ['em_andamento'], cols), ['em_andamento', 'C4']);
+  assert.deepEqual(alternarEscondida(c4, ['em_andamento', 'C4'], cols), ['em_andamento']);
+  assert.equal(colunaEscondida(c1, [], cols) || colunaEscondida(c3, [], cols), false);
 });

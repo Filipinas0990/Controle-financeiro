@@ -42,7 +42,7 @@ const PROTEGIDAS = [
   ['POST', `/metas/${ID}/resultados`], ['PATCH', `/metas/${ID}/resultados/${ID}`], ['DELETE', `/metas/${ID}/marcos/${ID}`],
   ['GET', '/roda-da-vida'], ['PUT', '/roda-da-vida/2026-12-22'], ['GET', '/revisoes-metas'], ['PUT', '/revisoes-metas/semana/2026-12-14'],
   ['GET', '/preferencias/metas'], ['PATCH', '/preferencias/metas'],
-  ['GET', '/marcos'], ['GET', '/iniciativas'], ['GET', '/relacoes-tarefas'], ['GET', '/visoes-tarefas'], ['GET', '/telegram/vinculo'], ['GET', '/eventos'],
+  ['GET', '/marcos'], ['GET', '/iniciativas'], ['GET', '/relacoes-tarefas'], ['GET', '/visoes-tarefas'], ['GET', '/colunas-tarefas'], ['DELETE', `/colunas-tarefas/${ID}`], ['GET', '/telegram/vinculo'], ['GET', '/eventos'],
 ];
 
 test('rotas v1: todas existem no caminho novo e pedem sessão', async () => {

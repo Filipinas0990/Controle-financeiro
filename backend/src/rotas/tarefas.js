@@ -2,7 +2,7 @@ import { emTransacao } from '../banco.js';
 import { erroHttp, montarInsert, montarUpdate, semDono, PARAM_ID, UUID, TEXTO_OPCIONAL } from '../util.js';
 import {
   ESTADOS, CONJUNTOS, PRIORIDADES, CONTEXTOS, ESTADOS_PROJETO, ESTADOS_INICIATIVA, TIPOS_RELACAO, REPETICOES,
-  LIMITES_TAREFAS as LIMITE, DIAS_NA_LIXEIRA, DIAS_DE_ATIVIDADE, CHAVE_LISTA, estadoNoConjunto, estaFechada, proximoPrazo,
+  LIMITES_TAREFAS as LIMITE, DIAS_NA_LIXEIRA, DIAS_DE_ATIVIDADE, CHAVE_LISTA, COLUNAS_PADRAO, estadoNoConjunto, estaFechada, proximoPrazo,
 } from '../compartilhado/tarefas.js';
 
 /* ------------------------------------------------------------------ *
@@ -27,6 +27,8 @@ import {
  *    GET|POST          /marcos               PATCH|DELETE /marcos/:id
  *    GET|POST          /iniciativas          PATCH|DELETE /iniciativas/:id
  *    GET|POST          /visoes-tarefas       PATCH|DELETE /visoes-tarefas/:id
+ *    GET|POST          /colunas-tarefas      { nome, estado } (a primeira leitura cria as padrão)
+ *    PATCH|DELETE      /colunas-tarefas/:id  { nome?, ordem? }; a última não sai
  *
  *  Tudo filtrado pela conta da sessão; as chaves estrangeiras compostas
  *  impedem ligar dados de contas diferentes (migracoes/018). O número da
@@ -83,6 +85,7 @@ const naoAchou = (oque) => {
     visao: ['Visão não encontrada.', 'visao_inexistente'],
     relacao: ['Relação não encontrada.', 'relacao_inexistente'],
     comentario: ['Comentário não encontrado.', 'comentario_inexistente'],
+    coluna: ['Coluna não encontrada.', 'coluna_inexistente'],
   };
   return erroHttp(404, ...textos[oque]);
 };
@@ -111,6 +114,7 @@ const TAREFA = {
   rotulos: ROTULOS,
   links: LINKS,
   repetir: enumDe(REPETICOES),
+  coluna_id: ID_OU_NULO,
   ordem: ORDEM,
 };
 const COLUNAS_TAREFA = [...Object.keys(TAREFA), 'numero', 'concluida_em', 'arquivada_em', 'excluida_em', 'atualizado_em', 'origem'];
@@ -140,6 +144,10 @@ const INICIATIVA = {
 };
 
 const VISAO = { nome: NOME(60), config: { type: 'object' }, ordem: ORDEM };
+
+// O estado da coluna não muda depois de criada (as tarefas dela dependem dele).
+const COLUNA = { nome: NOME(40), estado: enumDe(ESTADOS), ordem: ORDEM };
+const EDITA_COLUNA = { nome: NOME(40), ordem: ORDEM };
 
 // O que entra no histórico quando muda (descrição só registra que mudou).
 const ACOMPANHADOS = ['titulo', 'estado', 'prioridade', 'prazo', 'inicio', 'projeto_id', 'marco_id', 'lista_id', 'pai_id', 'rotulos', 'repetir'];
@@ -396,6 +404,8 @@ export async function rotasTarefas(app) {
       if (campos.pai_id) await conferirPai(cliente, campos.pai_id, id, userId);
 
       const estadoNovo = campos.estado ?? antes.estado;
+      // Mudou de estado sem dizer a coluna: vai para a primeira coluna do estado novo.
+      if (campos.estado && campos.estado !== antes.estado && !('coluna_id' in campos)) campos.coluna_id = null;
       if (campos.estado && campos.estado !== antes.estado) {
         campos.concluida_em = estaFechada(estadoNovo) ? (estaFechada(antes.estado) ? antes.concluida_em : new Date()) : null;
       }
@@ -651,6 +661,68 @@ export async function rotasTarefas(app) {
   app.delete('/marcos/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
     const { rowCount } = await app.pool.query('delete from marcos where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
     if (!rowCount) throw naoAchou('marco');
+    return reply.code(204).send();
+  });
+
+  /* ---------- Colunas do quadro ---------- */
+
+  const lerColunas = (cliente, userId) => cliente.query(
+    'select * from colunas_tarefas where user_id = $1 order by ordem, criado_em, id', [userId]).then(r => r.rows);
+
+  app.get('/colunas-tarefas', async (request) => {
+    const userId = request.user.sub;
+    let colunas = await lerColunas(app.pool, userId);
+    // Primeira leitura: as colunas padrão, uma vez só (duas abas não criam duas vezes).
+    if (!colunas.length) {
+      colunas = await emTransacao(app.pool, async (cliente) => {
+        await cliente.query('select pg_advisory_xact_lock(hashtext($1))', [`colunas_tarefas:${userId}`]);
+        const ja = await lerColunas(cliente, userId);
+        if (ja.length) return ja;
+        const ins = montarInsert('colunas_tarefas', ['nome', 'estado', 'ordem'], COLUNAS_PADRAO.map((c, i) => ({ ...c, ordem: i + 1 })), { user_id: userId });
+        const { rows } = await cliente.query(ins.texto, ins.valores);
+        return rows.sort((a, b) => a.ordem - b.ordem);
+      });
+    }
+    return colunas.map(semDono);
+  });
+
+  app.post('/colunas-tarefas', { schema: { body: corpo(COLUNA, ['nome', 'estado']) } }, async (request, reply) => {
+    const userId = request.user.sub;
+    const nova = await emTransacao(app.pool, async (cliente) => {
+      await cliente.query('select pg_advisory_xact_lock(hashtext($1))', [`colunas_tarefas:${userId}`]);
+      await conferirTotal(cliente, 'select count(*)::int as total from colunas_tarefas where user_id = $1', [userId],
+        LIMITE.colunas, `O quadro pode ter até ${LIMITE.colunas} colunas.`, 'limite_colunas');
+      let { ordem } = request.body;
+      if (ordem == null) {
+        ({ rows: [{ proxima: ordem }] } = await cliente.query(
+          'select coalesce(max(ordem), 0) + 1 as proxima from colunas_tarefas where user_id = $1', [userId]));
+      }
+      const ins = montarInsert('colunas_tarefas', Object.keys(COLUNA), [{ ...request.body, nome: limpar(request.body.nome), ordem }], { user_id: userId });
+      const { rows: [linha] } = await cliente.query(ins.texto, ins.valores);
+      return linha;
+    });
+    return reply.code(201).send(semDono(nova));
+  });
+
+  app.patch('/colunas-tarefas/:id', { schema: { params: PARAM_ID, body: corpo(EDITA_COLUNA) } }, async (request) => {
+    const dados = { ...request.body, ...(request.body.nome && { nome: limpar(request.body.nome) }) };
+    const { texto, valores } = montarUpdate('colunas_tarefas', Object.keys(EDITA_COLUNA), dados, { id: request.params.id, userId: request.user.sub });
+    const { rows: [linha] } = await app.pool.query(texto, valores);
+    if (!linha) throw naoAchou('coluna');
+    return semDono(linha);
+  });
+
+  // As tarefas da coluna o app move antes (cada uma pelo PATCH, com histórico);
+  // as que sobrarem ficam sem coluna e caem na primeira do estado delas.
+  app.delete('/colunas-tarefas/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
+    const userId = request.user.sub;
+    await emTransacao(app.pool, async (cliente) => {
+      await cliente.query('select pg_advisory_xact_lock(hashtext($1))', [`colunas_tarefas:${userId}`]);
+      const { rows: [{ total }] } = await cliente.query('select count(*)::int as total from colunas_tarefas where user_id = $1', [userId]);
+      if (total <= 1) throw erroHttp(409, 'O quadro precisa de pelo menos uma coluna.', 'ultima_coluna');
+      const { rowCount } = await cliente.query('delete from colunas_tarefas where id = $1 and user_id = $2', [request.params.id, userId]);
+      if (!rowCount) throw naoAchou('coluna');
+    });
     return reply.code(204).send();
   });
 

@@ -10,11 +10,12 @@ import { proximoPrazo, estadoNoConjunto, sugerirChave } from '../src/compartilha
 const ID = '00000000-0000-0000-0000-0000000000aa';
 const OUTRO = '00000000-0000-0000-0000-0000000000bb';
 
-function poolFalso({ contagem = 0, semLista = false, estados = 'completo', tarefa = {}, erroInsert = null, repetida = false } = {}) {
+function poolFalso({ contagem = 0, semLista = false, estados = 'completo', tarefa = {}, erroInsert = null, repetida = false, colunas = [] } = {}) {
   const sql = [];
   const query = async (texto, p = []) => {
     const s = texto.replace(/\s+/g, ' ').trim();
     sql.push([s, p]);
+    if (s.startsWith('select * from colunas_tarefas')) return { rows: colunas };
     if (s.startsWith('select count(*)')) return { rows: [{ total: contagem }] };
     if (s.startsWith('select coalesce(max(ordem)')) return { rows: [{ proxima: 7 }] };
     if (s.startsWith('update listas_tarefas set proximo_numero')) return { rows: semLista ? [] : [{ numero: 12, estados }] };
@@ -172,6 +173,45 @@ test('toda escrita leva a conta da sessão', async () => {
   const escritas = sql.filter(([s]) => /^(insert|update|delete)/.test(s));
   assert.ok(escritas.length >= 14);
   for (const [s, p] of escritas) assert.ok(p.includes('u'), s);
+  await app.close();
+});
+
+test('primeira leitura das colunas cria as padrão, uma por estado, numa transação travada', async () => {
+  const { app, sql, pedir, pos } = await montar();
+  const r = await pedir('GET', '/api/v1/colunas-tarefas');
+  assert.equal(r.statusCode, 200);
+  assert.ok(pos('select pg_advisory_xact_lock') < pos('insert into colunas_tarefas'));
+  const [, params] = sql.find(([s]) => s.startsWith('insert into colunas_tarefas'));
+  assert.ok(params.includes('Em andamento') && params.includes('em_andamento') && params.includes('duplicada'));
+  await app.close();
+});
+
+test('colunas que já existem: só lê, sem criar', async () => {
+  const { app, sql, pedir } = await montar({ colunas: [{ id: ID, user_id: 'u', nome: 'Fazendo', estado: 'em_andamento', ordem: 1 }] });
+  const r = await pedir('GET', '/api/v1/colunas-tarefas');
+  assert.deepEqual(r.json().map(c => c.nome), ['Fazendo']);
+  assert.ok(!sql.some(([s]) => s.startsWith('insert')));
+  await app.close();
+});
+
+test('coluna: o estado não muda depois de criada; a última não sai', async () => {
+  const { app, pedir } = await montar({ contagem: 1 });
+  assert.equal((await pedir('PATCH', `/api/v1/colunas-tarefas/${ID}`, { estado: 'feita' })).statusCode, 400);
+  assert.equal((await pedir('POST', '/api/v1/colunas-tarefas', { nome: 'Pausadas', estado: 'nao_existe' })).statusCode, 400);
+  const r = await pedir('DELETE', `/api/v1/colunas-tarefas/${ID}`);
+  assert.equal(r.statusCode, 409);
+  assert.equal(r.json().codigo, 'ultima_coluna');
+  await app.close();
+});
+
+test('mudar o estado sem dizer a coluna tira a tarefa da coluna antiga', async () => {
+  const { app, sql, pedir } = await montar({ tarefa: { coluna_id: OUTRO } });
+  await pedir('PATCH', `/api/v1/tarefas/${ID}`, { estado: 'em_andamento' });
+  const [s, params] = sql.find(([q]) => q.startsWith('update tarefas set') && q.includes('returning *'));
+  assert.ok(s.includes('coluna_id = $') && params.includes(null));
+  await pedir('PATCH', `/api/v1/tarefas/${ID}`, { estado: 'em_andamento', coluna_id: ID });
+  const [, depois] = sql.findLast(([q]) => q.startsWith('update tarefas set') && q.includes('returning *'));
+  assert.ok(depois.includes(ID));
   await app.close();
 });
 

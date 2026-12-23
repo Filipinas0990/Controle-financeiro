@@ -29,6 +29,7 @@ export const estado = {
   iniciativas:   [],
   relacoesTarefas: [],
   visoesTarefas: [],
+  colunasTarefas: [],
   tarefasCarregadas: false,
   // metas (lib/metas.js): metas com resultados e marcos, fotos da roda da vida, revisões e preferências
   metas:         [],
@@ -64,6 +65,7 @@ export function limparEstado() {
   estado.iniciativas = [];
   estado.relacoesTarefas = [];
   estado.visoesTarefas = [];
+  estado.colunasTarefas = [];
   estado.tarefasCarregadas = false;
   estado.metas = [];
   estado.rodaNotas = [];

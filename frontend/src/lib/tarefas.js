@@ -1,7 +1,7 @@
 import { estado, avisarMudanca } from './estado.js';
 import { api } from './api.js';
 import { recarregar } from './carga.js';
-import { estaFechada } from './tarefas-dados.js';
+import { estaFechada, ativa, colunasDaConta, colunaDaTarefa, estadoNoConjuntoDaLista } from './tarefas-dados.js';
 
 export * from './tarefas-dados.js';
 
@@ -19,7 +19,7 @@ export * from './tarefas-dados.js';
  *  tudo no servidor antes (POST /tarefas/renumeracao).
  * ------------------------------------------------------------------ */
 
-const TABELAS = ['listasTarefas', 'tarefas', 'projetos', 'marcos', 'iniciativas', 'relacoesTarefas', 'visoesTarefas'];
+const TABELAS = ['listasTarefas', 'tarefas', 'projetos', 'marcos', 'iniciativas', 'relacoesTarefas', 'visoesTarefas', 'colunasTarefas'];
 
 async function otimista(mudar, gravar) {
   const antes = Object.fromEntries(TABELAS.map(t => [t, estado[t]]));
@@ -98,6 +98,8 @@ function previa(t, campos) {
   const nova = { ...t, ...resto, atualizado_em: agora() };
   if (arquivada !== undefined) nova.arquivada_em = arquivada ? (t.arquivada_em ?? agora()) : null;
   if (excluida !== undefined) nova.excluida_em = excluida ? (t.excluida_em ?? agora()) : null;
+  // Mudou de estado sem dizer a coluna: vai para a primeira do estado novo (como no servidor).
+  if (resto.estado && resto.estado !== t.estado && !('coluna_id' in resto)) nova.coluna_id = null;
   if (resto.estado && resto.estado !== t.estado) {
     nova.concluida_em = estaFechada(resto.estado) ? (estaFechada(t.estado) ? t.concluida_em : agora()) : null;
   }
@@ -279,5 +281,55 @@ export function apagarVisao(id) {
   return otimista(
     () => { estado.visoesTarefas = estado.visoesTarefas.filter(v => v.id !== id); },
     () => api(`/visoes-tarefas/${id}`, { metodo: 'DELETE' }),
+  );
+}
+
+/* ---------- Colunas do quadro ---------- */
+
+export async function criarColuna(dados) {
+  return juntar('colunasTarefas', await api('/colunas-tarefas', { metodo: 'POST', corpo: dados }));
+}
+
+export function salvarColuna(id, campos) {
+  return otimista(() => trocar('colunasTarefas', id, campos), () => api(`/colunas-tarefas/${id}`, { metodo: 'PATCH', corpo: campos }));
+}
+
+/** Troca a coluna de lugar com a vizinha que se vê no quadro. */
+export async function moverColuna(id, vizinhaId) {
+  const colunas = colunasDaConta();
+  const col = colunas.find(c => c.id === id);
+  const vizinha = colunas.find(c => c.id === vizinhaId);
+  if (!col || !vizinha) return;
+  const [a, b] = [col.ordem, vizinha.ordem];
+  // Ordens iguais (não deveria): afasta um pouco para não ficarem empatadas.
+  const desempate = colunas.indexOf(vizinha) > colunas.indexOf(col) ? 0.5 : -0.5;
+  await salvarColuna(id, { ordem: a === b ? b + desempate : b });
+  if (a !== b) await salvarColuna(vizinha.id, { ordem: a });
+}
+
+/** Tarefas (fora do arquivo e da lixeira) que aparecem na coluna. */
+export function tarefasDaColuna(id, colunas = colunasDaConta()) {
+  return estado.tarefas.filter(t => ativa(t) && colunaDaTarefa(t, colunas)?.id === id);
+}
+
+/**
+ * Apaga a coluna. Antes, as tarefas dela vão para `destinoId`, uma por vez
+ * pelo caminho de sempre (histórico, repetição). Numa lista que não tem o
+ * estado da coluna de destino, a tarefa fica no equivalente.
+ */
+export async function apagarColuna(id, destinoId = null) {
+  const destino = colunasDaConta().find(c => c.id === destinoId);
+  if (destino) {
+    for (const t of tarefasDaColuna(id)) {
+      const novo = estadoNoConjuntoDaLista(destino.estado, t.lista_id);
+      await salvarTarefa(t.id, { estado: novo, coluna_id: novo === destino.estado ? destino.id : null });
+    }
+  }
+  return otimista(
+    () => {
+      estado.colunasTarefas = estado.colunasTarefas.filter(c => c.id !== id);
+      estado.tarefas = estado.tarefas.map(t => (t.coluna_id === id ? { ...t, coluna_id: null } : t));
+    },
+    () => api(`/colunas-tarefas/${id}`, { metodo: 'DELETE' }),
   );
 }

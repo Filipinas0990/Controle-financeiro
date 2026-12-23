@@ -63,6 +63,8 @@ export function ModalNovaTarefa({ id, padrao = {}, completo = false }) {
     try {
       const corpo = { ...campos, titulo: texto.slice(0, 200), descricao: campos.descricao.trim() || null };
       if (!corpo.pai_id) delete corpo.pai_id;
+      // Criada pelo "+" de uma coluna do quadro: fica nela, se o estado não mudou.
+      if (padrao.coluna_id && corpo.estado === padrao.estado) corpo.coluna_id = padrao.coluna_id;
       const nova = await criarTarefa(corpo);
       guardarUltima(campos.lista_id);
       toast(`${codigo(nova)} criada.`);

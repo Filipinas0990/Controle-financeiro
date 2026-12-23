@@ -23,7 +23,7 @@ export {
 
 const ROTAS = {
   listas: '/listas-tarefas', tarefas: '/tarefas', projetos: '/projetos', marcos: '/marcos',
-  iniciativas: '/iniciativas', relacoes: '/relacoes-tarefas', visoes: '/visoes-tarefas',
+  iniciativas: '/iniciativas', relacoes: '/relacoes-tarefas', visoes: '/visoes-tarefas', colunas: '/colunas-tarefas',
 };
 
 export async function carregarTarefas() {
@@ -40,6 +40,7 @@ export function aplicarTarefas(d) {
   estado.iniciativas = d.iniciativas;
   estado.relacoesTarefas = d.relacoes;
   estado.visoesTarefas = d.visoes;
+  estado.colunasTarefas = d.colunas;
   estado.tarefasCarregadas = true;
 }
 
@@ -53,6 +54,7 @@ export const listasDaConta = () => [...estado.listasTarefas].sort(porOrdem);
 export const projetosDaConta = () => [...estado.projetos].sort(porOrdem);
 export const iniciativasDaConta = () => [...estado.iniciativas].sort(porOrdem);
 export const visoesDaConta = () => [...estado.visoesTarefas].sort(porOrdem);
+export const colunasDaConta = () => [...estado.colunasTarefas].sort(porOrdem);
 export const marcosDe = projetoId => estado.marcos.filter(m => m.projeto_id === projetoId)
   .sort((a, b) => String(a.data ?? '9999').localeCompare(String(b.data ?? '9999')) || porOrdem(a, b));
 
@@ -143,6 +145,46 @@ export const PRAZOS_FILTRO = { atrasada: 'Atrasadas', hoje: 'Hoje', semana: 'Est
 const PRAZOS_GRUPO = { atrasada: 'Atrasadas', hoje: 'Hoje', semana: 'Esta semana', depois: 'Mais adiante', sem: 'Sem prazo' };
 
 export const ORIGENS = { app: 'Criada no app', assistente: 'Assistente', telegram: 'Telegram', quadros: 'Quadros antigos', repeticao: 'Repetição' };
+
+/* ---------- Colunas do quadro ---------- */
+
+/**
+ * Colunas do quadro, só as dos estados que a lista usa (sem `estados`: todas).
+ * Enquanto as da conta não chegam, uma por estado (sem id de verdade: `fixa`).
+ */
+export function colunasDoQuadro(estados = null, colunas = estado.colunasTarefas) {
+  const daConta = colunas.length
+    ? [...colunas].sort(porOrdem)
+    : CONJUNTOS.completo.estados.map((e, i) => ({ id: `estado:${e}`, nome: ESTADOS[e].rotulo, estado: e, ordem: i, fixa: true }));
+  return estados ? daConta.filter(c => estados.includes(c.estado)) : daConta;
+}
+
+/**
+ * Em qual coluna a tarefa aparece: a dela (coluna_id), se for do mesmo estado;
+ * senão a primeira do estado; sem nenhuma, a primeira aberta/fechada como ela.
+ */
+export function colunaDaTarefa(t, colunas) {
+  const propria = t.coluna_id && colunas.find(c => c.id === t.coluna_id);
+  if (propria && propria.estado === t.estado) return propria;
+  return colunas.find(c => c.estado === t.estado)
+    ?? colunas.find(c => estaFechada(c.estado) === estaFechada(t.estado))
+    ?? colunas[0] ?? null;
+}
+
+/** Escondida na exibição? Exibições antigas guardam o estado: vale para a primeira coluna dele. */
+export function colunaEscondida(col, ocultas, colunas) {
+  if (ocultas.includes(col.id)) return true;
+  return ocultas.includes(col.estado) && colunas.find(c => c.estado === col.estado)?.id === col.id;
+}
+
+export function alternarEscondida(col, ocultas, colunas) {
+  if (!colunaEscondida(col, ocultas, colunas)) return [...ocultas, col.id];
+  const primeira = colunas.find(c => c.estado === col.estado)?.id === col.id;
+  return ocultas.filter(x => x !== col.id && !(primeira && x === col.estado));
+}
+
+/** Campos da tarefa que entra na coluna (coluna fixa não tem id para guardar). */
+export const camposDaColuna = col => (col.fixa ? { estado: col.estado } : { estado: col.estado, coluna_id: col.id });
 
 /* ---------- Exibição, filtros, grupos e ordem ---------- */
 

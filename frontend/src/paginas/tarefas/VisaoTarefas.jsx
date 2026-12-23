@@ -11,6 +11,7 @@ import {
   ESTADOS, PRIORIDADES, CONTEXTOS, PRAZOS_FILTRO, ORIGENS, FORMATOS, exibicaoCompleta, AGRUPAMENTOS, ORDENACOES, EXIBICAO_PADRAO, FILTROS_VAZIOS,
   filtrarTarefas, aplicarExibicao, ordenarTarefas, filtrosAtivos, ativa, arquivada, listasDaConta, projetosDaConta,
   rotulosDaConta, corDoRotulo, salvarTarefa, arquivarTarefa, excluirTarefa, criarVisao, salvarVisao, acharLista, acharProjeto,
+  colunasDoQuadro, colunaEscondida, alternarEscondida,
 } from '../../lib/tarefas.js';
 import {
   ComMenu, Opcoes, IconeEstado, PontoProjeto, opcoesEstado, opcoesPrioridade, opcoesProjeto,
@@ -164,7 +165,7 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
             <Icone nome="ajustes" />Exibição
           </button>
         )}>
-          {() => <PainelExibicao exib={exib} aoMudar={mudarExib} />}
+          {() => <PainelExibicao exib={exib} aoMudar={mudarExib} estados={estadosQuadro} />}
         </ComMenu>
 
         <div className="ml-auto flex items-center gap-2 max-sm:order-last max-sm:w-full">
@@ -339,7 +340,8 @@ function Linha({ rotulo, children }) {
 
 const seletorPequeno = 'h-8 rounded-lg border border-borda bg-superficie px-2 text-xs font-semibold text-texto focus:border-marca-600 focus:outline-none';
 
-function PainelExibicao({ exib, aoMudar }) {
+function PainelExibicao({ exib, aoMudar, estados }) {
+  const colunas = colunasDoQuadro(estados);
   return (
     <div className="flex flex-col py-1">
       <Linha rotulo="Densidade">
@@ -374,11 +376,11 @@ function PainelExibicao({ exib, aoMudar }) {
       {exib.formato === 'quadro' && (
         <div className="mt-1 border-t border-borda/70 px-2.5 pt-2">
           <p className="mb-1 text-2xs font-bold uppercase tracking-wider text-texto-3">Colunas escondidas</p>
-          {['triagem', 'backlog', 'em_revisao', 'cancelada', 'duplicada'].map(e => (
-            <label key={e} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-              <input type="checkbox" className="size-3.75 accent-[#0047ba]" checked={exib.colunasOcultas.includes(e)}
-                     onChange={() => aoMudar({ colunasOcultas: exib.colunasOcultas.includes(e) ? exib.colunasOcultas.filter(x => x !== e) : [...exib.colunasOcultas, e] })} />
-              <IconeEstado estado={e} />{ESTADOS[e].rotulo}
+          {colunas.map(c => (
+            <label key={c.id} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
+              <input type="checkbox" className="size-3.75 accent-[#0047ba]" checked={colunaEscondida(c, exib.colunasOcultas, colunas)}
+                     onChange={() => aoMudar({ colunasOcultas: alternarEscondida(c, exib.colunasOcultas, colunas) })} />
+              <IconeEstado estado={c.estado} /><span className="truncate">{c.nome}</span>
             </label>
           ))}
         </div>
