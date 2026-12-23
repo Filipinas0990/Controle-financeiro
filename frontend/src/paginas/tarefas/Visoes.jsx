@@ -16,7 +16,7 @@ import {
  * ------------------------------------------------------------------ */
 
 const avisar = falha => toast(traduzirErro(falha), 'erro');
-const ICONE_FORMATO = { lista: 'lista', quadro: 'quadro', linha: 'linha-tempo', calendario: 'calendario' };
+const ICONE_FORMATO = { lista: 'lista', quadro: 'quadro', linha: 'linha-tempo' };
 
 /** Filtro fixo de onde a visão foi salva ("lista:<id>", "projeto:<id>"). */
 export function baseDeChave(chave) {
@@ -76,7 +76,7 @@ export function Visoes() {
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-marca-50 text-marca-700"><Icone nome={ICONE_FORMATO[exib.formato] ?? 'lista'} className="size-4.5" /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-md font-bold text-texto">{v.nome}</span>
-                    <span className="block truncate text-xs text-texto-3">{origemDaChave(v.config?.base) ?? 'Lista removida'} · {FORMATOS[exib.formato]} · {nf ? `${nf} ${nf === 1 ? 'filtro' : 'filtros'}` : 'sem filtro'}</span>
+                    <span className="block truncate text-xs text-texto-3">{origemDaChave(v.config?.base) ?? 'Lista removida'} · {FORMATOS[exib.formato] ?? FORMATOS.lista} · {nf ? `${nf} ${nf === 1 ? 'filtro' : 'filtros'}` : 'sem filtro'}</span>
                   </span>
                   <span className="text-lg font-bold text-texto">{n}</span>
                 </a>

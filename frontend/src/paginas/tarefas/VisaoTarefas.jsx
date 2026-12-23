@@ -8,7 +8,7 @@ import { btn, cx, iconeBtn } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { Chave } from '../../componentes/EscolhaDeAreas.jsx';
 import {
-  ESTADOS, PRIORIDADES, CONTEXTOS, PRAZOS_FILTRO, ORIGENS, FORMATOS, AGRUPAMENTOS, ORDENACOES, EXIBICAO_PADRAO, FILTROS_VAZIOS,
+  ESTADOS, PRIORIDADES, CONTEXTOS, PRAZOS_FILTRO, ORIGENS, FORMATOS, exibicaoCompleta, AGRUPAMENTOS, ORDENACOES, EXIBICAO_PADRAO, FILTROS_VAZIOS,
   filtrarTarefas, aplicarExibicao, ordenarTarefas, filtrosAtivos, ativa, arquivada, listasDaConta, projetosDaConta,
   rotulosDaConta, corDoRotulo, salvarTarefa, arquivarTarefa, excluirTarefa, criarVisao, salvarVisao, acharLista, acharProjeto,
 } from '../../lib/tarefas.js';
@@ -19,18 +19,17 @@ import {
 import { FormatoLista } from './FormatoLista.jsx';
 import { FormatoQuadro } from './FormatoQuadro.jsx';
 import { FormatoLinhaTempo } from './FormatoLinhaTempo.jsx';
-import { FormatoCalendario } from './FormatoCalendario.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Uma visão de tarefas: Minhas tarefas, uma lista, um projeto, uma
- *  visão salva ou as arquivadas. Quatro formatos (lista, quadro, linha
- *  do tempo, calendário), filtro e exibição. O que a pessoa escolhe fica
+ *  visão salva ou as arquivadas. Três formatos (lista, quadro, linha
+ *  do tempo), filtro e exibição. O que a pessoa escolhe fica
  *  guardado no navegador por visão; "Salvar visão" grava na conta.
  * ------------------------------------------------------------------ */
 
 const avisar = falha => toast(traduzirErro(falha), 'erro');
 
-const ICONE_FORMATO = { lista: 'lista', quadro: 'quadro', linha: 'linha-tempo', calendario: 'calendario' };
+const ICONE_FORMATO = { lista: 'lista', quadro: 'quadro', linha: 'linha-tempo' };
 
 function lerGuardado(chave) {
   try { return JSON.parse(localStorage.getItem(`cf_tarefas_visao:${chave}`)) ?? null; } catch { return null; }
@@ -47,7 +46,7 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
   const estado = useEstado();
   const pilha = useLoja(pilhaModais);
   const inicial = visao?.config ?? lerGuardado(chave) ?? {};
-  const [exib, setExib] = useState({ ...EXIBICAO_PADRAO, ...inicial.exibicao });
+  const [exib, setExib] = useState(() => exibicaoCompleta(inicial.exibicao));
   const [filtros, setFiltros] = useState({ ...FILTROS_VAZIOS, ...inicial.filtros });
   const [selecionadas, setSelecionadas] = useState(() => new Set());
   const [foco, setFoco] = useState(-1);
@@ -55,7 +54,7 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
   // Trocou de visão (mesmo componente, outra chave): lê o que estava guardado nela.
   useEffect(() => {
     const salvo = visao?.config ?? lerGuardado(chave) ?? {};
-    setExib({ ...EXIBICAO_PADRAO, ...salvo.exibicao });
+    setExib(exibicaoCompleta(salvo.exibicao));
     setFiltros({ ...FILTROS_VAZIOS, ...salvo.filtros });
     setSelecionadas(new Set());
     setFoco(-1);
@@ -98,7 +97,7 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
 
   /* Salvar visão */
   const config = { exibicao: exib, filtros };
-  const mudouAVisao = visao && JSON.stringify(config) !== JSON.stringify({ exibicao: { ...EXIBICAO_PADRAO, ...visao.config.exibicao }, filtros: { ...FILTROS_VAZIOS, ...visao.config.filtros } });
+  const mudouAVisao = visao && JSON.stringify(config) !== JSON.stringify({ exibicao: exibicaoCompleta(visao.config.exibicao), filtros: { ...FILTROS_VAZIOS, ...visao.config.filtros } });
 
   function salvarComoVisao() {
     abrirModal('salvar-visao', {
@@ -207,8 +206,6 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
         <FormatoQuadro tarefas={visiveis} exib={exib} aoMudarExib={mudarExib} estados={estadosQuadro} novaTarefa={novaTarefa} />
       ) : exib.formato === 'linha' ? (
         <FormatoLinhaTempo tarefas={visiveis} exib={exib} aoMudarExib={mudarExib} />
-      ) : exib.formato === 'calendario' ? (
-        <FormatoCalendario tarefas={visiveis} exib={exib} aoMudarExib={mudarExib} novaTarefa={novaTarefa} />
       ) : (
         <FormatoLista
           tarefas={visiveis} exib={exib} selecionadas={selecionadas} aoSelecionar={alternarSelecao}
@@ -369,13 +366,6 @@ function PainelExibicao({ exib, aoMudar }) {
         <Linha rotulo="Escala">
           <select className={seletorPequeno} value={exib.escala} onChange={e => aoMudar({ escala: e.target.value })}>
             <option value="semana">Semana</option><option value="mes">Mês</option><option value="trimestre">Trimestre</option>
-          </select>
-        </Linha>
-      )}
-      {exib.formato === 'calendario' && (
-        <Linha rotulo="Calendário">
-          <select className={seletorPequeno} value={exib.modoCalendario} onChange={e => aoMudar({ modoCalendario: e.target.value })}>
-            <option value="mes">Mês</option><option value="semana">Semana</option>
           </select>
         </Linha>
       )}

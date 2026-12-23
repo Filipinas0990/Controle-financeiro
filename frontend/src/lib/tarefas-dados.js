@@ -146,7 +146,13 @@ export const ORIGENS = { app: 'Criada no app', assistente: 'Assistente', telegra
 
 /* ---------- Exibição, filtros, grupos e ordem ---------- */
 
-export const FORMATOS = { lista: 'Lista', quadro: 'Quadro', linha: 'Linha do tempo', calendario: 'Calendário' };
+export const FORMATOS = { lista: 'Lista', quadro: 'Quadro', linha: 'Linha do tempo' };
+
+/** Exibição com os padrões; um formato que saiu (o antigo calendário) volta para lista. */
+export function exibicaoCompleta(salva = {}) {
+  const exib = { ...EXIBICAO_PADRAO, ...salva };
+  return FORMATOS[exib.formato] ? exib : { ...exib, formato: 'lista' };
+}
 export const AGRUPAMENTOS = { estado: 'Estado', lista: 'Lista', projeto: 'Projeto', prioridade: 'Prioridade', contexto: 'Contexto', prazo: 'Prazo', nenhum: 'Sem grupos' };
 export const ORDENACOES = { prioridade: 'Prioridade', prazo: 'Prazo', novas: 'Mais novas', atualizadas: 'Mexidas por último', titulo: 'Título', manual: 'Manual' };
 
@@ -158,7 +164,6 @@ export const EXIBICAO_PADRAO = {
   subtarefas: true,
   concluidas: true,
   escala: 'mes',                 // linha do tempo: 'semana' | 'mes' | 'trimestre'
-  modoCalendario: 'mes',         // 'mes' | 'semana'
   colunasOcultas: ['cancelada', 'duplicada'],
 };
 
