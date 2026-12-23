@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline/promises';
 import bcrypt from 'bcryptjs';
 import { lerConfigBanco } from '../config.js';
-import { criarPool } from '../banco.js';
+import { criarPool, emTransacao } from '../banco.js';
 import { migrar } from '../migrar.js';
 import { SENHA_MINIMA } from '../util.js';
 
@@ -16,7 +16,7 @@ import { SENHA_MINIMA } from '../util.js';
  *  espaço do tipo da conta; para cuidar dos dois, crie uma de cada.
  *
  *  Conta que já existe (informe o --email dela):
- *    --trocar-senha                  pede uma senha nova
+ *    --trocar-senha                  pede uma senha nova e desconecta todos os aparelhos
  *    --trocar-tipo --tipo empresa    muda o tipo; os meses e lançamentos vão junto
  *
  *  A senha é sempre pedida sem aparecer na tela (nunca por argumento,
@@ -161,8 +161,11 @@ try {
       }
     }
     if (hash) {
-      await pool.query('update usuarios set senha_hash = $1 where id = $2', [hash, existente.id]);
-      console.log(`✓ Senha de ${email} atualizada.`);
+      await emTransacao(pool, async banco => {
+        await banco.query('update usuarios set senha_hash = $1 where id = $2', [hash, existente.id]);
+        await banco.query('delete from sessoes where user_id = $1', [existente.id]);
+      });
+      console.log(`✓ Senha de ${email} atualizada. Todos os aparelhos foram desconectados.`);
     }
   } else {
     if (trocarSenha || trocarTipo) falhar(`Não existe conta com ${email}.`);

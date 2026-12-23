@@ -1,9 +1,8 @@
 import Fastify from 'fastify';
 import fastifyCookie from '@fastify/cookie';
-import fastifyJwt from '@fastify/jwt';
 import fastifyRateLimit from '@fastify/rate-limit';
 
-import { rotasAuth, COOKIE_SESSAO } from './rotas/auth.js';
+import { rotasAuth, COOKIE_SESSAO, gravarCookie } from './rotas/auth.js';
 import { rotasMeses } from './rotas/meses.js';
 import { rotasTransacoes } from './rotas/transacoes.js';
 import { rotasLogs } from './rotas/logs.js';
@@ -26,13 +25,14 @@ import { criarRobo } from './telegram/robo.js';
 import { responder } from './assistente/nucleo.js';
 import { lancarProposta } from './assistente/lancar.js';
 import { instalarBloqueioDeIp } from './bloqueio-ip.js';
+import { criarSessoes } from './sessoes.js';
 
 /* ------------------------------------------------------------------ *
  *  Monta a aplicação Fastify
  *
- *  A API não guarda estado em memória (a sessão vai num JWT assinado,
- *  dentro de um cookie httpOnly): qualquer réplica atende qualquer
- *  pedido, então dá para rodar quantas forem precisas atrás do balanceador.
+ *  A API não guarda estado em memória (a sessão fica no banco, com o
+ *  código num cookie httpOnly: src/sessoes.js): qualquer réplica atende
+ *  qualquer pedido, então dá para rodar quantas forem precisas.
  *
  *  Padrão das rotas (vale para toda rota nova):
  *    - Tudo em /api/v1. Mudança que quebra o front vira /api/v2.
@@ -62,7 +62,7 @@ import { instalarBloqueioDeIp } from './bloqueio-ip.js';
 
 export const PREFIXO_API = '/api/v1';
 
-export async function construirApp({ config, pool, central }) {
+export async function construirApp({ config, pool, central, sessoes = criarSessoes({ pool, diasParada: config.duracaoSessaoDias }) }) {
   const app = Fastify({
     logger: { level: config.nivelLog },
     // O nginx fica na frente: confia no X-Forwarded-For vindo da rede interna.
@@ -73,6 +73,7 @@ export async function construirApp({ config, pool, central }) {
 
   app.decorate('pool', pool);
   app.decorate('central', central);
+  app.decorate('sessoes', sessoes);
 
   // Robô do Telegram: só existe com token (src/telegram/). Usa o mesmo núcleo do assistente do app.
   const telegram = config.telegramToken ? criarClienteTelegram(config.telegramToken) : null;
@@ -84,22 +85,21 @@ export async function construirApp({ config, pool, central }) {
     : { tratar: async () => {} };
 
   await app.register(fastifyCookie);
-  await app.register(fastifyJwt, {
-    secret: config.segredoJwt,
-    cookie: { cookieName: COOKIE_SESSAO, signed: false },
-    sign: { expiresIn: `${config.duracaoSessaoDias}d` },
-  });
   // O limite é por réplica (fica em memória). Serve para frear tentativa
   // de senha; para um limite global, troque o store por Redis.
   await app.register(fastifyRateLimit, { global: false });
 
   /** onRequest das rotas protegidas: sem sessão válida, 401 antes de ler o corpo. */
   app.decorate('autenticar', async (request, reply) => {
-    try {
-      await request.jwtVerify();
-    } catch {
+    // O SSE escreve a resposta por fora do Fastify: um cookie novo ali se perderia.
+    const trocar = !request.routeOptions?.config?.semTrocaDeCookie;
+    const sessao = await sessoes.conferir(request.cookies[COOKIE_SESSAO], { trocar });
+    if (sessao?.copia) request.log.warn({ usuario: sessao.userId, ip: request.ip }, 'Cookie copiado em uso: sessão derrubada');
+    if (!sessao || sessao.copia) {
       return reply.code(401).send({ erro: 'Sua sessão expirou. Entre de novo.', codigo: 'sem_sessao' });
     }
+    if (sessao.cookieNovo) gravarCookie(reply, config, { cookie: sessao.cookieNovo, venceEm: sessao.venceEm });
+    request.user = { sub: sessao.userId, sessao: sessao.id, venceEm: sessao.venceEm };
   });
 
   app.setErrorHandler((erro, request, reply) => {

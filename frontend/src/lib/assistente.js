@@ -280,6 +280,6 @@ export const usoDoMes = () => api('/assistente/uso');
 export const statusTelegram = () => api('/telegram/vinculo');
 
 /** { link, validadeMinutos }: link de uso único para abrir o robô já conectando a conta. */
-export const conectarTelegram = () => api('/telegram/vinculo', { metodo: 'POST' });
+export const conectarTelegram = senha => api('/telegram/vinculo', { metodo: 'POST', corpo: { senha_atual: senha } });
 
 export const desconectarTelegram = () => api('/telegram/vinculo', { metodo: 'DELETE' });

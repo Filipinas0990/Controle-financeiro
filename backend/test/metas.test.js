@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { construirApp } from '../src/app.js';
 import { COOKIE_SESSAO } from '../src/rotas/auth.js';
+import { COOKIE_TESTE, sessoesFalsas } from './apoio.js';
 import {
   periodoDe, andarPeriodo, intervaloDoPeriodo, rotuloDoPeriodo, progressoDaMeta,
   segundaDe, revisaoDaVez, situacaoDaRevisao, rotuloDaRevisao,
@@ -147,10 +148,10 @@ function bancoFalso({ valorFonte = 7 } = {}) {
 
 async function montar(opcoes) {
   const banco = bancoFalso(opcoes);
-  const config = { segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0 };
-  const app = await construirApp({ config, pool: banco.pool, central: { encerrar: async () => {}, assinar: () => () => {} } });
+  const config = { duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0 };
+  const app = await construirApp({ config, sessoes: sessoesFalsas(), pool: banco.pool, central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
-  const cookies = { [COOKIE_SESSAO]: app.jwt.sign({ sub: 'u' }) };
+  const cookies = { [COOKIE_SESSAO]: COOKIE_TESTE };
   const pedir = (method, url, payload) => app.inject({ method, url, payload, cookies });
   return { app, ...banco, pedir };
 }

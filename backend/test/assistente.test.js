@@ -5,6 +5,7 @@ import Fastify from 'fastify';
 import { rotasAssistente } from '../src/rotas/assistente.js';
 import { construirApp } from '../src/app.js';
 import { COOKIE_SESSAO } from '../src/rotas/auth.js';
+import { COOKIE_TESTE, sessoesFalsas } from './apoio.js';
 import { cifrar } from '../src/cifra.js';
 
 const CIFRA = 'ab'.repeat(32);   // CHAVE_CIFRA de teste
@@ -83,12 +84,12 @@ test('as categorias mandadas à IA vêm do servidor (inclui as criadas da conta)
 test('conta no limite do mês: 429 limite_ia e a IA nem é chamada', async () => {
   const grok = grokFalso();
   const config = {
-    segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false,
+    duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false,
     chaveCifra: CIFRA, xaiModelo: 'grok-4.3', limiteMensalUsd: 3,
   };
-  const app = await construirApp({ config, pool: poolFalso({ gasto: 3.2 }), central: { encerrar: async () => {}, assinar: () => () => {} } });
+  const app = await construirApp({ config, sessoes: sessoesFalsas(), pool: poolFalso({ gasto: 3.2 }), central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
-  const token = app.jwt.sign({ sub: 'u' });
+  const token = COOKIE_TESTE;
   const r = await app.inject({ method: 'POST', url: '/api/v1/assistente/mensagens', payload: { texto: 'oi' }, cookies: { [COOKIE_SESSAO]: token } });
   assert.equal(r.statusCode, 429);
   assert.equal(r.json().codigo, 'limite_ia');

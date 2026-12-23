@@ -6,9 +6,9 @@ import { btn, cx, erro as classeErro } from '../../estilos/classes.js';
 import { Icone } from '../../componentes/Icone.jsx';
 import { Bloco, CampoSenha } from './pecas.jsx';
 
-/* Aba Senha: troca a senha pedindo a atual. */
+/* Troca a senha pedindo a atual (dentro da aba Segurança). */
 
-export function AbaSenha() {
+export function TrocarSenha({ aoTrocar }) {
   const [atual, setAtual] = useState('');
   const [nova, setNova] = useState('');
   const [repetida, setRepetida] = useState('');
@@ -24,7 +24,8 @@ export function AbaSenha() {
     try {
       await trocarSenha(atual, nova);
       setAtual(''); setNova(''); setRepetida('');
-      toast('Senha trocada. Use a nova no próximo login.');
+      toast('Senha trocada. Os outros aparelhos foram desconectados.');
+      aoTrocar();
     } catch (falha) {
       setErro(traduzirErro(falha));
     } finally {

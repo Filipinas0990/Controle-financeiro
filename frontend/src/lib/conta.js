@@ -26,13 +26,18 @@ export const salvarPerfil = campos => api('/conta', { metodo: 'PATCH', corpo: ca
 
 export const trocarSenha = (atual, nova) => api('/conta/senha', { metodo: 'PUT', corpo: { senha_atual: atual, senha_nova: nova } });
 
+/** Aparelhos conectados: [{ id, aparelho, criada_em, usada_em, atual }] */
+export const listarAparelhos = () => api('/sessoes');
+export const derrubarAparelho = id => api(`/sessoes/${id}`, { metodo: 'DELETE' });
+export const sairDosOutros = () => api('/sessoes', { metodo: 'DELETE' });
+
 /** Confere a chave no provedor e lista os modelos. Sem chave, usa a guardada (mesmo provedor). → { modelos, sugerido } */
 export const listarModelosIa = (provedor, chave) =>
   api('/conta/ia/verificacao', { metodo: 'POST', corpo: chave ? { provedor, chave } : { provedor } });
 
-/** Escolhe provedor e modelo; com chave, cadastra (ou troca) a chave também. */
-export const salvarIa = ({ provedor, modelo, chave }) =>
-  api('/conta/ia', { metodo: 'PUT', corpo: chave ? { provedor, modelo, chave } : { provedor, modelo } }).then(aplicar);
+/** Escolhe provedor e modelo; com chave, cadastra (ou troca) a chave também, o que pede a senha. */
+export const salvarIa = ({ provedor, modelo, chave, senha }) =>
+  api('/conta/ia', { metodo: 'PUT', corpo: chave ? { provedor, modelo, chave, senha_atual: senha } : { provedor, modelo } }).then(aplicar);
 
 export const removerIa = () => api('/conta/ia', { metodo: 'DELETE' }).then(aplicar);
 

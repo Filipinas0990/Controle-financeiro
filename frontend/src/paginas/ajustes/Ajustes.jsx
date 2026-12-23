@@ -7,7 +7,7 @@ import { traduzirErro } from '../../lib/erros.js';
 import { cx, erro as classeErro, tituloPagina } from '../../estilos/classes.js';
 import { AvisoDemo } from './pecas.jsx';
 import { AbaConta } from './AbaConta.jsx';
-import { AbaSenha } from './AbaSenha.jsx';
+import { AbaSeguranca } from './AbaSeguranca.jsx';
 import { AbaFinancas } from './AbaFinancas.jsx';
 import { AbaIa } from './AbaIa.jsx';
 import { AbaMenu } from './AbaMenu.jsx';
@@ -17,7 +17,7 @@ import { AbaEstudos } from './AbaEstudos.jsx';
 /* ------------------------------------------------------------------ *
  *  Ajustes (#/ajustes/<aba>)
  *
- *  Um cartão com abas: a conta (nome, @, e-mail), o menu e a senha, depois
+ *  Um cartão com abas: a conta (nome, @, e-mail), o menu e a segurança, depois
  *  uma aba por módulo: Finanças (categorias, limites, metas, renda), Treinos, Estudos
  *  e a IA. A aba de um módulo desligado no menu sai da barra, mas o link
  *  direto continua abrindo. A aba fica na URL (o aviso de chave usa
@@ -27,7 +27,7 @@ import { AbaEstudos } from './AbaEstudos.jsx';
 const ABAS = [
   { id: 'conta', rotulo: 'Conta' },
   { id: 'menu', rotulo: 'Menu' },
-  { id: 'senha', rotulo: 'Senha' },
+  { id: 'seguranca', rotulo: 'Segurança' },
   { id: 'financas', rotulo: 'Finanças' },
   { id: 'treinos', rotulo: 'Treinos', area: 'treinos' },
   { id: 'estudos', rotulo: 'Estudos', area: 'estudos' },
@@ -35,7 +35,7 @@ const ABAS = [
 ];
 
 // Endereços antigos, de antes das abas por módulo.
-const ANTIGAS = { metas: 'financas', categorias: 'financas' };
+const ANTIGAS = { senha: 'seguranca', metas: 'financas', categorias: 'financas' };
 
 export function Ajustes() {
   const estado = useEstado();
@@ -60,7 +60,7 @@ export function Ajustes() {
   let painel;
   if (aba === 'financas') painel = <AbaFinancas />;
   else if (estado.demo) painel = <AvisoDemo />;
-  else if (aba === 'senha') painel = <AbaSenha />;
+  else if (aba === 'seguranca') painel = <AbaSeguranca />;
   else if (aba === 'menu') painel = <AbaMenu />;
   else if (aba === 'treinos') painel = <AbaTreinos />;
   else if (aba === 'estudos') painel = <AbaEstudos />;
@@ -73,7 +73,7 @@ export function Ajustes() {
     <section className="flex flex-col rounded-3xl border border-borda/80 bg-superficie shadow-card">
       <header className="border-b border-borda px-4 py-4 sm:px-7 sm:py-5">
         <h1 className={tituloPagina}>Ajustes</h1>
-        <p className="mt-0.5 text-sm text-texto-2">Sua conta, o menu, a senha e os ajustes de cada módulo.</p>
+        <p className="mt-0.5 text-sm text-texto-2">Sua conta, o menu, a segurança e os ajustes de cada módulo.</p>
       </header>
 
       <nav className="flex gap-6 overflow-x-auto border-b border-borda px-4 [scrollbar-width:none] sm:gap-9 sm:px-7" role="tablist" aria-label="Ajustes">

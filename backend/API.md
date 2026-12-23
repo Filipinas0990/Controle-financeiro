@@ -5,8 +5,8 @@ O método diz a ação: `GET` lê, `POST` cria, `PATCH` muda só os campos envia
 
 | Área | Rotas |
 |---|---|
-| Sessão | `POST /sessao` entra · `GET /sessao` quem sou · `DELETE /sessao` sai · `POST /usuarios` cria conta (token) |
-| Conta | `GET PATCH /conta` · `PUT /conta/senha` · `PUT /conta/menu` áreas escondidas do menu · `PUT DELETE /conta/ia` · `POST /conta/ia/verificacao` confere a chave da IA |
+| Sessão | `POST /sessao` entra · `GET /sessao` quem sou · `DELETE /sessao` sai · `GET DELETE /sessoes` aparelhos conectados e sair dos outros · `DELETE /sessoes/:id` derruba um · `POST /usuarios` cria conta (token) |
+| Conta | `GET PATCH /conta` · `PUT /conta/senha` (derruba os outros aparelhos) · `PUT /conta/menu` áreas escondidas do menu · `PUT DELETE /conta/ia` (chave nova pede `senha_atual`) · `POST /conta/ia/verificacao` confere a chave da IA |
 | Meses | `GET POST /meses` (um ou vários) · `PATCH /meses/:id` |
 | Lançamentos | `GET POST /transacoes` (um ou vários) · `PATCH DELETE /transacoes/:id` · `POST /transacoes/:id/abatimentos` paga uma parte · `GET /abatimentos?transacao_id=` |
 | Histórico | `GET /logs?mes_id=` · `POST /logs` |
@@ -17,7 +17,7 @@ O método diz a ação: `GET` lê, `POST` cria, `PATCH` muda só os campos envia
 | Tarefas | `GET POST /quadros`, `/colunas` e `/cartoes` · `PATCH DELETE` em `/:id` · `POST /quadros/:id/colunas/renumeracao` e `/colunas/:id/cartoes/renumeracao` |
 | Assistente | `GET DELETE /assistente/conversa` · `POST /assistente/mensagens` · `PATCH /assistente/propostas/:id` · `POST /assistente/propostas/:id/lancamentos` · `GET /assistente/uso` |
 | Extratos | `POST /extratos/leitura` lê o extrato com a IA e devolve os lançamentos (não grava nada) |
-| Telegram | `GET POST DELETE /telegram/vinculo` situação, link de conexão e desconectar · `POST /telegram/webhook` (quem chama é o Telegram) |
+| Telegram | `GET POST DELETE /telegram/vinculo` situação, link de conexão (pede `senha_atual`) e desconectar · `POST /telegram/webhook` (quem chama é o Telegram) |
 | Treinos | `GET POST /exercicios`, `/fichas`, `/treinos`, `/treinos-planejados` e `/programas` (com as sessões) · `PATCH DELETE` em `/:id` · `GET /checkins-treino` · `PUT /checkins-treino/:data` (o primeiro pede `autorizo`) · `DELETE /checkins-treino` apaga e tira a autorização · `GET PUT PATCH /preferencias/treinos` · `DELETE /modulos/treinos?confirmar=excluir-tudo` |
 | Estudos | `GET POST /materias`, `/sessoes-estudo` e `/baralhos` · `PATCH DELETE` em `/:id` · `GET POST /baralhos/:id/cartoes` · `GET /cartoes-revisao?hoje=` · `PATCH DELETE /cartoes-revisao/:id` · `POST /cartoes-revisao/:id/respostas` · `GET /revisoes` · `GET PUT /preferencias/estudos` |
 | Outros | `GET /eventos` avisos em tempo real (SSE) · `GET /saude` API e banco no ar |

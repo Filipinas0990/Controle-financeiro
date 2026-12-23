@@ -22,7 +22,7 @@ Aplicação web para acompanhar receitas, despesas e contas a pagar, com contas 
 ## 🛠️ Tecnologias
 
 - **Front:** [React](https://react.dev) 19 + [Vite](https://vite.dev) + [Tailwind CSS](https://tailwindcss.com) 4
-- **API:** [Fastify](https://fastify.dev) 5 (Node 24), sessão em cookie JWT `httpOnly`, senhas com bcrypt
+- **API:** [Fastify](https://fastify.dev) 5 (Node 24), sessão em cookie `httpOnly` guardada no banco, senhas com bcrypt
 - **Banco:** [PostgreSQL](https://www.postgresql.org) 17
 - **Tempo real:** Server-Sent Events + `LISTEN/NOTIFY` do Postgres
 - **Servidor:** Ubuntu com [nginx](https://nginx.org) (front + proxy da API), [certbot](https://certbot.eff.org) (HTTPS grátis da Let's Encrypt) e Docker Compose (banco + API)
@@ -179,7 +179,7 @@ backend/                  todo o back-end: API, banco e Docker
 ├── migracoes/            SQL versionado: tabelas, índices e gatilhos de aviso
 └── src/
     ├── servidor.js         sobe, migra, escuta e desliga com calma (SIGTERM)
-    ├── app.js              Fastify: cookie, JWT, limite de tentativas, erros
+    ├── app.js              Fastify: cookie, sessão, limite de tentativas, erros
     ├── rotas/              auth, meses, transacoes (+ abater), limites, compromissos, logs, eventos (SSE), saude, extratos, assistente
     ├── ia.js               pedido ao Grok (xAI) e regras de leitura, usados por extratos e assistente
     ├── assistente/         núcleo do assistente (app e Telegram), lançar proposta, repetidos
@@ -221,7 +221,7 @@ O estado fica num objeto simples (`frontend/src/lib/estado.js`). Quem muda chama
 ## 🔒 Segurança
 
 - Senhas com bcrypt. O login tem limite de 10 tentativas a cada 15 minutos e demora o mesmo tempo com ou sem conta existente.
-- A sessão fica num cookie `httpOnly`, `Secure` e `SameSite=Lax`, que o JavaScript da página não lê. Vale 7 dias e é renovada com o uso.
+- A sessão fica num cookie `httpOnly`, `Secure` e `SameSite=Lax`, que o JavaScript da página não lê. Cai após 7 dias sem uso ou 30 no total, e dá para derrubar em Ajustes → Segurança ([como funciona](docs/seguranca/SESSAO.md)).
 - A API responde com `Cache-Control: no-store`, para que nenhum cache no caminho guarde dados de uma conta.
 - Cada registro pertence a um usuário. As chaves estrangeiras compostas `(id, user_id)` impedem, no próprio banco, ligar dados de contas diferentes, e a `(user_id, contexto)` mantém cada mês no espaço do tipo da conta.
 - No servidor, o banco e a API não ficam expostos: só o nginx abre porta (80 e 443). Banco e API escutam apenas no `127.0.0.1`.

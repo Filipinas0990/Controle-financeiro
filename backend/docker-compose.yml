@@ -42,7 +42,6 @@ services:
     init: true
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-financeiro}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-financeiro}
-      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (npm run criar-env)}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       PG_POOL_MAX: ${PG_POOL_MAX:-10}
       LOG_LEVEL: ${LOG_LEVEL:-info}

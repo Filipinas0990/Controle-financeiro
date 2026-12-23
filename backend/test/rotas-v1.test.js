@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { construirApp } from '../src/app.js';
 import { COOKIE_SESSAO } from '../src/rotas/auth.js';
+import { COOKIE_TESTE, sessoesFalsas } from './apoio.js';
 
 /* O mapa das rotas /api/v1: cada rota renomeada existe no caminho novo
    (sem sessão: 401, nunca 404 ou 410), e a conclusão de compromisso por
@@ -16,10 +17,10 @@ async function montar() {
     if (texto.startsWith('update compromissos')) return { rows: [{ id: valores[0], concluidas: valores[3] ? [valores[2]] : [] }] };
     return { rows: [] };
   };
-  const config = { segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0, tokenCadastro: 'k'.repeat(64) };
-  const app = await construirApp({ config, pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
+  const config = { duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0, tokenCadastro: 'k'.repeat(64) };
+  const app = await construirApp({ config, sessoes: sessoesFalsas(), pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
-  return { app, sql, cookies: { [COOKIE_SESSAO]: app.jwt.sign({ sub: 'u' }) } };
+  return { app, sql, cookies: { [COOKIE_SESSAO]: COOKIE_TESTE } };
 }
 
 const PROTEGIDAS = [

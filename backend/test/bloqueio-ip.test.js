@@ -39,7 +39,7 @@ function bancoFalso({ bloqueados = [], falharContagem = false } = {}) {
 
 async function montar(opcoes) {
   const pool = bancoFalso(opcoes);
-  const config = { segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0, tokenCadastro: TOKEN };
+  const config = { duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0, tokenCadastro: TOKEN };
   const app = await construirApp({ config, pool, central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
   const pedir = (method, url, remoteAddress, extra = {}) => app.inject({ method, url: `/api/v1${url}`, remoteAddress, ...extra });

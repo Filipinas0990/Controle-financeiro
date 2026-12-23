@@ -1,12 +1,13 @@
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { erroHttp } from '../util.js';
+import { exigirSenha } from '../senha.js';
 
 /* ------------------------------------------------------------------ *
  *  /api/v1/telegram: o robô do Telegram
  *
  *    POST   /telegram/webhook   o Telegram avisa de cada mensagem (sem sessão;
  *                               protegido pelo cabeçalho secreto)
- *    POST   /telegram/vinculo   gera o link de conexão (201; uso único, 10 min)
+ *    POST   /telegram/vinculo   { senha_atual } gera o link de conexão (201; uso único, 10 min)
  *    GET    /telegram/vinculo   { ligado, conectado: { nome } | null, robo }
  *    DELETE /telegram/vinculo   desconecta a conta
  *
@@ -56,9 +57,18 @@ export async function rotasTelegram(app, { config, telegram, tratarAviso }) {
   await app.register(async (rotas) => {
     rotas.addHook('onRequest', app.autenticar);
 
-    rotas.post('/telegram/vinculo', async (request, reply) => {
+    rotas.post('/telegram/vinculo', {
+      config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+      schema: {
+        body: {
+          type: 'object', required: ['senha_atual'], additionalProperties: false,
+          properties: { senha_atual: { type: 'string', maxLength: 200 } },
+        },
+      },
+    }, async (request, reply) => {
       if (!ligado()) throw erroHttp(503, 'O Telegram não está ligado neste servidor.', 'telegram_desligado');
       const userId = request.user.sub;
+      await exigirSenha(app.pool, userId, request.body.senha_atual);
       const codigo = randomBytes(18).toString('base64url');   // 24 caracteres [A-Za-z0-9_-]
       await app.pool.query('delete from telegram_codigos where user_id = $1 or expira_em < now()', [userId]);
       await app.pool.query(

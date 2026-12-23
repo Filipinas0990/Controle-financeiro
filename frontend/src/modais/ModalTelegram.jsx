@@ -6,12 +6,12 @@ import { toast } from '../lib/toasts.js';
 import { btn, cx, erro as classeErro } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { Modal, modalInfo } from './Modal.jsx';
+import { CampoSenha } from '../paginas/ajustes/pecas.jsx';
 
 /* ------------------------------------------------------------------ *
  *  Janela: conectar o Telegram
  *
- *  Gera o link de uso único ao abrir (se ainda não estiver conectado) e
- *  mostra "Abrir o Telegram". Depois do toque, consulta a cada 3 s até a
+ *  Pede a senha, gera o link de uso único e mostra "Abrir o Telegram". Depois do toque, consulta a cada 3 s até a
  *  pessoa tocar em "Começar" no robô (ou o link vencer). Textos simples:
  *  qualquer pessoa da conta usa, não só quem entende de tecnologia.
  * ------------------------------------------------------------------ */
@@ -25,6 +25,7 @@ export function ModalTelegram({ id }) {
   const estado = useEstado();
   const [status, setStatus] = useState(null);       // { ligado, conectado, robo }
   const [link, setLink] = useState(null);
+  const [senha, setSenha] = useState('');
   const [esperando, setEsperando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
@@ -32,19 +33,23 @@ export function ModalTelegram({ id }) {
 
   async function gerarLink() {
     setErro('');
+    setOcupado(true);
     try {
-      const r = await conectarTelegram();
+      const r = await conectarTelegram(senha);
       setLink(r.link);
+      setSenha('');
       geradoEm.current = Date.now();
     } catch (falha) {
       setErro(traduzirErro(falha));
+    } finally {
+      setOcupado(false);
     }
   }
 
   useEffect(() => {
     if (estado.demo) return;
     statusTelegram()
-      .then((s) => { setStatus(s); if (s.ligado && !s.conectado) gerarLink(); })
+      .then(setStatus)
       .catch(falha => setErro(traduzirErro(falha)));
   }, [estado.demo]);
 
@@ -55,7 +60,7 @@ export function ModalTelegram({ id }) {
       if (Date.now() - geradoEm.current > VALIDADE_MS) {
         setEsperando(false);
         setLink(null);
-        setErro('O link venceu. Toque em "Gerar outro link".');
+        setErro('O link venceu. Digite a senha para gerar outro.');
         return;
       }
       try {
@@ -77,7 +82,6 @@ export function ModalTelegram({ id }) {
       setStatus(s => ({ ...s, conectado: null }));
       setLink(null);
       toast('Telegram desconectado desta conta.');
-      gerarLink();
     } catch (falha) {
       setErro(traduzirErro(falha));
     } finally {
@@ -124,7 +128,7 @@ export function ModalTelegram({ id }) {
       <>
         <p className="text-md text-texto-2">Lance pelo celular mandando foto, PDF, áudio ou texto para o robô, sem abrir o app.</p>
         <ol className="flex flex-col gap-3">
-          <li className={passo}><b>1</b><span>Toque em <strong>Abrir o Telegram</strong>.</span></li>
+          <li className={passo}><b>1</b><span>{link ? 'Toque' : 'Digite sua senha, gere o link e toque'} em <strong>Abrir o Telegram</strong>.</span></li>
           <li className={passo}><b>2</b><span>No Telegram, toque em <strong>Começar</strong>.</span></li>
           <li className={passo}><b>3</b><span>Pronto! Esta janela avisa quando conectar.</span></li>
         </ol>
@@ -134,9 +138,12 @@ export function ModalTelegram({ id }) {
             <Icone nome="telegram" />Abrir o Telegram
           </a>
         ) : (
-          <button type="button" className={cx(btn('marca', { tamanho: 'grande' }), 'self-start')} onClick={gerarLink}>
-            <Icone nome="repetir" />Gerar outro link
-          </button>
+          <form noValidate className="flex flex-col gap-3" onSubmit={e => { e.preventDefault(); gerarLink(); }}>
+            <CampoSenha rotulo="Sua senha do app" dica="(para confirmar que é você)" valor={senha} aoMudar={setSenha} autoComplete="current-password" />
+            <button type="submit" className={cx(btn('marca', { tamanho: 'grande' }), 'self-start')} disabled={ocupado || !senha}>
+              <Icone nome="link" />{ocupado ? 'Gerando…' : 'Gerar o link'}
+            </button>
+          </form>
         )}
         {esperando && (
           <p className="flex items-center gap-2 text-sm text-texto-2" role="status">

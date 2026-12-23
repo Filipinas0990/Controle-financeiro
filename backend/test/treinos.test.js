@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { construirApp } from '../src/app.js';
 import { COOKIE_SESSAO } from '../src/rotas/auth.js';
+import { COOKIE_TESTE, sessoesFalsas } from './apoio.js';
 import { PREFERENCIAS_TREINO_PADRAO } from '../src/compartilhado/treinos.js';
 
 /* Rotas de treinos com um banco falso: registra cada SQL e devolve a linha. */
@@ -23,10 +24,10 @@ async function montar({ contagem = 0, existe = true, repetido = false, preferenc
     if (texto.startsWith('delete')) return { rowCount: existe ? 1 : 0 };
     return { rows: [] };
   };
-  const config = { segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0 };
-  const app = await construirApp({ config, pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
+  const config = { duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0 };
+  const app = await construirApp({ config, sessoes: sessoesFalsas(), pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
-  const cookies = { [COOKIE_SESSAO]: app.jwt.sign({ sub: 'u' }) };
+  const cookies = { [COOKIE_SESSAO]: COOKIE_TESTE };
   const pedir = (method, url, payload) => app.inject({ method, url: `/api/v1${url}`, payload, cookies });
   return { app, sql, pedir };
 }

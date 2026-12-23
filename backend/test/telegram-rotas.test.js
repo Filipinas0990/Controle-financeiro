@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import bcrypt from 'bcryptjs';
 import Fastify from 'fastify';
 import { rotasTelegram } from '../src/rotas/telegram.js';
 
 /* Webhook e vínculo do Telegram. Rode com: cd api && node --test "test/*.test.js" */
 
 const SEGREDO = 's'.repeat(40);
+const HASH = bcrypt.hashSync('senha-certa', 4);
 
 async function montar({ token = 'token-falso', vinculo = null } = {}) {
   const avisosVistos = new Set();
@@ -18,6 +20,7 @@ async function montar({ token = 'token-falso', vinculo = null } = {}) {
       avisosVistos.add(p[0]);
       return { rows: [], rowCount: 1 };
     }
+    if (s.startsWith('select email, senha_hash')) return { rows: [{ senha_hash: HASH }] };
     if (s.startsWith('select chat_id, nome from telegram_vinculos')) return { rows: vinculo ? [vinculo] : [] };
     return { rows: [], rowCount: 1 };
   };
@@ -62,7 +65,10 @@ test('webhook: responde 200 na hora, trata uma vez e ignora o reenvio', async ()
 
 test('vínculo: link de uso único para o robô', async () => {
   const { app, sql } = await montar();
-  const r = await app.inject({ method: 'POST', url: '/api/v1/telegram/vinculo' });
+  const errada = await app.inject({ method: 'POST', url: '/api/v1/telegram/vinculo', payload: { senha_atual: 'errada' } });
+  assert.equal(errada.statusCode, 403);
+  assert.ok(!sql.some(s => s.startsWith('insert into telegram_codigos')));
+  const r = await app.inject({ method: 'POST', url: '/api/v1/telegram/vinculo', payload: { senha_atual: 'senha-certa' } });
   assert.equal(r.statusCode, 201);
   assert.match(r.json().link, /^https:\/\/t\.me\/kelmor_bot\?start=[A-Za-z0-9_-]{24}$/);
   assert.ok(sql.some(s => s.startsWith('insert into telegram_codigos')));

@@ -24,9 +24,10 @@ async function montar({ tokenCadastro = TOKEN } = {}) {
         ? [{ id: 'u', email: 'eu@exemplo.com', nome: 'Eu', username: null, tipo: 'pessoal', senha_hash: HASH_CERTO, ia: false }]
         : [] };
     }
+    if (texto.startsWith('insert into sessoes')) return { rows: [{ id: 's', vence_em: new Date(Date.now() + 86_400_000) }] };
     return { rows: [] };
   };
-  const config = { segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0, tokenCadastro };
+  const config = { duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0, tokenCadastro };
   const app = await construirApp({ config, pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
   const criar = (payload, token = TOKEN) => app.inject({

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
 import { construirApp } from '../src/app.js';
 import { COOKIE_SESSAO } from '../src/rotas/auth.js';
+import { COOKIE_TESTE, sessoesFalsas } from './apoio.js';
 import { cifrar, decifrar } from '../src/cifra.js';
 import { iaDaConta } from '../src/chave-ia.js';
 
@@ -71,10 +72,10 @@ async function montar() {
     }
     return { rows: [] };
   };
-  const config = { segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, chaveCifra: CIFRA, xaiModelo: 'grok-4.3', limiteMensalUsd: 3 };
-  const app = await construirApp({ config, pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
+  const config = { duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, chaveCifra: CIFRA, xaiModelo: 'grok-4.3', limiteMensalUsd: 3 };
+  const app = await construirApp({ config, sessoes: sessoesFalsas(), pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
-  const cookies = { [COOKIE_SESSAO]: app.jwt.sign({ sub: 'u' }) };
+  const cookies = { [COOKIE_SESSAO]: COOKIE_TESTE };
   const pedir = (method, url, payload) => app.inject({ method, url, payload, cookies });
   return { app, conta, pedir };
 }
@@ -110,7 +111,7 @@ test('conta: confere a chave, lista os modelos de conversa e guarda tudo cifrado
   assert.equal(pedidos[0].auth, `Bearer ${CHAVE_OPENAI}`);
   assert.equal(conta.ia_chave, null, 'listar não guarda nada');
 
-  const r = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'openai', modelo: 'gpt-5-mini', chave: CHAVE_OPENAI });
+  const r = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'openai', modelo: 'gpt-5-mini', chave: CHAVE_OPENAI, senha_atual: 'senha-certa' });
   assert.equal(r.statusCode, 200);
   assert.ok(!r.body.includes(CHAVE_OPENAI), 'a resposta não pode trazer a chave');
   assert.deepEqual(
@@ -143,27 +144,40 @@ test('conta: confere a chave, lista os modelos de conversa e guarda tudo cifrado
 test('conta: chave fora do formato, recusada ou modelo que o provedor não tem não são guardados', async () => {
   const { app, conta, pedir } = await montar();
   let pedidos = provedorFalso({ status: 401 });
-  const formato = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: 'sk-123456789012345678' });
+  const formato = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: 'sk-123456789012345678', senha_atual: 'senha-certa' });
   assert.equal(formato.statusCode, 400);
   assert.equal(formato.json().codigo, 'chave_invalida');
   assert.match(formato.json().erro, /xai-/);
   assert.equal(pedidos.length, 0);
 
-  const recusada = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: CHAVE });
+  const recusada = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-4.3', chave: CHAVE, senha_atual: 'senha-certa' });
   assert.equal(recusada.statusCode, 400);
   assert.equal(recusada.json().codigo, 'chave_recusada');
 
   pedidos = provedorFalso({ modelos: ['grok-4.3'] });
-  const modelo = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-inventado', chave: CHAVE });
+  const modelo = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'xai', modelo: 'grok-inventado', chave: CHAVE, senha_atual: 'senha-certa' });
   assert.equal(modelo.json().codigo, 'modelo_invalido');
 
-  const provedor = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'inventada', modelo: 'x', chave: CHAVE });
+  const provedor = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'inventada', modelo: 'x', chave: CHAVE, senha_atual: 'senha-certa' });
   assert.equal(provedor.json().codigo, 'provedor_invalido');
 
-  const oatNaApi = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'anthropic', modelo: 'claude-opus-5-5', chave: `sk-ant-oat01-${'A1b2'.repeat(10)}` });
+  const oatNaApi = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'anthropic', modelo: 'claude-opus-5-5', chave: `sk-ant-oat01-${'A1b2'.repeat(10)}`, senha_atual: 'senha-certa' });
   assert.equal(oatNaApi.statusCode, 400);
   assert.equal(oatNaApi.json().codigo, 'chave_invalida');
   assert.match(oatNaApi.json().erro, /Claude CLI/);
+  assert.equal(conta.ia_chave, null);
+  await app.close();
+});
+
+test('conta: chave nova da IA só com a senha atual', async () => {
+  const { app, conta, pedir } = await montar();
+  const pedidos = provedorFalso();
+  for (const senha_atual of [undefined, 'errada']) {
+    const r = await pedir('PUT', '/api/v1/conta/ia', { provedor: 'openai', modelo: 'gpt-5', chave: CHAVE_OPENAI, senha_atual });
+    assert.equal(r.statusCode, 403);
+    assert.equal(r.json().codigo, 'senha_incorreta');
+  }
+  assert.equal(pedidos.length, 0);
   assert.equal(conta.ia_chave, null);
   await app.close();
 });
@@ -233,6 +247,7 @@ test('conta: troca a senha só com a atual certa e a nova com 8 ou mais', async 
   const certa = await pedir('PUT', '/api/v1/conta/senha', { senha_atual: 'senha-certa', senha_nova: 'senha-nova-boa' });
   assert.equal(certa.statusCode, 204);
   assert.ok(await bcrypt.compare('senha-nova-boa', conta.senha_hash));
+  assert.equal(certa.cookies.find(c => c.name === COOKIE_SESSAO).value, 'cookie-novo', 'este navegador continua dentro');
   assert.ok(!certa.body.includes('senha'));
   await app.close();
 });

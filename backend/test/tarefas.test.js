@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { construirApp } from '../src/app.js';
 import { COOKIE_SESSAO } from '../src/rotas/auth.js';
+import { COOKIE_TESTE, sessoesFalsas } from './apoio.js';
 import { proximoPrazo, estadoNoConjunto, sugerirChave } from '../src/compartilhado/tarefas.js';
 
 /* Rotas de tarefas (listas, tarefas, relações, projetos) no app de verdade, com banco falso.
@@ -35,10 +36,10 @@ function poolFalso({ contagem = 0, semLista = false, estados = 'completo', taref
 
 async function montar(opcoes) {
   const { sql, pool } = poolFalso(opcoes);
-  const config = { segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0 };
-  const app = await construirApp({ config, pool, central: { encerrar: async () => {}, assinar: () => () => {} } });
+  const config = { duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0 };
+  const app = await construirApp({ config, sessoes: sessoesFalsas(), pool, central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
-  const cookies = { [COOKIE_SESSAO]: app.jwt.sign({ sub: 'u' }) };
+  const cookies = { [COOKIE_SESSAO]: COOKIE_TESTE };
   const pedir = (method, url, payload) => app.inject({ method, url, payload, cookies });
   const pos = trecho => sql.findIndex(([s]) => s.startsWith(trecho));
   return { app, sql, pedir, pos };

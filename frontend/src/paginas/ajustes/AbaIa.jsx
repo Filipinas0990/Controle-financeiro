@@ -149,6 +149,7 @@ function Avisos({ provedor, leImagem }) {
 function Formulario({ ia, provedores, aoCancelar, aoSalvar }) {
   const [provedor, setProvedor] = useState(ia.provedor ?? provedores[0]?.id);
   const [chave, setChave] = useState('');
+  const [senha, setSenha] = useState('');         // só para cadastrar chave nova
   const [lista, setLista] = useState(null);       // modelos do provedor, depois de "Ver modelos"
   const [modelo, setModelo] = useState('');
   const [erro, setErro] = useState('');
@@ -188,9 +189,10 @@ function Formulario({ ia, provedores, aoCancelar, aoSalvar }) {
     setErro('');
     if (!lista) return verModelos();
     if (!modelo.trim()) return setErro('Escolha um modelo da lista.');
+    if (chave.trim() && !senha) return setErro('Digite a sua senha do app para trocar a chave.');
     setOcupado('salvar');
     try {
-      const r = await salvarIa({ provedor, modelo: modelo.trim(), chave: chave.trim() || undefined });
+      const r = await salvarIa({ provedor, modelo: modelo.trim(), chave: chave.trim() || undefined, senha });
       toast(`Pronto: a IA agora é ${p.nome} · ${modelo.trim()}.`);
       aoSalvar(r);
     } catch (falha) {
@@ -260,6 +262,8 @@ function Formulario({ ia, provedores, aoCancelar, aoSalvar }) {
             : (ehCli ? '3. Conferir token e ver modelos' : '3. Conferir chave e ver modelos')}
         </button>
       )}
+
+      {lista && chave.trim() && <CampoSenha rotulo="4. Sua senha do app" valor={senha} aoMudar={setSenha} autoComplete="current-password" />}
 
       <Avisos provedor={p} />
       {erro && <p className={classeErro} role="alert">{erro}</p>}

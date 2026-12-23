@@ -5,17 +5,20 @@ import { PROVEDORES, listarModelos, modeloSugerido, provedoresPublicos, recursos
 import { verificarTokenClaudeCli } from '../ia-claude-cli.js';
 import { usoDoMes, tokensDoMes, salvarCotaIa } from '../uso-ia.js';
 import { AREAS } from '../compartilhado/areas.js';
+import { emTransacao } from '../banco.js';
+import { exigirSenha } from '../senha.js';
+import { aparelhoDe, gravarCookie } from './auth.js';
 
 /* ------------------------------------------------------------------ *
  *  /api/v1/conta: configurações da própria conta
  *
  *  GET    /conta               nome, username, e-mail, tipo e situação da IA
  *  PATCH  /conta               nome, username e/ou e-mail (trocar o e-mail pede a senha atual)
- *  PUT    /conta/senha         troca a senha (pede a atual)
+ *  PUT    /conta/senha         troca a senha (pede a atual) e derruba os outros aparelhos
  *  PUT    /conta/menu          áreas que saem do menu → { ocultas: ['treinos', …] }
  *  POST   /conta/ia/verificacao  confere a chave no provedor → { modelos, sugerido }
  *                                (POST porque a chave vai no corpo, nunca na URL)
- *  PUT    /conta/ia            escolhe provedor e modelo (e cadastra a chave)
+ *  PUT    /conta/ia            escolhe provedor e modelo (cadastrar a chave pede a senha)
  *  DELETE /conta/ia            tira a IA da conta
  *
  *  A chave nunca volta: a resposta diz só se há chave e os 4 últimos
@@ -162,7 +165,13 @@ export async function rotasConta(app, { config }) {
     if (!conta) throw erroHttp(401, 'Sua sessão expirou. Entre de novo.', 'sem_sessao');
     if (!await bcrypt.compare(atual, conta.senha_hash)) throw erroHttp(403, 'Senha atual incorreta.', 'senha_incorreta');
     if (nova === atual) throw erroHttp(400, 'A senha nova é igual à atual.', 'senha_igual');
-    await app.pool.query('update usuarios set senha_hash = $1 where id = $2', [await bcrypt.hash(nova, 12), userId]);
+    const hash = await bcrypt.hash(nova, 12);
+    // Junto com a senha nova, todas as sessões caem; este navegador ganha outra.
+    const sessao = await emTransacao(app.pool, async banco => {
+      await banco.query('update usuarios set senha_hash = $1 where id = $2', [hash, userId]);
+      return app.sessoes.derrubarOutras(banco, userId, aparelhoDe(request));
+    });
+    gravarCookie(reply, config, sessao);
     request.log.info('Senha trocada');
     return reply.code(204).send();
   });
@@ -235,13 +244,16 @@ export async function rotasConta(app, { config }) {
     schema: {
       body: {
         type: 'object', required: ['provedor', 'modelo'], additionalProperties: false,
-        properties: { provedor: PROVEDOR, modelo: MODELO, chave: CHAVE },
+        properties: { provedor: PROVEDOR, modelo: MODELO, chave: CHAVE, senha_atual: { type: 'string', maxLength: 200 } },
       },
     },
   }, async request => {
     exigirCifra();
     const userId = request.user.sub;
     const { provedor, modelo } = request.body;
+    if (request.body.chave !== undefined) {
+      await exigirSenha(app.pool, userId, request.body.senha_atual, 'Senha atual incorreta. Ela é pedida para trocar a chave da IA.');
+    }
     const { chave, nova } = await chaveParaUsar(userId, provedor, request.body.chave);
     let cota = null;
     if (provedor === 'claude_cli' && nova) {

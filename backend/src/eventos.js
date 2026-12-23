@@ -12,10 +12,12 @@ import pg from 'pg';
  * ------------------------------------------------------------------ */
 
 const CANAL = 'cf_mudancas';
+const CANAL_SESSOES = 'cf_sessoes';   // id da sessão apagada (022_sessoes.sql)
 const BATIMENTO_MS = 25_000; // comentário vazio para proxies não fecharem a conexão ociosa
 
 export function criarCentralDeEventos({ bancoUrl }, log) {
   const abasPorUsuario = new Map(); // user_id -> Set<ServerResponse>
+  const abasPorSessao = new Map();  // id da sessão -> Set<ServerResponse>
   let cliente = null;
   let encerrando = false;
   let espera = 1_000;
@@ -29,6 +31,11 @@ export function criarCentralDeEventos({ bancoUrl }, log) {
     if (encerrando) return;
     const novo = new pg.Client({ connectionString: bancoUrl });
     novo.on('notification', msg => {
+      if (msg.channel === CANAL_SESSOES) {
+        // end() dispara o 'close', que tira a aba dos dois mapas.
+        for (const r of [...(abasPorSessao.get(msg.payload) ?? [])]) { enviar(r, 'sessao_encerrada', {}); r.end(); }
+        return;
+      }
       const abas = abasPorUsuario.get(msg.payload);
       if (abas) for (const resposta of abas) enviar(resposta, 'mudanca', {});
     });
@@ -41,6 +48,7 @@ export function criarCentralDeEventos({ bancoUrl }, log) {
     try {
       await novo.connect();
       await novo.query(`listen ${CANAL}`);
+      await novo.query(`listen ${CANAL_SESSOES}`);
       cliente = novo;
       espera = 1_000;
       // O que mudou enquanto a conexão estava caída não foi avisado:
@@ -67,16 +75,21 @@ export function criarCentralDeEventos({ bancoUrl }, log) {
   return {
     iniciar: conectar,
 
-    /** Liga uma aba (resposta HTTP já sequestrada) ao usuário. */
-    assinar(userId, resposta) {
-      if (!abasPorUsuario.has(userId)) abasPorUsuario.set(userId, new Set());
-      abasPorUsuario.get(userId).add(resposta);
+    /** Liga uma aba (resposta HTTP já sequestrada) ao usuário e à sessão. */
+    assinar(userId, resposta, sessaoId) {
+      const ligacoes = [[abasPorUsuario, userId], [abasPorSessao, sessaoId]];
+      for (const [mapa, chave] of ligacoes) {
+        if (!mapa.has(chave)) mapa.set(chave, new Set());
+        mapa.get(chave).add(resposta);
+      }
       enviar(resposta, 'pronto', {});
       return () => {
-        const abas = abasPorUsuario.get(userId);
-        if (!abas) return;
-        abas.delete(resposta);
-        if (!abas.size) abasPorUsuario.delete(userId);
+        for (const [mapa, chave] of ligacoes) {
+          const abas = mapa.get(chave);
+          if (!abas) continue;
+          abas.delete(resposta);
+          if (!abas.size) mapa.delete(chave);
+        }
       };
     },
 
@@ -88,6 +101,7 @@ export function criarCentralDeEventos({ bancoUrl }, log) {
       clearTimeout(timerReconexao);
       for (const abas of abasPorUsuario.values()) for (const r of abas) r.end();
       abasPorUsuario.clear();
+      abasPorSessao.clear();
       if (cliente) await cliente.end().catch(() => {});
     },
   };

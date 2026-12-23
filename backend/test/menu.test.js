@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { construirApp } from '../src/app.js';
 import { COOKIE_SESSAO } from '../src/rotas/auth.js';
+import { COOKIE_TESTE, sessoesFalsas } from './apoio.js';
 
 /* Áreas do menu por conta (PUT /conta/menu) e o que a sessão devolve. */
 
@@ -16,10 +17,10 @@ async function montar({ ocultas = null } = {}) {
     }
     return { rows: [{ total: 0 }] };   // uso da IA no mês
   };
-  const config = { segredoJwt: 'x'.repeat(40), duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0 };
-  const app = await construirApp({ config, pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
+  const config = { duracaoSessaoDias: 7, nivelLog: 'silent', cookieSeguro: false, limiteMensalUsd: 0 };
+  const app = await construirApp({ config, sessoes: sessoesFalsas(), pool: { query, connect: async () => ({ query, release() {} }) }, central: { encerrar: async () => {}, assinar: () => () => {} } });
   await app.ready();
-  const cookies = { [COOKIE_SESSAO]: app.jwt.sign({ sub: 'u' }) };
+  const cookies = { [COOKIE_SESSAO]: COOKIE_TESTE };
   const pedir = (method, url, payload) => app.inject({ method, url: `/api/v1${url}`, payload, cookies });
   return { app, sql, pedir };
 }
