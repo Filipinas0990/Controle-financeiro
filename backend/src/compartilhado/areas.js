@@ -18,7 +18,7 @@ export const GRUPOS_AREAS = {
 export const AREAS = {
   transacoes: { rotulo: 'Transações',    grupo: 'financas',    descricao: 'Entradas, saídas, cartões e o botão de nova transação' },
   projecoes:  { rotulo: 'Projeções',     grupo: 'financas',    descricao: 'Como o saldo fica nos próximos meses' },
-  relatorios: { rotulo: 'Relatórios',    grupo: 'financas',    descricao: 'Para onde o dinheiro foi' },
+  relatorios: { rotulo: 'Relatórios',    grupo: 'financas', so: 'pessoal', descricao: 'Para onde o dinheiro foi' },
   lojas:      { rotulo: 'Lojas',          grupo: 'empresa', so: 'empresa', descricao: 'Lucro ou prejuízo de cada loja e fechamento do mês' },
   dre:        { rotulo: 'DRE',            grupo: 'empresa', so: 'empresa', descricao: 'Resultado do mês e ponto de equilíbrio' },
   caixa:      { rotulo: 'Fluxo de caixa', grupo: 'empresa', so: 'empresa', descricao: 'O que entrou e saiu, e os próximos 6 meses' },

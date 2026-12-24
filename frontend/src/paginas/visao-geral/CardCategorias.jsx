@@ -1,3 +1,4 @@
+import { areaDisponivel } from '../../lib/areas.js';
 import { useEstado } from '../../hooks/useEstado.js';
 import { valorEfetivo } from '../../lib/calculos.js';
 import { infoCategoria, COR_NEUTRA } from '../../lib/categorias.js';
@@ -48,7 +49,7 @@ export function CardCategorias({ lista }) {
 
   const topo = (
     <TopoCard titulo="Para onde vai seu dinheiro?" sub="Despesas por categoria">
-      <a className={iconeBtn()} href="#/relatorios" title="Ver relatórios" aria-label="Ver relatórios"><Icone nome="relatorios" /></a>
+      {areaDisponivel('relatorios') && <a className={iconeBtn()} href="#/relatorios" title="Ver relatórios" aria-label="Ver relatórios"><Icone nome="relatorios" /></a>}
     </TopoCard>
   );
 

@@ -55,7 +55,7 @@ const PAGINAS = {
   limites:       { rotulo: 'Relatórios',  Pagina: IrParaLimites },   // endereço antigo: virou aba de Relatórios
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
-  // Só contas de empresa. Metas, Treinos e Estudos, só na pessoal (areaDisponivel): fora dela o link cai na Visão geral.
+  // Só contas de empresa. Relatórios, Metas, Treinos e Estudos, só na pessoal (areaDisponivel): fora dela o link cai na Visão geral.
   lojas:         { rotulo: 'Lojas',       Pagina: Lojas },
   dre:           { rotulo: 'DRE',         Pagina: Dre },
   caixa:         { rotulo: 'Fluxo de caixa', Pagina: Caixa },

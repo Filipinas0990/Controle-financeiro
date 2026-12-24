@@ -23,8 +23,8 @@ test('áreas: os módulos da empresa só aparecem na conta de empresa', () => {
   assert.equal(areaDisponivel('treinos', 'pessoal'), true);
 });
 
-test('áreas: metas, treinos e estudos só aparecem na conta pessoal', () => {
-  const pessoais = ['metas', 'treinos', 'estudos'];
+test('áreas: relatórios, metas, treinos e estudos só aparecem na conta pessoal', () => {
+  const pessoais = ['metas', 'relatorios', 'treinos', 'estudos'];
   const ids = contexto => itensVisiveis([], contexto).map(i => i.id);
   assert.equal(ids('empresa').some(id => pessoais.includes(id)), false);
   assert.deepEqual(ids('pessoal').filter(id => pessoais.includes(id)), pessoais);
