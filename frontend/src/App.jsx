@@ -55,7 +55,7 @@ const PAGINAS = {
   limites:       { rotulo: 'Relatórios',  Pagina: IrParaLimites },   // endereço antigo: virou aba de Relatórios
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
-  // Só contas de empresa (areaDisponivel): na pessoal o link cai na Visão geral.
+  // Só contas de empresa. Metas, Treinos e Estudos, só na pessoal (areaDisponivel): fora dela o link cai na Visão geral.
   lojas:         { rotulo: 'Lojas',       Pagina: Lojas },
   dre:           { rotulo: 'DRE',         Pagina: Dre },
   caixa:         { rotulo: 'Fluxo de caixa', Pagina: Caixa },
@@ -142,12 +142,12 @@ function TelaDeErro({ erro }) {
     <Vazio icone="alerta" titulo={semRede ? 'Você está sem internet' : 'Não foi possível carregar seus dados'} pagina>
       <p className={textoVazio}>
         {semRede
-          ? 'Sem conexão com o servidor agora. Você ainda pode abrir Treinos offline e sincronizar quando o sinal voltar.'
+          ? `Sem conexão com o servidor agora. ${areaDisponivel('treinos') ? 'Você ainda pode abrir Treinos offline e sincronizar quando o sinal voltar.' : 'Tente de novo quando o sinal voltar.'}`
           : traduzirErro(erro)}
       </p>
       <div className="mt-2.5 flex flex-wrap justify-center gap-2">
         <button className={btn('primario')} onClick={carregarTudo}>Tentar de novo</button>
-        {semRede && <a className={btn('secundario')} href="#/treinos">Abrir Treinos offline</a>}
+        {semRede && areaDisponivel('treinos') && <a className={btn('secundario')} href="#/treinos">Abrir Treinos offline</a>}
       </div>
     </Vazio>
   );

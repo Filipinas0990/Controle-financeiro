@@ -38,6 +38,11 @@ test('contextoDasAcoes respeita as áreas desligadas no menu', async () => {
   assert.ok(!consultas.some(s => s.includes('from metas')));
 });
 
+test('contextoDasAcoes: conta de empresa não tem treinos, estudos nem metas', async () => {
+  const pool = { query: async sql => ({ rows: sql.includes('areas_ocultas') ? [{ tipo: 'empresa', areas_ocultas: null }] : [] }) };
+  assert.deepEqual((await contextoDasAcoes(pool, 'u')).ligadas, ['tarefa', 'compromisso']);
+});
+
 test('limparAcoes confere cada campo e descarta o que não dá para gravar', () => {
   const itens = limparAcoes([
     { nome: 'propor_tarefas', args: { tarefas: [{ titulo: ' Pagar  o IPVA ', prazo: '2026-12-26', prioridade: 'alta', lista: 'trabalho' }, { titulo: '' }] } },

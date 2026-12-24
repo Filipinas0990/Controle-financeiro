@@ -30,7 +30,7 @@ export function BoasVindas({ demo, contexto, aoEscolher }) {
       <strong className="text-xl tracking-tight">{acoes.length ? 'Oi! Me conta o que aconteceu que eu anoto.' : 'Oi! Eu ajudo a lançar suas entradas e saídas.'}</strong>
       <p className="max-w-[48ch] text-md text-texto-2">
         {acoes.length
-          ? 'Gastos, contas, tarefas, compromissos, treinos ou estudos: escreva como você falaria, ou mande a foto de uma nota ou o PDF de um extrato. Nada é gravado antes de você conferir.'
+          ? `${contexto === 'empresa' ? 'Vendas, contas, tarefas ou compromissos' : 'Gastos, contas, tarefas, compromissos, treinos ou estudos'}: escreva como você falaria, ou mande a foto de uma nota ou o PDF de um extrato. Nada é gravado antes de você conferir.`
           : 'Escreva como você falaria, mande a foto de uma nota ou comprovante, ou o PDF de um extrato. Eu preparo os lançamentos e nada é gravado antes de você conferir.'}
       </p>
       {demo ? (

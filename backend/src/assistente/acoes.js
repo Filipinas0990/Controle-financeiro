@@ -1,5 +1,6 @@
 import { erroHttp } from '../util.js';
 import { ACOES } from '../compartilhado/acoes.js';
+import { AREAS } from '../compartilhado/areas.js';
 import { PRIORIDADES } from '../compartilhado/tarefas.js';
 import { TIPOS_TREINO } from '../compartilhado/treinos.js';
 import { ESTADOS_ABERTOS } from '../compartilhado/metas.js';
@@ -39,9 +40,11 @@ export const FERRAMENTAS_ACOES = {
 
 /** Áreas ligadas, listas de tarefas, matérias e metas que aceitam número à mão. */
 export async function contextoDasAcoes(pool, userId) {
-  const { rows: [u] } = await pool.query('select areas_ocultas from usuarios where id = $1', [userId]);
+  const { rows: [u] } = await pool.query('select tipo, areas_ocultas from usuarios where id = $1', [userId]);
   const ocultas = new Set(u?.areas_ocultas ?? []);
-  const ligadas = Object.keys(ACOES).filter(a => !ocultas.has(ACOES[a].area));
+  const tipo = u?.tipo === 'empresa' ? 'empresa' : 'pessoal';
+  const existe = area => !AREAS[area]?.so || AREAS[area].so === tipo;   // treinos, estudos e metas são só da pessoal
+  const ligadas = Object.keys(ACOES).filter(a => existe(ACOES[a].area) && !ocultas.has(ACOES[a].area));
   const consulta = (acao, sql) => (ligadas.includes(acao) ? pool.query(sql, [userId]).then(r => r.rows) : []);
   const [listas, materias, metas] = await Promise.all([
     consulta('tarefa', 'select id, nome from listas_tarefas where user_id = $1 order by ordem, criado_em'),

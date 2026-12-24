@@ -5,7 +5,7 @@
  *  menu: nada é apagado e o link direto continua abrindo.
  *  A conta guarda as desligadas (usuarios.areas_ocultas); área nova
  *  que entrar no app aparece ligada.
- *  Área com so: 'empresa' só existe nas contas de empresa.
+ *  Área com so: 'empresa' ou 'pessoal' só existe nesse tipo de conta.
  * ------------------------------------------------------------------ */
 
 export const GRUPOS_AREAS = {
@@ -27,8 +27,8 @@ export const AREAS = {
   equipe:     { rotulo: 'Equipe',         grupo: 'empresa', so: 'empresa', descricao: 'Comissões, metas, bônus, ranking e 13º' },
   agenda:     { rotulo: 'Agenda',        grupo: 'organizacao', descricao: 'Compromissos e lembretes' },
   tarefas:    { rotulo: 'Tarefas',       grupo: 'organizacao', descricao: 'Listas, projetos e roteiro do que fazer' },
-  metas:      { rotulo: 'Metas',         grupo: 'organizacao', descricao: 'Alvos com prazo, roda da vida e revisões' },
+  metas:      { rotulo: 'Metas',         grupo: 'organizacao', so: 'pessoal', descricao: 'Alvos com prazo, roda da vida e revisões' },
   assistente: { rotulo: 'Assistente IA', grupo: 'organizacao', descricao: 'Conversa com a IA e leitura de extratos' },
-  treinos:    { rotulo: 'Treinos',       grupo: 'vida',        descricao: 'Fichas, treino ao vivo e evolução' },
-  estudos:    { rotulo: 'Estudos',       grupo: 'vida',        descricao: 'Foco, cartões de revisão e matérias' },
+  treinos:    { rotulo: 'Treinos',       grupo: 'vida', so: 'pessoal', descricao: 'Fichas, treino ao vivo e evolução' },
+  estudos:    { rotulo: 'Estudos',       grupo: 'vida', so: 'pessoal', descricao: 'Foco, cartões de revisão e matérias' },
 };

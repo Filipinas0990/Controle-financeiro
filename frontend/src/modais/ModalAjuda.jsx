@@ -1,5 +1,6 @@
 import { Icone } from '../componentes/Icone.jsx';
 import { Modal } from './Modal.jsx';
+import { areaDisponivel } from '../lib/areas.js';
 
 const TOPICOS = [
   ['relogio', 'Pago e pendente', <>Só o que já foi pago ou recebido entra no saldo. Use <b>pendente</b> para contas a pagar e valores a receber: eles aparecem em "A pagar" e no saldo previsto, e o sino avisa quando estão perto de vencer.</>],
@@ -18,7 +19,7 @@ const TOPICOS = [
 export function ModalAjuda({ id }) {
   return (
     <Modal id={id} titulo="Ajuda e orientações" tamanho="larga" corpo="ajuda">
-      {TOPICOS.map(([icone, titulo, texto]) => (
+      {TOPICOS.filter(([, titulo]) => titulo !== 'Metas' || areaDisponivel('metas')).map(([icone, titulo, texto]) => (
         <section key={titulo}>
           <h4 className="mb-1.5 flex items-center gap-2 text-md font-bold [&_svg]:text-marca-700">
             <span><Icone nome={icone} /></span>{titulo}
