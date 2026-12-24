@@ -4,7 +4,9 @@ import { pendentes, valorEfetivo } from '../lib/calculos.js';
 import { fmt, plural } from '../lib/formato.js';
 import { prazo, hojeIso, diasEntre } from '../lib/datas.js';
 import { alternarStatus, navegar, rolarAte } from '../lib/acoes.js';
-import { cx, iconeBtn } from '../estilos/classes.js';
+import { abrirModal } from '../lib/modais.js';
+import { areaVisivel } from '../lib/areas.js';
+import { btn, cx, iconeBtn } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 
 /** Contas a pagar vencidas ou que vencem nos próximos `dias`. */
@@ -13,27 +15,34 @@ function contasProximas(dias) {
   return pendentes().filter(t => t.tipo === 'saida' && diasEntre(hoje, t.dataEf) <= dias);
 }
 
-/** Topo: migalhas e sino de avisos. O menu da conta fica no menu lateral. */
+/** Topo: busca (Ctrl K), sino de avisos e o botão de registrar. O menu da conta fica no menu lateral. */
 export function Topo({ rotulo, popover, aoAlternarPopover, aoFecharPopover, aoAbrirMenu }) {
   const estado = useEstado();
   const urgentes = estado.carregado ? contasProximas(3).length : 0;
 
   return (
-    <header className="sticky top-0 z-50 flex h-17 items-center gap-3 border-b border-borda bg-white/92 px-4 backdrop-blur-[8px] sm:gap-4 sm:px-5 lg:h-18 lg:border-borda/60 lg:bg-fundo/90 lg:px-10 print:hidden">
+    <header className="sticky top-0 z-50 flex h-17 items-center gap-3 border-b border-borda bg-fundo/90 px-4 backdrop-blur-[8px] sm:gap-4 sm:px-5 lg:px-10 print:hidden">
       <button className={cx(iconeBtn(), 'lg:hidden')} onClick={aoAbrirMenu} aria-label="Abrir menu"><span><Icone nome="menu" /></span></button>
-      <nav className="flex min-w-0 items-center gap-2.5 text-md text-texto-2 [&_svg]:size-4" aria-label="Você está em">
-        <span className="max-sm:hidden">{estado.contexto === 'empresa' ? 'Finanças da empresa' : 'Finanças pessoais'}</span>
-        <span className="max-sm:hidden"><Icone nome="chev-dir" /></span>
-        <strong className="font-bold text-texto">{rotulo}</strong>
-      </nav>
+      <strong className="min-w-0 truncate text-md font-semibold text-texto lg:hidden">{rotulo}</strong>
+      <button type="button" onClick={() => abrirModal('busca')}
+              className="hidden h-9.5 w-full max-w-110 items-center gap-2.5 rounded-[10px] border border-borda bg-fundo-2 px-3 text-left text-sm text-texto-3 cursor-pointer transition-colors duration-160 hover:border-borda-forte lg:flex [&_svg]:size-4">
+        <Icone nome="busca" />Buscar páginas e lançamentos
+        <kbd className="ml-auto rounded-lg border border-borda px-1.5 font-mono text-xs text-texto-2">Ctrl K</kbd>
+      </button>
 
-      <div className="ml-auto flex items-center gap-3.5">
+      <div className="ml-auto flex items-center gap-1.5 sm:gap-2.5">
+        <button className={cx(iconeBtn(), 'lg:hidden')} onClick={() => abrirModal('busca')} aria-label="Buscar"><span><Icone nome="busca" /></span></button>
         <button className={cx(iconeBtn(), '[&_svg]:size-5.25')} data-popover aria-haspopup="true" aria-expanded={popover === 'avisos'}
                 aria-label={urgentes ? `Avisos: ${plural(urgentes, 'conta vencendo', 'contas vencendo')}` : 'Avisos'}
                 onClick={() => aoAlternarPopover('avisos')}>
           <span><Icone nome="sino" /></span>
-          {urgentes > 0 && <i className="absolute top-2 right-2.25 size-2 rounded-full bg-laranja-600 shadow-[0_0_0_2px_#fff]" />}
+          {urgentes > 0 && <i className="absolute top-2 right-2.25 size-2 rounded-full bg-laranja-600 ring-2 ring-fundo" />}
         </button>
+        {areaVisivel('transacoes') && (
+          <button type="button" className={cx(btn('primario'), 'max-lg:hidden')} onClick={() => abrirModal('transacao')} title="Nova transação">
+            <Icone nome="mais" />Registrar
+          </button>
+        )}
       </div>
 
       {popover === 'avisos' && <PopoverAvisos aoFechar={aoFecharPopover} />}
@@ -50,7 +59,7 @@ function Popover({ largura, papel, children }) {
       ref={ref} role={papel} data-popover
       className={cx(
         'absolute top-15.5 right-3 left-3 z-60 animate-surgir rounded-2xl border border-borda bg-superficie p-2 shadow-alta',
-        'sm:right-5 sm:left-auto lg:top-18 lg:right-10',
+        'sm:right-5 sm:left-auto lg:top-15.5 lg:right-10',
         largura,
       )}
     >

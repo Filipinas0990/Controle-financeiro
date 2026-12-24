@@ -149,7 +149,7 @@ export function Rotulo({ nome, aoTirar }) {
 }
 
 export function PontoProjeto({ cor, className = 'size-2.5' }) {
-  return <span className={cx('shrink-0 rounded-[3px]', className)} style={{ background: cor ?? '#0047ba' }} />;
+  return <span className={cx('shrink-0 rounded-[3px]', className)} style={{ background: cor ?? 'var(--color-marca-600)' }} />;
 }
 
 /* ---------- Menu flutuante ---------- */
@@ -305,7 +305,7 @@ export function Opcoes({ opcoes, valor, multi = false, aoEscolher, buscaSempre =
               )}
             >
               {multi && (
-                <span className={cx('grid size-4 shrink-0 place-items-center rounded border', marcado(o.valor) ? 'border-marca-600 bg-marca-600 text-white' : 'border-borda-forte')}>
+                <span className={cx('grid size-4 shrink-0 place-items-center rounded border', marcado(o.valor) ? 'border-marca-600 bg-marca-600 text-sobre-marca' : 'border-borda-forte')}>
                   {marcado(o.valor) && <Icone nome="check" className="size-3" />}
                 </span>
               )}
@@ -402,7 +402,7 @@ export function Tecla({ children }) {
 }
 
 /** Barra de progresso fininha. */
-export function BarraProgresso({ pct, cor = '#0047ba', className = '' }) {
+export function BarraProgresso({ pct, cor = 'var(--color-marca-600)', className = '' }) {
   return (
     <span className={cx('block h-1.5 overflow-hidden rounded-full bg-superficie-2', className)}>
       <span className="block h-full rounded-full transition-[width] duration-300" style={{ width: `${pct}%`, background: cor }} />

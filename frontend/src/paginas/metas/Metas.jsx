@@ -123,7 +123,7 @@ function ItemNav({ href, ativo, icone, rotulo, conta, destaque, tecla }) {
     >
       <Icone nome={icone} className="size-4.25 shrink-0" />
       <span className="truncate">{rotulo}</span>
-      {destaque > 0 && <span className="grid size-4.5 place-items-center rounded-full bg-amarelo-600 text-[10px] font-bold text-white lg:ml-auto" title="Revisões para fazer">{destaque}</span>}
+      {destaque > 0 && <span className="grid size-4.5 place-items-center rounded-full bg-amarelo-600 text-[10px] font-bold text-superficie lg:ml-auto" title="Revisões para fazer">{destaque}</span>}
       {!destaque && conta > 0 && <span className="text-2xs font-semibold text-texto-3 lg:ml-auto">{conta}</span>}
       {tecla && !destaque && !conta && <span className="ml-auto hidden opacity-0 group-hover:opacity-100 lg:inline"><Tecla>G {tecla}</Tecla></span>}
     </a>
@@ -160,7 +160,7 @@ function Navegacao({ aba, ctx, setCtx, padrao, className = '' }) {
   return (
     <nav aria-label="Metas" className={cx('flex shrink-0 flex-col gap-3 lg:sticky lg:top-4 lg:w-56', className)}>
       <button type="button" className={cx(btn('marca'), 'rounded-xl max-lg:hidden')} onClick={() => abrirModal('nova-meta', { padrao })}>
-        <Icone nome="mais" />Nova meta<span className="ml-auto rounded bg-white/20 px-1.5 font-mono text-[10px]">C</span>
+        <Icone nome="mais" />Nova meta<span className="ml-auto rounded bg-sobre-marca/15 px-1.5 font-mono text-[10px]">C</span>
       </button>
 
       <EscolhaContexto valor={ctx} aoMudar={setCtx} className="w-full max-lg:hidden" />
@@ -181,7 +181,7 @@ function Navegacao({ aba, ctx, setCtx, padrao, className = '' }) {
           <span><b className="text-texto">{emAberto.length}</b> de {LIMITES_METAS.abertas} metas abertas</span>
           <button type="button" onClick={() => abrirModal('atalhos-metas', { lista: ATALHOS_METAS })} className="cursor-pointer font-semibold text-texto-3 hover:text-texto">Atalhos</button>
         </div>
-        <BarraProgresso pct={pct} cor={pct > 90 ? '#dc2626' : '#0047ba'} />
+        <BarraProgresso pct={pct} cor={pct > 90 ? 'var(--color-vermelho-600)' : 'var(--color-marca-600)'} />
       </div>
     </nav>
   );

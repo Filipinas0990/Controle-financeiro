@@ -1,4 +1,8 @@
 import { hojeNoBrasil } from '../ia.js';
+import { chaveDoIso } from '../compartilhado/meses.js';
+import {
+  paraConta, montarDre, pontoDeEquilibrio, resultadoPorLoja, diagnosticarLojas, preverMeses, REGIMES,
+} from '../compartilhado/empresa.js';
 
 /* ------------------------------------------------------------------ *
  *  Consultas de leitura do consultor (ferramentas do assistente)
@@ -123,7 +127,7 @@ export async function buscarLancamentos(pool, userId, args, rotulos, ids = null)
   const where = ['user_id = $1', 'data between $2 and $3'];
   const texto = String(args.texto ?? '').trim().slice(0, 60);
   if (texto) { params.push(`%${escaparLike(texto)}%`); where.push(`descricao ilike $${params.length} escape '\\'`); }
-  if (categoria) { params.push(categoria); where.push(`categoria = ${params.length}`); }
+  if (categoria) { params.push(categoria); where.push(`categoria = $${params.length}`); }
   if (['entrada', 'saida'].includes(args.tipo)) { params.push(args.tipo); where.push(`tipo = $${params.length}`); }
   if (['pago', 'pendente'].includes(args.status)) { params.push(args.status); where.push(`status = $${params.length}`); }
   const limite = Math.min(MAX_ITENS, Math.max(1, Math.floor(Number(args.limite) || 20)));
@@ -233,4 +237,65 @@ export async function saldoEProjecao(pool, userId) {
       a_receber: r2(futuros.filter(f => f.mes === mesF && f.tipo === 'entrada').reduce((a, f) => a + Number(f.total), 0)),
     })),
   };
+}
+
+/** Empresa: DRE do mês, ponto de equilíbrio, resultado e diagnóstico por loja e previsão de 6 meses. */
+export async function resultadoDaEmpresa(pool, userId, args, rotulos) {
+  const hoje = hojeNoBrasil();
+  const mesArg = String(args?.mes ?? hoje.slice(0, 7));
+  const m = MES_RE.exec(mesArg);
+  if (!m) return { erro: 'Use "mes" no formato AAAA-MM.' };
+  const periodo = mesDe(Number(m[1]), Number(m[2]));
+  const chave = chaveDoIso(periodo.de);
+  const [{ rows }, { rows: lojas }, { rows: [perfil] }] = await Promise.all([
+    pool.query(
+      `select tipo, categoria, loja_id, to_char(data, 'YYYY-MM-01') as data, sum(valor_restante)::float8 as valor
+         from transacoes where user_id = $1 and data between $2 and $3 group by 1, 2, 3, 4`,
+      [userId, mesDe(Number(m[1]), Number(m[2]), -12).de, mesDe(Number(m[1]), Number(m[2]), 6).ate]),
+    pool.query('select id, nome, cidade, ativa from lojas where user_id = $1 order by lower(nome)', [userId]),
+    pool.query('select rateio from empresa_perfil where user_id = $1', [userId]),
+  ]);
+  const lancamentos = rows.map(paraConta);
+  const dre = montarDre(lancamentos.filter(l => l.chave === chave));
+  const eq = pontoDeEquilibrio(dre);
+  const { lojas: porLoja, semLoja } = resultadoPorLoja(lancamentos.filter(l => l.chave <= chave), lojas, { rateio: perfil?.rateio });
+  const previsao = preverMeses(lancamentos, chave);
+  const r1 = v => (v == null ? null : Math.round(v * 10) / 10);
+  return {
+    mes: periodo.mes,
+    dre: {
+      receita: r2(dre.receita), impostos: r2(dre.impostos), custos: r2(dre.custos), despesas_operacionais: r2(dre.operacionais),
+      taxas_financeiras: r2(dre.financeiras), resultado: r2(dre.resultado), margem_pct: r1(dre.margem),
+      precisa_vender: eq.ponto == null ? null : r2(eq.ponto),
+    },
+    lojas: porLoja.map(l => ({ l, mes: l.porMes.get(chave) })).filter(x => x.mes)
+      .sort((a, b) => a.mes.resultado - b.mes.resultado).slice(0, MAX_ITENS)
+      .map(({ l, mes }) => ({ loja: l.loja.nome, cidade: l.loja.cidade, receita: r2(mes.receita), despesas: r2(mes.despesas), resultado: r2(mes.resultado), margem_pct: r1(mes.margem) })),
+    lojas_no_vermelho: diagnosticarLojas(porLoja, chave).slice(0, 10).map(d => ({
+      loja: d.loja.nome, resultado: r2(d.resultado), meses_seguidos: d.meses, falta_vender: d.falta == null ? null : r2(d.falta),
+      despesas_que_pesam: d.pesam.map(p => ({ categoria: rotulos(p.categoria, 'saida'), valor: r2(p.valor), pct_da_receita: r1(p.pct), pct_media_outras_lojas: r1(p.pctOutras) })),
+      sugestoes: d.sugestoes,
+    })),
+    ...(lojas.length && semLoja > 0 && { receita_sem_loja_ultimos_12_meses: r2(semLoja) }),
+    previsao_6_meses: previsao && {
+      tendencia: previsao.tendencia, ajuste_por_mes: r2(previsao.ajuste), sobra_livre: r2(previsao.disponivel),
+      meses: previsao.linhas.map(l => ({ mes: `${Math.floor(l.chave / 12)}-${pad((l.chave % 12) + 1)}`, receitas: r2(l.receitas), despesas: r2(l.despesas), resultado: r2(l.resultado) })),
+      o_que_mais_pesa: previsao.efeitos.slice(0, 3).filter(e => e.efeito < 0)
+        .map(e => ({ de: e.tipo === 'entrada' ? 'Queda nas receitas' : rotulos(e.categoria, 'saida'), por_mes: r2(e.efeito) })),
+    },
+  };
+}
+
+/** O que a pessoa contou da empresa (Ajustes → Empresa), para a IA conhecer o negócio. '' se nada. */
+export async function perfilDaEmpresa(pool, userId) {
+  const { rows: [p] } = await pool.query(
+    `select p.ramo, p.regime, p.sobre, (select count(*)::int from lojas where user_id = u.id and ativa) as lojas,
+            (select count(*)::int from equipe where user_id = u.id and ativo) as equipe
+       from usuarios u left join empresa_perfil p on p.user_id = u.id where u.id = $1`, [userId]);
+  if (!p) return '';
+  return [
+    p.ramo && `Ramo: ${p.ramo}.`, p.regime && `Regime: ${REGIMES[p.regime] ?? p.regime}.`,
+    p.lojas > 0 && `Lojas ativas: ${p.lojas}.`, p.equipe > 0 && `Pessoas na equipe: ${p.equipe}.`,
+    p.sobre && `Nas palavras do dono: "${String(p.sobre).replace(/\s+/g, ' ')}"`,
+  ].filter(Boolean).join(' ');
 }

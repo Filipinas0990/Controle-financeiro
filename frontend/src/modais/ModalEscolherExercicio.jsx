@@ -32,7 +32,7 @@ const APARELHOS_RAPIDOS = [
 const chip = ativo => cx(
   'shrink-0 cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150',
   ativo
-    ? 'border-marca-600 bg-marca-600 text-white'
+    ? 'border-marca-600 bg-marca-600 text-sobre-marca'
     : 'border-borda bg-superficie text-texto-2 hover:border-marca-600/40 hover:text-texto',
 );
 
@@ -102,7 +102,7 @@ export function ModalEscolherExercicio({ id, aoEscolher }) {
           {abas.map(([v, rotulo, qtd]) => (
             <button key={v} type="button" aria-pressed={escopo === v} onClick={() => setEscopo(v)}
                     className={cx('cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors',
-                      escopo === v ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(13_30_61/0.1)]' : 'text-texto-2 hover:text-texto')}>
+                      escopo === v ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(0_0_0/0.1)]' : 'text-texto-2 hover:text-texto')}>
               {rotulo}{qtd > 0 && <span className="ml-1 font-mono text-2xs text-texto-3">{qtd}</span>}
             </button>
           ))}
@@ -177,7 +177,7 @@ export function ModalEscolherExercicio({ id, aoEscolher }) {
                   {e.dica && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-texto-2">{e.dica}</span>}
                 </span>
                 <span className={cx('grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold [&_svg]:size-4',
-                  vezes ? 'bg-verde-600 text-white' : 'bg-superficie-2 text-texto-2')}>
+                  vezes ? 'bg-verde-600 text-superficie' : 'bg-superficie-2 text-texto-2')}>
                   {vezes > 1 ? `${vezes}×` : <Icone nome={vezes ? 'check' : 'mais'} />}
                 </span>
               </button>

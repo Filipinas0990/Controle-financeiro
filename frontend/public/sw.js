@@ -6,8 +6,8 @@
  *  misturar dados sensíveis nem travar atualizações.
  * ------------------------------------------------------------------ */
 
-const CACHE = 'kelmor-shell-v1';
-const BASE = ['./', './index.html', './manifest.webmanifest', './icone.svg'];
+const CACHE = 'kelmor-shell-v2';
+const BASE = ['./', './index.html', './manifest.webmanifest', './icone.svg', './tema.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

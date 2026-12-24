@@ -64,7 +64,7 @@ export function EscolhaContexto({ valor, aoMudar, className = '' }) {
 /* ---------- Progresso ---------- */
 
 export const COR_RITMO = {
-  feita: '#0f9d74', adiantada: '#0047ba', no_ritmo: '#0047ba', atras: '#d97706', passou: '#64748b', sem_prazo: '#0047ba',
+  feita: 'var(--color-verde-600)', adiantada: 'var(--color-marca-600)', no_ritmo: 'var(--color-marca-600)', atras: 'var(--color-amarelo-600)', passou: 'var(--color-texto-3)', sem_prazo: 'var(--color-marca-600)',
 };
 
 const TOM_SELO = {
@@ -81,7 +81,7 @@ export function SeloRitmo({ ritmo, className = '' }) {
 }
 
 /** Anel com o percentual no meio. */
-export function AnelProgresso({ pct, cor = '#0047ba', tamanho = 56, traco = 6, children }) {
+export function AnelProgresso({ pct, cor = 'var(--color-marca-600)', tamanho = 56, traco = 6, children }) {
   const r = (tamanho - traco) / 2;
   const volta = 2 * Math.PI * r;
   return (
@@ -97,7 +97,7 @@ export function AnelProgresso({ pct, cor = '#0047ba', tamanho = 56, traco = 6, c
 }
 
 /** Barra com a marca de onde estaria num ritmo constante. */
-export function BarraMeta({ pct, esperado = null, cor = '#0047ba', alta = false }) {
+export function BarraMeta({ pct, esperado = null, cor = 'var(--color-marca-600)', alta = false }) {
   return (
     <span className={cx('relative block overflow-visible rounded-full bg-superficie-2', alta ? 'h-2.5' : 'h-1.75')}
           role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% da meta`}>

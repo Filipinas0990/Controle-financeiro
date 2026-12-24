@@ -18,19 +18,19 @@ const BTN = 'inline-flex items-center justify-center whitespace-nowrap border fo
   + 'disabled:opacity-60 disabled:cursor-progress [&>span]:inline-flex';
 
 const BTN_VARIANTE = {
-  primario:   'bg-marca-700 border-transparent text-white not-disabled:hover:bg-marca-800',
-  marca:      'bg-marca-600 border-transparent text-white shadow-xs not-disabled:hover:bg-marca-700',
+  primario:   'bg-marca-700 border-transparent text-sobre-marca not-disabled:hover:bg-marca-800',
+  marca:      'bg-marca-600 border-transparent text-sobre-marca shadow-xs not-disabled:hover:bg-marca-800',
   secundario: 'bg-superficie border-borda-forte text-texto not-disabled:hover:bg-superficie-2',
   fantasma:   'bg-transparent border-transparent text-texto-2 not-disabled:hover:bg-superficie-2 not-disabled:hover:text-texto',
-  perigo:     'bg-vermelho-600 border-transparent text-white not-disabled:hover:bg-vermelho-700',
-  claro:      'bg-white border-marca-700/20 text-marca-700 hover:border-marca-600',
+  perigo:     'bg-vermelho-600 border-transparent text-superficie not-disabled:hover:bg-vermelho-700',
+  claro:      'bg-superficie border-marca-700/20 text-marca-700 hover:border-marca-600',
   contorno:   'bg-superficie border-marca-600 text-marca-700 not-disabled:hover:bg-marca-50',
 };
 
 const BTN_TAMANHO = {
-  md:     'h-10 px-4 gap-2 rounded-lg text-md [&_svg]:size-4.25',
+  md:     'h-11 px-4 gap-2 rounded-lg text-md [&_svg]:size-4.25',
   grande: 'h-11.5 px-5 gap-2 rounded-xl text-md [&_svg]:size-4.25',
-  sm:     'h-8 px-3 gap-1.5 rounded-lg text-xs [&_svg]:size-3.75',
+  sm:     'h-9 px-3 gap-1.5 rounded-lg text-xs [&_svg]:size-3.75',
 };
 
 /** btn('primario', { tamanho: 'grande', bloco: true }) */
@@ -65,14 +65,14 @@ export const linkSeta = 'inline-flex items-center gap-1.5 text-sm font-bold text
 
 /* Cards ------------------------------------------------------------------ */
 
-const CARD = 'min-w-0 flex flex-col border rounded-2xl shadow-card';
+const CARD = 'min-w-0 flex flex-col border rounded-2xl shadow-card print:break-inside-avoid print:shadow-none';
 
 // No celular o card perde 4px de cada lado: sobra mais largura para gráfico e texto.
 const CARD_VARIANTE = {
-  padrao:     'gap-4 p-5 sm:p-6 bg-superficie border-borda',
-  lista:      'gap-0 p-0 bg-superficie border-borda',
-  categorias: 'gap-4.5 p-5 sm:p-6 bg-superficie border-borda',
-  futuro:     'gap-4 p-5 sm:p-6 bg-linear-135 from-[#e8f0fd] to-[#f5f8ff] border-marca-600/18',
+  padrao:     'relevo gap-4 p-5 sm:p-6 bg-superficie border-borda',
+  lista:      'relevo gap-0 p-0 bg-superficie border-borda',
+  categorias: 'relevo gap-4.5 p-5 sm:p-6 bg-superficie border-borda',
+  futuro:     'gap-4 p-5 sm:p-6 bg-linear-135 from-marca-100 to-superficie border-marca-600/18',
 };
 
 export const card = (variante = 'padrao') => cx(CARD, CARD_VARIANTE[variante]);
@@ -131,7 +131,7 @@ const SELECT_TAMANHO = {
 export const seletor = (tamanho = 'md') => cx(SELECT, SELECT_TAMANHO[tamanho]);
 
 /** Caixa de busca com lupa */
-export const busca = `h-9 w-full sm:w-52.5 pl-8.5 pr-3 border border-borda rounded-lg bg-superficie text-sm placeholder:text-texto-3 ${TOQUE_16} ${FOCO}`;
+export const busca = `h-9 w-full sm:w-52.5 pl-8.5 pr-3 border border-borda rounded-lg bg-fundo-2 text-sm placeholder:text-texto-3 ${TOQUE_16} ${FOCO}`;
 
 /* Textos ----------------------------------------------------------------- */
 
@@ -155,15 +155,15 @@ export const sr = 'sr-only';
 /* Tabelas ---------------------------------------------------------------- */
 
 /** No celular a rolagem lateral vai até a borda do card (que tem p-5 nessa largura). */
-export const tabelaWrap = 'overflow-x-auto -mx-5 sm:mx-0';
+export const tabelaWrap = 'relative overflow-x-auto print:mx-0 print:overflow-visible -mx-5 sm:mx-0';
 
 /**
  * A primeira coluna (mês, categoria…) fica parada enquanto o resto rola para o lado.
  * No celular o recuo de 20px do card vai para dentro da primeira e da última célula:
  * assim a coluna parada cobre até a borda e nada aparece à esquerda dela.
  */
-const COLUNA_FIXA = '[&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:z-1 [&_th:first-child]:bg-superficie '
-  + '[&_td:first-child]:sticky [&_td:first-child]:left-0 [&_td:first-child]:z-1 [&_td:first-child]:bg-superficie [&_td:first-child]:whitespace-nowrap '
+const COLUNA_FIXA = '[&_th:first-child]:sticky [&_th:first-child]:left-0 [&_th:first-child]:z-1 max-lg:[&_th:first-child]:bg-superficie '
+  + '[&_td:first-child]:sticky [&_td:first-child]:left-0 [&_td:first-child]:z-1 max-lg:[&_td:first-child]:bg-superficie [&_td:first-child]:whitespace-nowrap '
   + 'max-sm:[&_th:first-child]:pl-5 max-sm:[&_td:first-child]:pl-5 max-sm:[&_th:last-child]:pr-5 max-sm:[&_td:last-child]:pr-5 ';
 
 export const tabela = `w-full border-collapse text-sm ${COLUNA_FIXA}`
@@ -183,7 +183,7 @@ const SELO_TOM = {
   atencao:  'bg-amarelo-100 text-amarelo-700',
   critico:  'bg-vermelho-100 text-vermelho-700',
   neutro:   'bg-superficie-2 text-texto-2',
-  destaque: 'bg-white/12 text-white',     // sobre o card azul-escuro
+  destaque: 'bg-white/12 text-white',     // sobre o card verde-escuro
 };
 
 /** Pílula de variação ("↑ 12%") */
@@ -197,5 +197,5 @@ export const seloSaude = (tom = 'bom') =>
 /** Quadradinho com ícone ao lado de títulos */
 export const seloIcone = (suave = false) => cx(
   'inline-grid place-items-center shrink-0 rounded-chip [&_svg]:size-4.25',
-  suave ? 'size-9 bg-superficie-2 text-texto-2' : 'size-7.5 bg-white text-marca-700 shadow-[0_0_0_1px_rgb(0_71_186/0.16)]',
+  suave ? 'size-9 bg-superficie-2 text-texto-2' : 'size-7.5 bg-superficie text-marca-700 ring-1 ring-marca-600/15',
 );

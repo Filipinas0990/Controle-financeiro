@@ -40,7 +40,7 @@ function DaPessoa({ m }) {
         </div>
       )}
       {m.texto && (
-        <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-marca-600 px-4 py-2.5 text-md leading-normal text-white sm:max-w-[70%]">
+        <p className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-marca-600 px-4 py-2.5 text-md leading-normal text-sobre-marca sm:max-w-[70%]">
           {m.texto}
         </p>
       )}

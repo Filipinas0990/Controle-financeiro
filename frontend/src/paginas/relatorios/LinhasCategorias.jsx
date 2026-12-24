@@ -29,7 +29,7 @@ export function LinhasCategorias({ categorias, faixas, rotuloAria }) {
     <div ref={ref} className="relative w-full min-w-0">
       {W > 0 && (
         <svg ref={svgRef} className="block overflow-visible" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={rotuloAria}>
-          {foco != null && <line x1={x(foco)} x2={x(foco)} y1={mT} y2={mT + alt} stroke="#d0d7e2" strokeDasharray="4 4" />}
+          {foco != null && <line x1={x(foco)} x2={x(foco)} y1={mT} y2={mT + alt} stroke="var(--color-g-cruz)" strokeDasharray="4 4" />}
           {categorias.map(c => (n > 1
             ? <path key={c.rotulo} d={caminhoSuave(c.valores.map((v, i) => [x(i), y(v)]))} fill="none" stroke={c.cor} strokeWidth="2.5" strokeLinecap="round" />
             : <circle key={c.rotulo} cx={x(0)} cy={y(c.valores[0])} r="4" fill={c.cor} />))}

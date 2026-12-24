@@ -20,6 +20,7 @@ import { rotasMetas } from './rotas/metas.js';
 import { rotasUsuarios } from './rotas/usuarios.js';
 import { rotasTreinos } from './rotas/treinos.js';
 import { rotasEstudos } from './rotas/estudos.js';
+import { rotasEmpresa, rotasPdv } from './rotas/empresa.js';
 import { criarClienteTelegram } from './telegram/api.js';
 import { criarRobo } from './telegram/robo.js';
 import { responder } from './assistente/nucleo.js';
@@ -55,7 +56,7 @@ import { criarSessoes } from './sessoes.js';
  *    - Sessão no cookie httpOnly, conferida antes de tudo (onRequest:
  *      app.autenticar): sem sessão é 401, antes de qualquer validação, e
  *      quem não entrou não descobre nem os campos da rota. Rota sem sessão
- *      só com outra prova: segredo do webhook (Telegram) ou token (/usuarios).
+ *      só com outra prova: segredo do webhook (Telegram) ou token (/usuarios, /pdv).
  *    - Rota que recebe senha ou token marca config: { vigia: '<acao>' }:
  *      o IP que passa do limite fica bloqueado (src/bloqueio-ip.js).
  * ------------------------------------------------------------------ */
@@ -145,6 +146,8 @@ export async function construirApp({ config, pool, central, sessoes = criarSesso
     await api.register(rotasTarefas);
     await api.register(rotasTreinos);
     await api.register(rotasEstudos);
+    await api.register(rotasEmpresa);
+    await api.register(rotasPdv);
     await api.register(rotasTelegram, { config, telegram, tratarAviso: aviso => robo.tratar(aviso) });
   }, { prefix: PREFIXO_API });
 

@@ -10,6 +10,32 @@ const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
 
 const pad = n => String(n).padStart(2, '0');
 
+/** Lojas, equipe e clientes da empresa de exemplo. */
+function cadastrosDemo() {
+  const id = () => crypto.randomUUID();
+  const lojas = [['Centro', 'São Paulo'], ['Shopping', 'São Paulo'], ['Praia', 'Santos']]
+    .map(([nome, cidade]) => ({ id: id(), nome, cidade, ativa: true }));
+  const pessoa = (nome, cargo, loja, salario, comissao_pct, comissao_de, meta, bonus, admissao) =>
+    ({ id: id(), nome, cargo, loja_id: loja.id, salario, comissao_pct, comissao_de, meta, bonus, admissao, ativo: true });
+  const equipe = lojas.flatMap((loja, i) => {
+    const [a, b, g] = [['Ana Souza', 'Bruno Lima', 'Carla Dias'], ['Diego Alves', 'Elisa Rocha', 'Fábio Nunes'], ['Gabi Melo', 'Hugo Reis', 'Íris Costa']][i];
+    return [
+      pessoa(a, 'vendedor', loja, 1800, 2, 'proprias', 18000, 300, '2025-03-10'),
+      pessoa(b, 'vendedor', loja, 1800, 2, 'proprias', 18000, 300, '2025-08-01'),
+      pessoa(g, 'gerente', loja, 2500, 0.5, 'loja', 36000, 500, '2024-02-01'),
+    ];
+  });
+  const clientes = ['Mercado Bom Dia', 'Padaria Sol', 'Júlia Martins', 'Oficina do Zé', 'Renata Prado', 'Clínica Vida', 'Paulo Teles', 'Bar da Esquina']
+    .map((nome, i) => ({ id: id(), nome, documento: null, telefone: null, email: null, cidade: i % 3 ? 'São Paulo' : 'Santos', observacao: null }));
+  return {
+    empresa: {
+      perfil: { ramo: 'Moda e acessórios', regime: 'simples', sobre: null, rateio: 'faturamento', vendas_no_caixa: true },
+      lojas, equipe, integracoes: [{ id: id(), nome: 'PDV da loja', loja_id: null, token_final: '3f9a', ultimo_uso: new Date().toISOString() }],
+    },
+    clientes, vendas: [],
+  };
+}
+
 export function gerarDadosDemo() {
   let semente = 20241;
   const aleatorio = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
@@ -19,7 +45,8 @@ export function gerarDadosDemo() {
   const hojeIso    = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}`;
   const chaveAtual = hoje.getFullYear() * 12 + hoje.getMonth();
 
-  const banco = { meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [] };
+  const banco = { meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [], ...cadastrosDemo() };
+  const { lojas, equipe } = banco.empresa;
 
   // Agenda: uma reunião daqui a dois dias e uma revisão que repete todo dia 1.
   const emDias = n => {
@@ -51,21 +78,21 @@ export function gerarDadosDemo() {
   }
 
   /** Conta fixa: se a data ainda não chegou, entra como pendente. */
-  function lancar(c, dia, tipo, categoria, descricao, valor) {
+  function lancar(c, dia, tipo, categoria, descricao, valor, extra) {
     const d    = Math.min(dia, c.dias);
     const data = `${c.ano}-${pad(c.mes + 1)}-${pad(d)}`;
     banco.transacoes.push({
       id: crypto.randomUUID(), user_id: 'demo', mes_id: c.linha.id,
       descricao, valor, valor_restante: valor, tipo, categoria, data,
       status: data > hojeIso ? 'pendente' : 'pago',
-      criado_em: new Date(c.ano, c.mes, d, 12).toISOString(),
+      criado_em: new Date(c.ano, c.mes, d, 12).toISOString(), ...extra,
     });
   }
 
   /** Gasto do dia a dia: só existe depois que acontece. */
-  function variavel(c, dia, tipo, categoria, descricao, valor) {
+  function variavel(c, dia, tipo, categoria, descricao, valor, extra) {
     const data = `${c.ano}-${pad(c.mes + 1)}-${pad(Math.min(dia, c.dias))}`;
-    if (data <= hojeIso) lancar(c, dia, tipo, categoria, descricao, valor);
+    if (data <= hojeIso) lancar(c, dia, tipo, categoria, descricao, valor, extra);
   }
 
   // Seis meses de histórico, o mês atual e dois meses à frente.
@@ -93,27 +120,45 @@ export function gerarDadosDemo() {
       if (aleatorio() > 0.5) variavel(p, 19, 'saida', 'lazer', 'Cinema', entre(60, 110));
     }
 
-    /* ---------- Empresa ---------- */
+    /* ---------- Empresa: despesas de todas as lojas + as de cada uma ---------- */
     const e = container('empresa', chave);
-    lancar(e, 5,  'saida', 'folha',     'Pró-labore', 6500);
-    lancar(e, 10, 'saida', 'estrutura', 'Aluguel da sala', 1900);
-    lancar(e, 15, 'saida', 'software',  'Software e ferramentas', 389);
-    lancar(e, 18, 'saida', 'servicos',  'Contabilidade', 480);
-    lancar(e, 28, 'saida', 'taxas',     'Tarifas bancárias', 39.9);
-    lancar(e, 8,  'entrada', 'servicos', 'Contrato de manutenção', 4200);
-    if (!futuro) {
-      let vendas = 0;
-      [4, 11, 18, 25].forEach(dia => {
-        const v = entre(2600, 6800);
-        vendas += v;
-        variavel(e, dia, 'entrada', 'vendas', 'Vendas da semana', v);
+    lancar(e, 5,  'saida', 'folha',    'Pró-labore', 6500);
+    lancar(e, 15, 'saida', 'software', 'Sistema de vendas', 389);
+    lancar(e, 18, 'saida', 'servicos', 'Contabilidade', 980);
+    const passo = chave - (chaveAtual - 5);   // 0 a 7: a loja da Praia vai perdendo venda
+    let faturado = 0;
+    lojas.forEach((loja, i) => {
+      const naLoja = { loja_id: loja.id };
+      lancar(e, 10, 'saida', 'estrutura', `Aluguel · ${loja.nome}`, [4200, 6800, 5200][i], naLoja);
+      lancar(e, 5,  'saida', 'folha',     `Salários · ${loja.nome}`, [6100, 6100, 5900][i], naLoja);
+      if (futuro) return;
+      const ritmo = [1, 1.15, Math.max(0.3, 0.62 - passo * 0.05)][i];
+      let daLoja = 0;
+      const vendedores = equipe.filter(p => p.loja_id === loja.id && p.cargo === 'vendedor');
+      [3, 6, 9, 12, 15, 18, 21, 24, 27].forEach((dia, n) => {
+        const data = `${e.ano}-${pad(e.mes + 1)}-${pad(dia)}`;
+        if (data > hojeIso) return;
+        let doDia = 0;
+        vendedores.forEach((vendedor, v) => {
+          const valor = +(entre(1500, 2700) * ritmo * (v ? 0.85 : 1.1)).toFixed(2);
+          doDia += valor;
+          const cliente = aleatorio() > 0.4 ? banco.clientes[Math.floor(aleatorio() * banco.clientes.length)] : null;
+          banco.vendas.push({
+            id: crypto.randomUUID(), codigo: String(1000 + banco.vendas.length), data, valor, loja_id: loja.id, vendedor_id: vendedor.id,
+            cliente_id: cliente?.id ?? null, pagamento: ['credito', 'pix', 'debito', 'dinheiro'][(n + v) % 4], situacao: 'concluida',
+            descricao: null, integracao: 'PDV da loja', criado_em: `${data}T12:00:00Z`,
+          });
+        });
+        daLoja += doDia;
+        lancar(e, dia, 'entrada', 'vendas', `Vendas do dia · ${loja.nome}`, +doDia.toFixed(2), { ...naLoja, origem: 'vendas' });
       });
-      // Guia de imposto é conta fixa: no mês atual aparece como pendente.
-      lancar(e, 20, 'saida', 'impostos', 'DAS Simples Nacional', +(Math.max(vendas, 14000) * 0.06).toFixed(2));
-      variavel(e, 7,  'saida', 'fornecedores', 'Fornecedor de insumos', entre(2200, 3900));
-      variavel(e, 21, 'saida', 'fornecedores', 'Reposição de estoque', entre(900, 1800));
-      variavel(e, 12, 'saida', 'marketing',    'Anúncios online', entre(600, 1200));
-    }
+      faturado += daLoja;
+      variavel(e, 7,  'saida', 'fornecedores', `Mercadoria · ${loja.nome}`, +(18000 * ritmo * 0.38).toFixed(2), naLoja);
+      variavel(e, 12, 'saida', 'marketing',    `Anúncios · ${loja.nome}`, entre(300, 700), naLoja);
+      variavel(e, 28, 'saida', 'taxas',        `Taxas da maquininha · ${loja.nome}`, +(daLoja * 0.02).toFixed(2), naLoja);
+    });
+    // Guia de imposto é conta fixa: no mês atual aparece como pendente.
+    if (!futuro) lancar(e, 20, 'saida', 'impostos', 'DAS Simples Nacional', +(Math.max(faturado, 30000) * 0.06).toFixed(2));
   }
 
   return banco;

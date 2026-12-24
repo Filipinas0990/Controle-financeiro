@@ -58,9 +58,9 @@ export const db = {
    * Lançamentos de um extrato importado (ou confirmados no assistente): cada
    * um vai para o mês da própria data, todos num pedido só (entram todos ou
    * nenhum). Data futura entra como pendente; até hoje, vale o status que
-   * vier (padrão: pago). Na atividade, uma linha por mês, não uma por lançamento.
+   * vier (padrão: pago). lojaId (só empresa) vale para todos. Na atividade, uma linha por mês, não uma por lançamento.
    */
-  async importarTransacoes(lancamentos, { origem = 'Extrato importado' } = {}) {
+  async importarTransacoes(lancamentos, { origem = 'Extrato importado', lojaId = null } = {}) {
     const hoje = hojeIso();
     const linhas = [];
     for (const l of lancamentos) {
@@ -74,6 +74,7 @@ export const db = {
         categoria:      l.categoria || null,
         data:           l.data,
         status:         l.data > hoje ? 'pendente' : (l.status === 'pendente' ? 'pendente' : 'pago'),
+        ...(lojaId && { loja_id: lojaId }),
       });
     }
     await backend().inserir('transacoes', linhas);

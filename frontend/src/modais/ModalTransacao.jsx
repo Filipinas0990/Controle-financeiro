@@ -14,6 +14,7 @@ import {
 } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { Alternador, OpcaoAlternador } from '../componentes/Alternador.jsx';
+import { SeletorLoja } from '../componentes/SeletorLoja.jsx';
 import { Modal } from './Modal.jsx';
 
 /* ------------------------------------------------------------------ *
@@ -38,7 +39,7 @@ function BotaoCirculo({ ativo, tom = 'verde', icone, rotulo, aoClicar }) {
   const estilo = ativo
     ? tom === 'amarelo'
       ? 'border-amarelo-600/40 bg-amarelo-100 text-amarelo-700 shadow-[0_0_0_3px_rgb(210_148_0/0.10)]'
-      : 'border-marca-600/35 bg-[#dce8fc] text-marca-700 shadow-[0_0_0_3px_rgb(0_71_186/0.10)]'
+      : 'border-marca-600/35 bg-marca-100 text-marca-700 ring-3 ring-marca-600/15'
     : 'border-borda bg-superficie text-texto-2 hover:border-borda-forte hover:bg-superficie-2 hover:text-texto';
 
   return (
@@ -73,6 +74,7 @@ export function ModalTransacao({ id, t = null }) {
   const [qtd, setQtd]             = useState('12');
   const [observacao, setObservacao]               = useState(t?.observacao || '');
   const [mostrarComentario, setMostrarComentario] = useState(!!t?.observacao);
+  const [lojaId, setLojaId]       = useState(t?.loja_id || '');
   const [erro, setErro]           = useState('');
   const [salvando, setSalvando]   = useState(false);
 
@@ -87,6 +89,7 @@ export function ModalTransacao({ id, t = null }) {
     observacao: useRef(null),
   };
 
+  const comLojas = contexto === 'empresa' && estado.empresa.lojas.length > 0;
   const lista = categoriasDe(contexto, tipo);
   const extra = categoria && !lista.some(c => c.id === categoria) ? infoCategoria(categoria, contexto, tipo) : null;
   const catAtual = categoria ? infoCategoria(categoria, contexto, tipo) : null;
@@ -127,6 +130,7 @@ export function ModalTransacao({ id, t = null }) {
       data,
       categoria: categoria || null,
       status,
+      ...(comLojas && { loja_id: lojaId || null }),
     };
     const repeticoes = !editando && repetir ? Math.round(Number(qtd)) : 1;
     const falhar = (mensagem, campoAlvo) => { setErro(mensagem); campoAlvo.current?.focus(); };
@@ -185,7 +189,7 @@ export function ModalTransacao({ id, t = null }) {
           disabled={salvando}
           title={rotuloEnviar}
           aria-label={rotuloEnviar}
-          className="grid size-13 place-items-center rounded-full bg-marca-600 text-white shadow-[0_6px_18px_rgb(0_71_186/0.30)] cursor-pointer transition-all duration-150 hover:bg-marca-700 active:scale-95 disabled:opacity-60 disabled:cursor-progress"
+          className="grid size-13 place-items-center rounded-full bg-marca-600 text-sobre-marca shadow-[0_6px_18px_rgb(0_0_0/0.25)] cursor-pointer transition-all duration-150 hover:bg-marca-800 active:scale-95 disabled:opacity-60 disabled:cursor-progress"
         >
           <Icone nome={salvando ? 'relogio' : 'check'} className={cx('size-6 stroke-[2.4]', salvando && 'animate-pulsar')} />
         </button>
@@ -288,6 +292,13 @@ export function ModalTransacao({ id, t = null }) {
           <Icone nome="chev-baixo" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-texto-3" />
         </span>
       </label>
+
+      {comLojas && (
+        <label className={campo}>
+          <span className={campoRotulo}>Loja</span>
+          <SeletorLoja tamanho="campo" valor={lojaId} aoMudar={setLojaId} vazio={entrada ? 'Sem loja' : 'Todas (dividir entre as lojas)'} />
+        </label>
+      )}
 
       {/* Ações rápidas circulares: situação, repetir e comentário */}
       <div className="flex items-start justify-center gap-5 pt-1 sm:gap-6">

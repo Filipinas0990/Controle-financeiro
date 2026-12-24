@@ -16,11 +16,11 @@ const TOM_ICONE = {
 export function Kpi({ rotulo, icone, tom, valor, nota, corPonto, destaque, negativo, href, aoClicar, rotuloAria, children }) {
   const classe = cx(
     // No celular os cards ficam um embaixo do outro: um pouco mais baixos para caberem mais na tela.
-    'relative flex flex-col gap-2 overflow-hidden rounded-2xl border px-5 pt-4.5 pb-4.5 shadow-card no-underline sm:min-h-37.5 sm:gap-2.5 sm:px-5.5 sm:pt-5.5 sm:pb-5',
+    'relative flex flex-col gap-2 overflow-hidden rounded-2xl border px-5 pt-4.5 pb-4.5 shadow-card no-underline sm:min-h-37.5 print:min-h-0! print:p-3! sm:gap-2.5 sm:px-5.5 sm:pt-5.5 sm:pb-5',
     '*:relative', // o conteúdo fica acima do arco decorativo
     destaque
-      ? cx('text-white', negativo ? 'bg-vinho border-vinho' : 'bg-marca-800 border-marca-800')
-      : 'bg-superficie border-borda text-texto',
+      ? cx('text-white', negativo ? 'bg-vinho border-vinho' : 'bg-painel border-painel')
+      : 'relevo bg-superficie border-borda text-texto',
     href && 'transition-[border-color,box-shadow] duration-150 hover:border-borda-forte hover:shadow-hover',
   );
   const textoSuave = destaque ? 'text-white/78' : 'text-texto-2';

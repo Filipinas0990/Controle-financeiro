@@ -112,7 +112,7 @@ function Exercicios() {
       <div className="flex gap-1 rounded-xl bg-superficie-2 p-1" role="group" aria-label="Quais exercícios">
         {ESCOPOS.map(([v, t]) => (
           <button key={v} type="button" aria-pressed={escopo === v} onClick={() => { setEscopo(v); setPagina(1); }}
-                  className={cx('cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold', escopo === v ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(13_30_61/0.1)]' : 'text-texto-2 hover:text-texto')}>
+                  className={cx('cursor-pointer rounded-lg px-3 py-1.5 text-sm font-semibold', escopo === v ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(0_0_0/0.1)]' : 'text-texto-2 hover:text-texto')}>
             {t} <span className="font-mono text-2xs text-texto-3">{doEscopo[v].length}</span>
           </button>
         ))}

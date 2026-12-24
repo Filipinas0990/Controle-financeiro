@@ -65,7 +65,7 @@ export function Markdown({ texto, aoMarcar, className = '' }) {
               <>
                 <input
                   type="checkbox"
-                  className="mt-0.75 size-3.75 shrink-0 accent-[#0047ba]"
+                  className="mt-0.75 size-3.75 shrink-0 accent-marca-600"
                   checked={caixa[1] !== ' '}
                   disabled={!aoMarcar}
                   onChange={() => aoMarcar?.(atual)}

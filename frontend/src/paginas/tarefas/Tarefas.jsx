@@ -189,7 +189,7 @@ function Navegacao({ aba, id }) {
   return (
     <nav aria-label="Tarefas" className="flex shrink-0 flex-col gap-3 lg:sticky lg:top-4 lg:w-56">
       <button type="button" className={cx(btn('marca'), 'rounded-xl max-lg:hidden')} onClick={() => abrirModal('nova-tarefa', { padrao: aba === 'listas' && id ? { lista_id: id } : {} })}>
-        <Icone nome="mais" />Nova tarefa<span className="ml-auto rounded bg-white/20 px-1.5 font-mono text-[10px]">C</span>
+        <Icone nome="mais" />Nova tarefa<span className="ml-auto rounded bg-sobre-marca/15 px-1.5 font-mono text-[10px]">C</span>
       </button>
 
       <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
@@ -248,7 +248,7 @@ function Navegacao({ aba, id }) {
           <span><b className="text-texto">{emUso}</b> de {LIMITES_TAREFAS.tarefas} tarefas</span>
           <Atalhos />
         </div>
-        <BarraProgresso pct={pct} cor={pct > 90 ? '#dc2626' : '#0047ba'} />
+        <BarraProgresso pct={pct} cor={pct > 90 ? 'var(--color-vermelho-600)' : 'var(--color-marca-600)'} />
       </div>
     </nav>
   );

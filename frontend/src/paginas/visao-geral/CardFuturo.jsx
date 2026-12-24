@@ -5,7 +5,7 @@ import { btn, card, cardTopo, eyebrow, seloIcone } from '../../estilos/classes.j
 import { Icone } from '../../componentes/Icone.jsx';
 import { Ponto } from '../../componentes/Ponto.jsx';
 
-const chip = 'inline-flex items-center gap-2 rounded-full border border-marca-600/14 bg-white/80 px-3 py-1.5 text-xs text-texto-2';
+const chip = 'inline-flex items-center gap-2 rounded-full border border-marca-600/14 bg-superficie/80 px-3 py-1.5 text-xs text-texto-2';
 
 /** Um olhar para o futuro: como o mês fecha se o que está lançado se confirmar. */
 export function CardFuturo({ r }) {

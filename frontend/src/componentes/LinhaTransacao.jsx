@@ -4,6 +4,7 @@ import { infoCategoria } from '../lib/categorias.js';
 import { fmt } from '../lib/formato.js';
 import { dataCurta, hojeIso } from '../lib/datas.js';
 import { alternarStatus, removerTransacao } from '../lib/acoes.js';
+import { nomeLoja } from '../lib/empresa.js';
 import { abrirModal } from '../lib/modais.js';
 import { cx, iconeBtn } from '../estilos/classes.js';
 import { Icone } from './Icone.jsx';
@@ -19,6 +20,8 @@ export function LinhaTransacao({ t, acoes = true }) {
   const abatido  = valor < Number(t.valor);
   const pendente = t.status === 'pendente';
   const vencida  = pendente && t.dataEf < hojeIso();
+  const daVenda  = t.origem === 'vendas';
+  const loja     = t.loja_id ? nomeLoja(t.loja_id, '') : '';
   const rotuloStatus = pendente ? (entrada ? 'Marcar como recebido' : 'Marcar como pago') : 'Voltar para pendente';
 
   async function trocarStatus() {
@@ -30,14 +33,14 @@ export function LinhaTransacao({ t, acoes = true }) {
   return (
     <li className="group flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-borda px-2 py-3 last:border-b-0 sm:flex-nowrap">
       <span
-        className="grid size-9.5 shrink-0 place-items-center rounded-icone bg-[color-mix(in_srgb,var(--cor)_14%,white)] text-[color-mix(in_srgb,var(--cor)_78%,black)] [&_svg]:size-4.25"
+        className="grid size-9.5 shrink-0 place-items-center rounded-icone bg-[color-mix(in_srgb,var(--cor)_14%,transparent)] text-[var(--cor)] [&_svg]:size-4.25"
         style={{ '--cor': entrada ? 'var(--color-verde-600)' : 'var(--color-vermelho-600)' }}
       >
         <Icone nome={entrada ? 'seta-entrada' : 'seta-saida'} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-md font-semibold">{t.descricao}</span>
-        <span className="text-xs text-texto-2">{info.rotulo} · {dataCurta(t.dataEf)}{abatido && ` · abatido de ${fmt(t.valor)}`}</span>
+        <span className="text-xs text-texto-2">{info.rotulo} · {dataCurta(t.dataEf)}{loja && ` · ${loja}`}{abatido && ` · abatido de ${fmt(t.valor)}`}</span>
         {t.observacao && (
           <span className="inline-flex items-center gap-1.5 text-xs text-texto-3 [&_svg]:size-3.25 [&_svg]:shrink-0" title={t.observacao}>
             <Icone nome="comentario" />
@@ -49,7 +52,10 @@ export function LinhaTransacao({ t, acoes = true }) {
       {/* Ações ficam antes do valor: os valores se alinham à direita, com o total do dia.
           No desktop aparecem ao passar o mouse; no toque, sempre. No celular vão para
           uma linha própria embaixo, com botões maiores para o dedo. */}
-      {acoes && (
+      {acoes && daVenda && (
+        <a className={cx(BTN(), 'order-4 sm:order-none')} href="#/vendas" title="Soma das vendas do dia: mude em Vendas" aria-label={`Ver as vendas de ${t.descricao}`}><Icone nome="sacola" /></a>
+      )}
+      {acoes && !daVenda && (
         <div className="order-4 flex w-full justify-end gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 sem-hover:opacity-100 max-sm:[&>button]:size-9 sm:order-none sm:w-auto sm:gap-0.5">
           <button className={BTN(pendente ? 'confirmar' : 'padrao')} disabled={ocupado} onClick={trocarStatus}
                   title={rotuloStatus} aria-label={`${rotuloStatus}: ${t.descricao}`}>

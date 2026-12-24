@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { estado } from './estado.js';
+import { estado, empresaVazia } from './estado.js';
 import { gerarDadosDemo } from './demo.js';
 import { novaLinhaDoTempo } from './limites.js';
 import { gerarCodigo } from './categorias.js';
@@ -58,13 +58,18 @@ const remoto = {
     const busca = new URLSearchParams({ mover_para: moverPara || '' });
     return api(`/categorias/${tipo}/${encodeURIComponent(codigo)}?${busca}`, { metodo: 'DELETE' });
   },
+  /* Empresa: aqui só as leituras; as escritas são de lib/empresa.js. */
+  empresa() { return api('/empresa'); },
+  clientes() { return api('/clientes'); },
+  vendas(de, ate) { return api(`/vendas?${new URLSearchParams({ de, ate })}`); },
+  resumoVendas(de, ate) { return api(`/vendas/resumo?${new URLSearchParams({ de, ate })}`); },
 };
 
 const MAX_CRIADAS = 40;
 const limparPalavras = (palavras = []) =>
   [...new Set(palavras.map(p => semAcento(p).toLowerCase().replace(/\s+/g, ' ').trim()).filter(p => p.length >= 2))];
 
-const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [] });
+const BANCO_VAZIO = () => ({ meses: [], transacoes: [], abatimentos: [], logs: [], limites: [], compromissos: [], categorias: [], vendas: [], clientes: [], empresa: empresaVazia() });
 
 const memoria = {
   banco: BANCO_VAZIO(),
@@ -152,6 +157,35 @@ const memoria = {
     this.banco.limites = this.banco.limites.filter(l => l.categoria !== codigo);
     this.banco.categorias = this.banco.categorias.filter(c => c !== atual);
     return { movidos };
+  },
+  /* Empresa: na demonstração só leitura, com as mesmas respostas da API. */
+  async empresa() { return structuredClone(this.banco.empresa); },
+  async clientes() {
+    return this.banco.clientes.map((c) => {
+      const compras = this.banco.vendas.filter(v => v.cliente_id === c.id && v.situacao === 'concluida');
+      return { ...c, total: compras.reduce((a, v) => a + v.valor, 0), compras: compras.length, ultima: compras.map(v => v.data).sort().at(-1) ?? null };
+    });
+  },
+  async vendas(de, ate) {
+    const doPeriodo = this.banco.vendas.filter(v => v.data >= de && v.data <= ate).sort((a, b) => b.data.localeCompare(a.data));
+    const validas = doPeriodo.filter(v => v.situacao === 'concluida');
+    const nomes = new Map(this.banco.clientes.map(c => [c.id, c.nome]));
+    return {
+      vendas: doPeriodo.slice(0, 500).map(v => ({ ...v, cliente: nomes.get(v.cliente_id) ?? null })),
+      quantidade: validas.length, total: validas.reduce((a, v) => a + v.valor, 0),
+    };
+  },
+  async resumoVendas(de, ate) {
+    const grupos = new Map();
+    for (const v of this.banco.vendas) {
+      if (v.data < de || v.data > ate || v.situacao !== 'concluida') continue;
+      const mes = v.data.slice(0, 7), id = `${mes}|${v.loja_id}|${v.vendedor_id}`;
+      const g = grupos.get(id) ?? { mes, loja_id: v.loja_id, vendedor_id: v.vendedor_id, total: 0, quantidade: 0 };
+      g.total += v.valor;
+      g.quantidade += 1;
+      grupos.set(id, g);
+    }
+    return [...grupos.values()];
   },
 };
 

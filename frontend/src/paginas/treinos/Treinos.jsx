@@ -106,7 +106,7 @@ export function Treinos() {
       : 'Nenhum treino nos últimos 7 dias. Qualquer movimento hoje já vale.';
 
   return <>
-    <CabecalhoPagina eyebrow="Treinos" titulo="Corpo em movimento." acao={false} sub={sub7} />
+    <CabecalhoPagina eyebrow="Treinos" titulo="Corpo em movimento." sub={sub7} />
     {(semRede || pendentes > 0) && <FaixaOffline semRede={semRede} pendentes={pendentes} sincronizando={dados.sincronizando} />}
     {vivo && <FaixaAoVivo treino={vivo} />}
     {gps && <FaixaGps gravacao={gps} />}

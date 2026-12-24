@@ -17,6 +17,13 @@ Aplicação web para acompanhar receitas, despesas e contas a pagar, com contas 
 - **Limite de gastos:** quanto gastar em cada categoria, valendo de um mês em diante (ou só nele). As barras somam as despesas conforme entram, com o previsto (pendente) à parte, a marca de hoje e o ritmo do mês contra o limite. Avisa quando uma categoria chega a 80% e quando passa do limite.
 - **Projeções:** ritmo de gastos do mês e estimativa dos próximos 6 meses.
 - **Relatórios:** 6 meses, 12 meses ou tudo; entradas e saídas, resultado mensal, saldo acumulado, categorias, maiores despesas e exportação em CSV.
+- **Módulos da empresa** (só na conta de empresa):
+  - **Lojas:** lucro ou prejuízo por loja, cidade e mês, despesas próprias ou divididas, lojas no vermelho com o que pesa e o que fazer, fechamento do mês em PDF (pela impressão).
+  - **DRE e ponto de equilíbrio:** saem das categorias já usadas, da empresa toda ou de cada loja.
+  - **Fluxo de caixa:** o que entrou e saiu e a previsão dos próximos 6 meses, com o ajuste necessário ou a sobra.
+  - **Vendas:** à mão, por planilha CSV ou direto de qualquer PDV que chame uma API ([guia](docs/integrar-pdv.md)).
+  - **Equipe e clientes:** comissões, metas, bônus, ranking, 13º e folha para imprimir; histórico de compras.
+- **Tema escuro e claro**, no menu da conta. Busca de páginas e lançamentos com Ctrl K.
 - Atualização em tempo real entre abas e aparelhos.
 
 ## 🛠️ Tecnologias
@@ -184,7 +191,7 @@ backend/                  todo o back-end: API, banco e Docker
     ├── ia.js               pedido ao Grok (xAI) e regras de leitura, usados por extratos e assistente
     ├── assistente/         núcleo do assistente (app e Telegram), lançar proposta, repetidos
     ├── telegram/           cliente do Bot API, robô, resumo com botões, PDF no servidor
-    ├── compartilhado/      categorias prontas e nomes de mês (a tela também importa)
+    ├── compartilhado/      categorias prontas, nomes de mês e contas da empresa (a tela também importa)
     ├── uso-ia.js · voz.js  limite mensal de IA por conta · transcrição de áudio
     ├── eventos.js          LISTEN no Postgres → SSE para as abas de cada usuário
     ├── migrar.js           aplica as migrações (com trava, seguro com várias cópias)

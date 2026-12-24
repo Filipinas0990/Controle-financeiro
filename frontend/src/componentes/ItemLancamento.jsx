@@ -143,7 +143,7 @@ function EdicaoItem({ item, aoSalvar, aoCancelar }) {
       <div className="flex items-center justify-end gap-2">
         {erro && <span className="mr-auto text-xs text-vermelho-600" role="alert">{erro}</span>}
         <button type="button" className="h-8 rounded-lg px-3 text-xs font-semibold text-texto-2 cursor-pointer hover:bg-superficie-2" onClick={aoCancelar}>Cancelar</button>
-        <button type="button" className="h-8 rounded-lg bg-marca-600 px-3 text-xs font-bold text-white cursor-pointer hover:bg-marca-700" onClick={salvar}>OK</button>
+        <button type="button" className="h-8 rounded-lg bg-marca-600 px-3 text-xs font-bold text-sobre-marca cursor-pointer hover:bg-marca-800" onClick={salvar}>OK</button>
       </div>
     </div>
   );

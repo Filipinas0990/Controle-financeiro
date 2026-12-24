@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { abrirModal, pilhaModais } from '../lib/modais.js';
 import { cx } from '../estilos/classes.js';
 import { NOME_APP } from '../componentes/Logo.jsx';
 import { Lateral } from './Lateral.jsx';
@@ -55,6 +56,17 @@ export function Moldura({ pagina, rotulo, children }) {
     };
   }, [popover]);
 
+  // Ctrl K (ou ⌘ K) abre a busca, se nenhuma janela estiver aberta.
+  useEffect(() => {
+    const aoTeclar = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      if (!pilhaModais.ler().length) abrirModal('busca');
+    };
+    document.addEventListener('keydown', aoTeclar);
+    return () => document.removeEventListener('keydown', aoTeclar);
+  }, []);
+
   // Gaveta aberta: a página de fundo não rola, Esc fecha e, se a tela
   // crescer até o menu fixo (celular deitado, janela maior), ela some.
   useEffect(() => {
@@ -80,8 +92,8 @@ export function Moldura({ pagina, rotulo, children }) {
   return (
     <div
       className={cx(
-        'grid min-h-dvh grid-cols-1 lg:transition-[grid-template-columns] lg:duration-200 lg:ease-out print:block',
-        recolhida ? 'lg:grid-cols-[88px_minmax(0,1fr)]' : 'lg:grid-cols-[264px_minmax(0,1fr)]',
+        'grid min-h-dvh print:min-h-0 grid-cols-1 lg:transition-[grid-template-columns] lg:duration-200 lg:ease-out print:block',
+        recolhida ? 'lg:grid-cols-[64px_minmax(0,1fr)]' : 'lg:grid-cols-[220px_minmax(0,1fr)]',
       )}
     >
       <Lateral
@@ -97,7 +109,7 @@ export function Moldura({ pagina, rotulo, children }) {
       {menuAberto && <div className="fixed inset-0 z-80 bg-veu/40 lg:hidden" onClick={() => setMenuAberto(false)} />}
 
       {/* pb no celular: altura da barra inferior (h-16 = 64px) + barra de início do iPhone. */}
-      <div className="flex min-h-dvh min-w-0 flex-col max-lg:pb-[calc(64px+env(safe-area-inset-bottom))] print:pb-0">
+      <div className="flex min-h-dvh min-w-0 flex-col print:min-h-0 max-lg:pb-[calc(64px+env(safe-area-inset-bottom))] print:pb-0">
         <Topo
           rotulo={rotulo}
           popover={popover}
@@ -109,7 +121,7 @@ export function Moldura({ pagina, rotulo, children }) {
             (e fica alinhado com o topo), em vez de deixar uma faixa vazia à direita. */}
         <main
           className={cx(
-            'flex w-full flex-1 flex-col outline-none',
+            'flex w-full flex-1 flex-col outline-none print:p-0!',
             ['tarefas', 'metas'].includes(pagina)
               ? 'min-h-0 gap-3.5 px-3 pt-4 pb-4 sm:gap-4 sm:px-5 sm:pt-5 lg:px-7 lg:pt-5 lg:pb-4'
               : 'gap-5 px-4 pt-5 pb-8 sm:gap-6 sm:px-5 sm:pt-6 sm:pb-10 lg:px-10 lg:pt-9 lg:pb-12',

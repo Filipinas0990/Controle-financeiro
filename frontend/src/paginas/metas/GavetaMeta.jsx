@@ -301,7 +301,7 @@ function Resultados({ meta, aberta }) {
                   </ComMenu>
                 )}
               </div>
-              <BarraMeta pct={pct} cor={pct >= 100 ? '#0f9d74' : '#0047ba'} />
+              <BarraMeta pct={pct} cor={pct >= 100 ? 'var(--color-verde-600)' : 'var(--color-marca-600)'} />
             </li>
           );
         })}

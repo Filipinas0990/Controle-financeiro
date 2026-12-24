@@ -7,7 +7,7 @@ import { ligarLembretes, desligarLembretes } from './lib/lembretes.js';
 import { traduzirErro } from './lib/erros.js';
 import { abrirModal } from './lib/modais.js';
 import { estado } from './lib/estado.js';
-import { precisaEscolherAreas, salvarAreas } from './lib/areas.js';
+import { areaDisponivel, precisaEscolherAreas, salvarAreas } from './lib/areas.js';
 import { btn, cx, grade, kpis } from './estilos/classes.js';
 import { LogoIcone } from './componentes/Logo.jsx';
 import { Vazio, textoVazio } from './componentes/EstadoVazio.jsx';
@@ -26,6 +26,12 @@ import { Tarefas } from './paginas/tarefas/Tarefas.jsx';
 import { Metas } from './paginas/metas/Metas.jsx';
 import { Treinos } from './paginas/treinos/Treinos.jsx';
 import { Estudos } from './paginas/estudos/Estudos.jsx';
+import { Lojas } from './paginas/empresa/Lojas.jsx';
+import { Dre } from './paginas/empresa/Dre.jsx';
+import { Caixa } from './paginas/empresa/Caixa.jsx';
+import { Vendas } from './paginas/empresa/Vendas.jsx';
+import { Clientes } from './paginas/empresa/Clientes.jsx';
+import { Equipe } from './paginas/empresa/Equipe.jsx';
 import { VigiaFoco } from './componentes/VigiaFoco.jsx';
 import { Ajustes } from './paginas/ajustes/Ajustes.jsx';
 
@@ -49,6 +55,13 @@ const PAGINAS = {
   limites:       { rotulo: 'Relatórios',  Pagina: IrParaLimites },   // endereço antigo: virou aba de Relatórios
   projecoes:     { rotulo: 'Projeções',   Pagina: Projecoes },
   relatorios:    { rotulo: 'Relatórios',  Pagina: Relatorios },
+  // Só contas de empresa (areaDisponivel): na pessoal o link cai na Visão geral.
+  lojas:         { rotulo: 'Lojas',       Pagina: Lojas },
+  dre:           { rotulo: 'DRE',         Pagina: Dre },
+  caixa:         { rotulo: 'Fluxo de caixa', Pagina: Caixa },
+  vendas:        { rotulo: 'Vendas',      Pagina: Vendas },
+  clientes:      { rotulo: 'Clientes',    Pagina: Clientes },
+  equipe:        { rotulo: 'Equipe',      Pagina: Equipe },
   ajustes:       { rotulo: 'Ajustes',     Pagina: Ajustes },   // pelo menu da conta
 };
 
@@ -79,7 +92,7 @@ function Painel() {
   const { erro, carregado, offline } = useEstado();
   const rota = useRota();
   const base = rota.split(/[/?]/)[0];   // "tarefas/minhas?t=…" → "tarefas"
-  const id = PAGINAS[base] ? base : 'visao-geral';
+  const id = PAGINAS[base] && areaDisponivel(base) ? base : 'visao-geral';
   const { rotulo, Pagina } = PAGINAS[id];
 
   // Lembretes dos compromissos enquanto o app está aberto.

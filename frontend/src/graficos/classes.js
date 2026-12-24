@@ -9,13 +9,13 @@ import { cx } from '../estilos/classes.js';
 export const G = {
   svg:       'block h-auto w-full overflow-visible focus-visible:rounded-sm focus-visible:outline-offset-4',
   grade:     'stroke-g-grade stroke-1',
-  eixo:      'stroke-borda-forte stroke-1',            // linha de base / zero
+  eixo:      'stroke-texto-3/60 stroke-1',            // linha de base / zero
   tick:      'fill-texto-3 text-eixo tabular-nums',
   rotulo:    'fill-texto-2 text-eixo-lg',
   valor:     'fill-texto text-eixo-lg font-semibold tabular-nums',
   linha:     'fill-none stroke-2',
   ref:       'fill-none stroke-g-ref stroke-[1.5]',    // linha tracejada de referência
-  ponto:     'stroke-white stroke-2',
+  ponto:     'stroke-superficie stroke-2',
   cruz:      'stroke-g-cruz stroke-1',                 // cursor vertical
   captura:   'fill-transparent cursor-crosshair',
   trilho:    'fill-g-trilho',

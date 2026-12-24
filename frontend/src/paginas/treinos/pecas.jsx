@@ -52,7 +52,7 @@ export function SubAbas({ base, abas, ativa, rotulo }) {
       {abas.map(([id, texto]) => (
         <a key={id} href={`#/${base}/${id}`} aria-current={ativa === id ? 'page' : undefined}
            className={cx('shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-sm font-semibold no-underline transition-colors duration-150',
-             ativa === id ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(13_30_61/0.1)]' : 'text-texto-2 hover:text-texto')}>
+             ativa === id ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(0_0_0/0.1)]' : 'text-texto-2 hover:text-texto')}>
           {texto}
         </a>
       ))}
@@ -196,7 +196,7 @@ export function Percurso({ linha, altura = 220, className = '' }) {
   const pts = xy.map(([x, y]) => [ox + (x - minX) * escala, oy + (y - minY) * escala]);
   const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   return (
-    <div ref={ref} className={cx('w-full overflow-hidden rounded-xl bg-[#eef2f7]', className)}>
+    <div ref={ref} className={cx('w-full overflow-hidden rounded-xl bg-superficie-2', className)}>
       {largura > 0 && (
         <svg width={L} height={altura} viewBox={`0 0 ${L} ${altura}`} className="block" role="img" aria-label="Traço do percurso">
           <path d={d} fill="none" className="stroke-marca-600" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />

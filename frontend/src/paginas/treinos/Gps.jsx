@@ -218,7 +218,7 @@ export function GravandoGps() {
       </header>
 
       {g.estado === 'contando' && (
-        <div className="grid place-items-center rounded-3xl bg-marca-800 py-16 text-white">
+        <div className="grid place-items-center rounded-3xl bg-painel py-16 text-white">
           <span className="font-titulo text-[120px] leading-none tabular-nums">{Math.max(1, Math.ceil((g.comecaEm - agora) / 1000))}</span>
           <span className="mt-2 text-sm text-white/75">Prepare-se</span>
         </div>

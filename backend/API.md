@@ -1,6 +1,6 @@
 # 🔌 API
 
-Todas as rotas ficam em `/api/v1` e pedem a sessão (o cookie do login). Só três não pedem: `/saude`, `/usuarios` (pede o token de cadastro) e `/telegram/webhook` (pede o segredo do Telegram).
+Todas as rotas ficam em `/api/v1` e pedem a sessão (o cookie do login). Só quatro não pedem: `/pdv` (pede o token da integração), `/saude`, `/usuarios` (pede o token de cadastro) e `/telegram/webhook` (pede o segredo do Telegram).
 O método diz a ação: `GET` lê, `POST` cria, `PATCH` muda só os campos enviados, `PUT` grava inteiro e `DELETE` apaga. A resposta é `201` (criou), `200` (com resultado) ou `204` (sem corpo).
 
 | Área | Rotas |
@@ -20,6 +20,9 @@ O método diz a ação: `GET` lê, `POST` cria, `PATCH` muda só os campos envia
 | Telegram | `GET POST DELETE /telegram/vinculo` situação, link de conexão (pede `senha_atual`) e desconectar · `POST /telegram/webhook` (quem chama é o Telegram) |
 | Treinos | `GET POST /exercicios`, `/fichas`, `/treinos`, `/treinos-planejados` e `/programas` (com as sessões) · `PATCH DELETE` em `/:id` · `GET /checkins-treino` · `PUT /checkins-treino/:data` (o primeiro pede `autorizo`) · `DELETE /checkins-treino` apaga e tira a autorização · `GET PUT PATCH /preferencias/treinos` · `DELETE /modulos/treinos?confirmar=excluir-tudo` |
 | Estudos | `GET POST /materias`, `/sessoes-estudo` e `/baralhos` · `PATCH DELETE` em `/:id` · `GET POST /baralhos/:id/cartoes` · `GET /cartoes-revisao?hoje=` · `PATCH DELETE /cartoes-revisao/:id` · `POST /cartoes-revisao/:id/respostas` · `GET /revisoes` · `GET PUT /preferencias/estudos` |
+| Empresa (só contas de empresa) | `GET /empresa` perfil, lojas, equipe e PDVs · `PUT /empresa/perfil` · `GET POST /clientes` · `POST /lojas` e `/equipe` · `PATCH DELETE` em `/:id` |
+| Vendas (só contas de empresa) | `GET /vendas?de=&ate=` · `POST /vendas` · `PATCH DELETE /vendas/:id` · `POST /vendas/importacao` linhas da planilha · `GET /vendas/resumo?de=&ate=` por mês, loja e vendedor · `POST /integracoes-pdv` · `POST /integracoes-pdv/:id/token` troca · `DELETE /integracoes-pdv/:id` |
+| PDV (token no `Authorization: Bearer`) | `GET /pdv/situacao` · `POST /pdv/vendas` uma venda, lista ou `{ vendas }` ([guia](../docs/integrar-pdv.md)) |
 | Outros | `GET /eventos` avisos em tempo real (SSE) · `GET /saude` API e banco no ar |
 
 ## Erros

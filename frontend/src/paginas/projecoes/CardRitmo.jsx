@@ -15,7 +15,7 @@ import { graficoVazio } from '../../graficos/classes.js';
  *  A linha tracejada é o ritmo que fecharia o mês exatamente na renda.
  * ------------------------------------------------------------------ */
 
-const COR_REFERENCIA = '#8a93a3';
+const COR_REFERENCIA = 'var(--color-serie-3)';
 
 export function CardRitmo({ c, r }) {
   const hoje = chaveHoje();

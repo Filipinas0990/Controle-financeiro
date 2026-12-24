@@ -18,10 +18,10 @@ import { estado } from './estado.js';
 import { P, COR_NEUTRA, ICONE_CATEGORIA, ICONE_PADRAO, CATEGORIAS } from "../../../backend/src/compartilhado/categorias-prontas.js";
 
 export { COR_NEUTRA, CATEGORIAS };
-export const COR_SEM_CATEG  = '#cfd5df';
-// Par receitas/despesas: os mesmos dois primeiros tons, que passam juntos no teste de daltonismo.
-export const COR_RECEITA    = P[0];
-export const COR_DESPESA    = P[1];
+export const COR_SEM_CATEG  = '#8f9386';
+// Par receitas/despesas: séries 1 e 2 do tema, que passam juntas no teste de daltonismo.
+export const COR_RECEITA    = 'var(--color-serie-1)';
+export const COR_DESPESA    = 'var(--color-serie-2)';
 
 
 const SEM_CATEGORIA = { id: '', rotulo: 'Sem categoria', cor: COR_SEM_CATEG, palavras: [], icone: ICONE_PADRAO };
@@ -34,6 +34,14 @@ export const ICONES_CATEGORIA = [...new Set([
   ...Object.values(ICONE_CATEGORIA), ICONE_PADRAO,
   'presente', 'pata', 'aviao', 'cafe', 'celular', 'ferramenta', 'bebe', 'porquinho',
 ])];
+
+/* Cores da paleta antiga guardadas no banco: viram a equivalente de hoje, que
+   aparece bem nos dois temas. Cor que não estava na paleta fica como está. */
+const COR_NOVA = {
+  '#0047ba': '#3f7fe0', '#ec7a3c': '#d9692b', '#38bdf8': '#0e9fae', '#e0a100': '#b08400',
+  '#7a5ce6': '#8a6ee8', '#9f1239': '#c4415f', '#e0609a': '#d4508f',
+};
+const corAtual = cor => COR_NOVA[cor] ?? cor;
 
 const normalizar = texto => semAcento(String(texto ?? '')).toLowerCase().replace(/\s+/g, ' ').trim();
 // Palavras do nome (3+ letras); no plural, vale também o singular ("Vendas" → vendas, venda).
@@ -59,7 +67,7 @@ function juntar(contexto, tipo) {
     return {
       ...c,
       rotulo:    a?.rotulo || c.rotulo,
-      cor:       a?.cor || c.cor,
+      cor:       corAtual(a?.cor) || c.cor,
       icone:     a?.icone || c.icone,
       palavras:  [...c.palavras, ...proprias],
       palavrasProprias: proprias,
@@ -73,7 +81,7 @@ function juntar(contexto, tipo) {
     .map((l) => {
       const proprias = [...(l.palavras || []), ...palavrasDoNome(l.rotulo)];
       return {
-        id: l.codigo, rotulo: l.rotulo, cor: l.cor, icone: l.icone,
+        id: l.codigo, rotulo: l.rotulo, cor: corAtual(l.cor), icone: l.icone,
         palavras: proprias, palavrasProprias: proprias,
         pronta: false, escondida: false,
       };

@@ -22,7 +22,7 @@ import { graficoVazio } from '../../graficos/classes.js';
  *  gráfico em cada categoria).
  * ------------------------------------------------------------------ */
 
-const COR_REFERENCIA = '#8a93a3';
+const COR_REFERENCIA = 'var(--color-serie-3)';
 
 export function CardRitmoLimites({ c, comLimite }) {
   const { categoriaRitmo } = useEstado();

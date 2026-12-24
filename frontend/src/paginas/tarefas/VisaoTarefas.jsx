@@ -142,7 +142,7 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
               onClick={() => mudarExib({ formato: f })}
               className={cx(
                 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors duration-150',
-                exib.formato === f ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(13_30_61/0.1)]' : 'text-texto-2 hover:text-texto',
+                exib.formato === f ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(0_0_0/0.1)]' : 'text-texto-2 hover:text-texto',
               )}
               title={rotulo}
             >
@@ -154,7 +154,7 @@ export function VisaoTarefas({ chave, titulo, subtitulo, cabecalho, base, novaPa
         <ComMenu largura={300} titulo="Filtrar" botao={({ ref, alternar, ...a }) => (
           <button ref={ref} type="button" onClick={alternar} {...a}
                   className={cx(btn(nFiltros ? 'contorno' : 'secundario', { tamanho: 'sm' }), 'h-9 rounded-lg')}>
-            <Icone nome="filtro" />Filtro{nFiltros > 0 && <span className="rounded-full bg-marca-600 px-1.5 text-[10px] text-white">{nFiltros}</span>}
+            <Icone nome="filtro" />Filtro{nFiltros > 0 && <span className="rounded-full bg-marca-600 px-1.5 text-[10px] text-sobre-marca">{nFiltros}</span>}
           </button>
         )}>
           {() => <PainelFiltro filtros={filtros} aoMudar={setFiltros} />}
@@ -378,7 +378,7 @@ function PainelExibicao({ exib, aoMudar, estados }) {
           <p className="mb-1 text-2xs font-bold uppercase tracking-wider text-texto-3">Colunas escondidas</p>
           {colunas.map(c => (
             <label key={c.id} className="flex cursor-pointer items-center gap-2 py-1 text-sm">
-              <input type="checkbox" className="size-3.75 accent-[#0047ba]" checked={colunaEscondida(c, exib.colunasOcultas, colunas)}
+              <input type="checkbox" className="size-3.75 accent-marca-600" checked={colunaEscondida(c, exib.colunasOcultas, colunas)}
                      onChange={() => aoMudar({ colunasOcultas: alternarEscondida(c, exib.colunasOcultas, colunas) })} />
               <IconeEstado estado={c.estado} /><span className="truncate">{c.nome}</span>
             </label>

@@ -99,7 +99,7 @@ export function ModalNovaTarefa({ id, padrao = {}, completo = false }) {
       rodape={(
         <div className="flex w-full flex-wrap items-center gap-3">
           <label className="mr-auto flex cursor-pointer items-center gap-2 text-sm text-texto-2">
-            <input type="checkbox" className="size-3.75 accent-[#0047ba]" checked={outra} onChange={e => setOutra(e.target.checked)} />
+            <input type="checkbox" className="size-3.75 accent-marca-600" checked={outra} onChange={e => setOutra(e.target.checked)} />
             Criar e adicionar outra
           </label>
           <span className="flex items-center gap-1 text-2xs text-texto-3 max-sm:hidden"><Tecla>Enter</Tecla> cria · <Tecla>Esc</Tecla> cancela</span>

@@ -68,7 +68,7 @@ export function SeletorPeriodo() {
               <label className="flex flex-col gap-1 text-2xs font-semibold text-texto-2">
                 Até<input type="date" className={campoData} value={ate} onChange={e => setAte(e.target.value)} required />
               </label>
-              <button type="submit" className="mt-1 h-8.5 rounded-lg bg-marca-600 text-sm font-semibold text-white cursor-pointer hover:bg-marca-700">
+              <button type="submit" className="mt-1 h-8.5 rounded-lg bg-marca-600 text-sm font-semibold text-sobre-marca cursor-pointer hover:bg-marca-800">
                 Aplicar
               </button>
             </form>

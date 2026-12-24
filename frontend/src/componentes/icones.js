@@ -106,4 +106,12 @@ export const ICONES = {
   retomar:       '<path d="M7 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L8.5 4.6A1 1 0 0 0 7 5.5z"/>',
   bandeira:      '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
   horizonte:     '<path d="M3 17h18"/><path d="M6 17a6 6 0 0 1 12 0"/><path d="M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2M7 21h10"/>',
+  // Empresa e moldura
+  loja:          '<path d="M4 4h16l1.5 5a3 3 0 0 1-5.7 1 3 3 0 0 1-5.6 0A3 3 0 0 1 2.5 9z"/><path d="M4.5 12v8h15v-8"/><path d="M10 20v-5h4v5"/>',
+  fluxo:         '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/><path d="m18 7 2-2 2 2"/><path d="M20 5v5"/>',
+  cracha:        '<rect x="4" y="6" width="16" height="15" rx="2"/><path d="M9 6V3h6v3"/><circle cx="12" cy="12" r="2.2"/><path d="M8.5 18a3.5 3.5 0 0 1 7 0"/>',
+  imprimir:      '<path d="M7 8V3h10v5"/><path d="M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/>',
+  copiar:        '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4"/>',
+  sol:           '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  lua:           '<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/>',
 };

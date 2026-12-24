@@ -326,7 +326,7 @@ function PorExercicio({ id }) {
       <div className="flex rounded-lg bg-superficie-2 p-0.5" role="group" aria-label="O que mostrar">
         {METRICAS.map(([m, t]) => (
           <button key={m} type="button" aria-pressed={metrica === m} onClick={() => setMetrica(m)}
-                  className={cx('cursor-pointer rounded-md px-3 py-1.5 text-sm font-semibold', metrica === m ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(13_30_61/0.1)]' : 'text-texto-2')}>{t}</button>
+                  className={cx('cursor-pointer rounded-md px-3 py-1.5 text-sm font-semibold', metrica === m ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(0_0_0/0.1)]' : 'text-texto-2')}>{t}</button>
         ))}
       </div>
       <a className={cx(linkSeta, 'ml-auto')} href={`#/treinos/biblioteca/exercicio/${encodeURIComponent(atual.id)}`}>Ver na biblioteca<Icone nome="seta-dir" className="size-4" /></a>

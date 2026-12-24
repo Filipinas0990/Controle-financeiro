@@ -40,9 +40,9 @@ function Radar({ areas, notas, comparar }) {
                  stroke="var(--color-borda)" strokeWidth="1" />
       ))}
       {eixos.map(([x, y], i) => <line key={areas[i].chave} x1="0" y1="0" x2={x} y2={y} stroke="var(--color-borda)" strokeWidth="1" />)}
-      {ptsAntes && <polygon points={caminho(ptsAntes)} fill="none" stroke="#64748b" strokeWidth="1.6" strokeDasharray="4 4" />}
-      <polygon points={caminho(pts)} fill="rgb(0 71 186 / 0.16)" stroke="#0047ba" strokeWidth="2" strokeLinejoin="round" className="transition-all duration-300" />
-      {pts.map(([x, y], i) => <circle key={areas[i].chave} cx={x} cy={y} r="3.5" fill="#0047ba" />)}
+      {ptsAntes && <polygon points={caminho(ptsAntes)} fill="none" stroke="var(--color-texto-3)" strokeWidth="1.6" strokeDasharray="4 4" />}
+      <polygon points={caminho(pts)} fill="color-mix(in srgb, var(--color-marca-600) 16%, transparent)" stroke="var(--color-marca-600)" strokeWidth="2" strokeLinejoin="round" className="transition-all duration-300" />
+      {pts.map(([x, y], i) => <circle key={areas[i].chave} cx={x} cy={y} r="3.5" fill="var(--color-marca-600)" />)}
       {rotulos.map(([x, y], i) => {
         const linhas = quebrar(areas[i].nome);
         const ancora = Math.abs(x) < 8 ? 'middle' : x > 0 ? 'start' : 'end';

@@ -21,62 +21,72 @@
   --color-white: #fff;
   --color-black: #000;
 
-  --color-fundo:        #f5f7fa;
-  --color-superficie:   #ffffff;
-  --color-superficie-2: #f1f4f8;
-  --color-borda:        #e3e8ef;
-  --color-borda-forte:  #d0d7e2;
+  /* Superfícies e textos: vêm dos tokens --cor-* do tema (claro ou escuro), no fim deste arquivo. */
+  --color-fundo:        var(--cor-fundo);
+  --color-fundo-2:      var(--cor-fundo-2);
+  --color-superficie:   var(--cor-superficie);
+  --color-superficie-2: var(--cor-hover);
+  --color-borda:        var(--cor-borda);
+  --color-borda-forte:  var(--cor-borda-campo);
 
-  --color-texto:   #111b2e;
-  --color-texto-2: #576276;
-  --color-texto-3: #8690a3;
+  --color-texto:   var(--cor-texto);
+  --color-texto-2: var(--cor-texto-2);
+  --color-texto-3: var(--cor-texto-3);
 
-  /* Marca Kelmor: o azul do logo (#0047BA) e o azul-marinho do detalhe do "k" */
-  --color-marca-50:  #eff5ff;
-  --color-marca-100: #e0ebfd;
-  --color-marca-600: #0047ba;
-  --color-marca-700: #003b9c;
-  --color-marca-800: #002f7d;
-  --color-marca-900: #0d1e3d;
-  --color-celeste:       #93c5fd;   /* azul claro sobre fundo escuro */
-  --color-celeste-clara: #bfdbfe;
+  /* Ação e seleção. "sobre-marca" é o texto em cima de um fundo marca-600/700. */
+  --color-marca-50:  color-mix(in srgb, var(--cor-selecao) 55%, var(--cor-superficie));
+  --color-marca-100: var(--cor-selecao);
+  --color-marca-600: var(--cor-cta);
+  --color-marca-700: var(--cor-cta);
+  --color-marca-800: var(--cor-cta-hover);
+  --color-marca-900: var(--cor-selecao-texto);
+  --color-sobre-marca: var(--cor-cta-texto);
+  --color-painel:    #1e3a2e;       /* cartão em destaque: verde floresta com texto claro, nos dois temas */
+  --color-celeste:       #c7cbb8;   /* detalhe claro sobre fundo escuro */
+  --color-celeste-clara: #f4f5ef;
 
-  /* Verde só para entrada (receita) nas transações; a marca é azul. */
-  --color-verde-100: #e3f6ea;
-  --color-verde-600: #1f9d55;
-  --color-verde-700: #16803f;
+  /* Status e destaques: 100 = fundo suave · 600 = marca/ícone · 700 = texto */
+  --color-verde-100: var(--cor-sucesso-suave);
+  --color-verde-600: var(--cor-sucesso);
+  --color-verde-700: var(--cor-sucesso);
+  --color-violeta-100: var(--cor-violeta-suave);
+  --color-violeta-600: var(--cor-violeta);
+  --color-violeta-700: var(--cor-violeta);
+  --color-laranja-100: var(--cor-alerta-suave);
+  --color-laranja-600: var(--cor-alerta);
+  --color-laranja-700: var(--cor-alerta);
+  --color-amarelo-100: var(--cor-ambar-suave);
+  --color-amarelo-600: var(--cor-ambar);
+  --color-amarelo-700: var(--cor-ambar-texto);
+  --color-azul-100: var(--cor-info-suave);
+  --color-azul-600: var(--cor-info);
+  --color-azul-700: var(--cor-info);
+  --color-vermelho-100: var(--cor-erro-suave);
+  --color-vermelho-600: var(--cor-erro);
+  --color-vermelho-700: var(--cor-erro);
+  --color-vermelho-claro: #f08a9a;
+  --color-vinho: #5c1f2a;           /* card de saldo negativo */
 
-  --color-violeta-100: #efeafd;     /* compromissos da agenda */
-  --color-violeta-600: #7a5ce6;
-  --color-violeta-700: #5b3fc4;
+  --color-veu: #000000;             /* fundo escurecido de modal e menu */
+  --color-esqueleto: var(--cor-hover);
+  --color-medidor: var(--cor-trilho);
+  --color-dica: #0f1f17;            /* dicas e avisos: escuros nos dois temas */
 
-  --color-laranja-100: #fdebdf;
-  --color-laranja-600: #ec7a3c;
-  --color-laranja-700: #b85a22;
+  /* Gráficos. As séries ajustam o tom do design para o par passar no teste de daltonismo. */
+  --color-serie-1: var(--cor-serie-1);
+  --color-serie-2: var(--cor-serie-2);
+  --color-serie-3: var(--cor-serie-3);
+  --color-g-grade:  var(--cor-borda);
+  --color-g-ref:    var(--cor-serie-3);
+  --color-g-cruz:   var(--cor-texto-3);
+  --color-g-trilho: var(--cor-trilho);
 
-  --color-amarelo-100: #fcf1d6;
-  --color-amarelo-600: #d29400;
-  --color-amarelo-700: #8f6500;
-
-  --color-azul-100: #e6eefb;
-  --color-azul-600: #3f7fe0;
-  --color-azul-700: #2f62b3;
-
-  --color-vermelho-100: #fbe6e1;
-  --color-vermelho-600: #c2412d;
-  --color-vermelho-700: #a53322;
-  --color-vermelho-claro: #ffb4a4;
-  --color-vinho: #5c2a1f;           /* card de saldo negativo */
-
-  --color-veu: #0b1324;             /* fundo escurecido de modal e menu */
-  --color-esqueleto: #eceff4;
-  --color-medidor: #edf0f5;
-
-  /* Gráficos */
-  --color-g-grade:  #edf0f5;
-  --color-g-ref:    #8a93a3;
-  --color-g-cruz:   #b9c1ce;
-  --color-g-trilho: #f0f3f8;
+  /* Cor de cada área (ícones do menu) */
+  --color-area-trabalho: var(--cor-area-trabalho);
+  --color-area-estudos:  var(--cor-area-estudos);
+  --color-area-treinos:  var(--cor-area-treinos);
+  --color-area-compras:  var(--cor-area-compras);
+  --color-area-financas: var(--cor-area-financas);
 
   /* Tipografia ------------------------------------------------------- */
   /* Inter no corpo, Fraunces nos títulos de página, JetBrains Mono em horários e contadores. */
@@ -117,16 +127,16 @@
   --radius-sm:    6px;
   --radius-md:    8px;
   --radius-chip:  9px;
-  --radius-lg:    10px;
+  --radius-lg:    8px;
   --radius-icone: 11px;
   --radius-xl:    12px;
-  --radius-2xl:   14px;
-  --radius-3xl:   18px;
+  --radius-2xl:   16px;
+  --radius-3xl:   24px;
 
   --shadow-*: initial;
-  --shadow-card:  0 1px 2px rgb(13 30 61 / 0.04), 0 2px 8px rgb(13 30 61 / 0.04);
-  --shadow-hover: 0 4px 16px rgb(13 30 61 / 0.07);
-  --shadow-alta:  0 16px 40px rgb(13 30 61 / 0.14), 0 2px 6px rgb(13 30 61 / 0.06);
+  --shadow-card:  var(--sombra-card);
+  --shadow-hover: 0 4px 16px rgb(0 0 0 / 0.07);
+  --shadow-alta:  0 16px 40px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.06);
   --shadow-dica:  0 10px 30px rgb(0 0 0 / 0.18);
   --shadow-opcao: 0 1px 3px rgb(0 0 0 / 0.08), 0 0 0 1px var(--color-borda);
   --shadow-aba:   0 1px 2px rgb(0 0 0 / 0.06), 0 0 0 1px var(--color-borda);
@@ -175,7 +185,7 @@
   html {
     font-size: 15px;
     scroll-behavior: smooth;
-    color-scheme: light;
+    color-scheme: var(--esquema);
     -webkit-tap-highlight-color: transparent;   /* sem o flash cinza ao tocar no celular */
     /* Rolar até um card (scrollIntoView) para abaixo do topo fixo e acima da barra inferior. */
     scroll-padding-top: 84px;
@@ -194,7 +204,7 @@
     -webkit-font-smoothing: antialiased;
   }
   :focus-visible {
-    outline: 2px solid var(--color-marca-600);
+    outline: 2px solid var(--cor-foco);
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -207,10 +217,83 @@
 }
 
 @layer utilities {
+  /* Fundo dos cartões: gradiente sutil no tema escuro, liso no claro. */
+  .relevo { background-image: var(--relevo); }
+
   /* Esconde a barra de rolagem mantendo o deslize (faixas que rolam de lado). */
   .sem-barra-rolagem {
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
   .sem-barra-rolagem::-webkit-scrollbar { display: none; }
+}
+
+/* ==================================================================== *
+ *  Temas (design system Chiarelli Core)
+ *
+ *  data-tema no <html>: app-escuro (padrão) ou app-claro. Quem escolhe é
+ *  public/tema.js, antes da primeira pintura (lib/tema.js troca depois).
+ *  Na impressão vale sempre o claro: o PDF não sai com fundo preto.
+ * ==================================================================== */
+:root {
+  --esquema: light;
+  --cor-fundo: #f8f9fa;        --cor-fundo-2: #ffffff;       --cor-superficie: #ffffff;
+  --cor-hover: #f1f2f4;        --cor-trilho: #e5e7eb;
+  --cor-texto: #111827;        --cor-texto-2: #4b5563;       --cor-texto-3: #6b7280;
+  --cor-titulo-destaque: #1e3a2e;
+  --cor-borda: #e5e7eb;        --cor-borda-campo: #6b7280;
+  --cor-selecao: #e8eeea;      --cor-selecao-texto: #1e3a2e;
+  --cor-cta: #1e3a2e;          --cor-cta-hover: #162c22;     --cor-cta-texto: #f4f5ef;
+  --cor-foco: #1e3a2e;
+  --cor-sucesso: #1f7a4d;      --cor-alerta: #a9481b;        --cor-erro: #a8283f;       --cor-info: #2f6690;
+  --cor-ambar: #c9932f;        --cor-ambar-texto: #8c6420;   --cor-violeta: #6d4fc4;
+  --cor-serie-1: #1f8a5b;      --cor-serie-2: #2f66b0;       --cor-serie-3: #6b7280;
+  --cor-area-trabalho: #2f6690; --cor-area-estudos: #6d4fc4; --cor-area-treinos: #a9481b;
+  --cor-area-compras: #1c7a75;  --cor-area-financas: #4d7a1c;
+  --suave: 12%;
+  --sombra-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.04);
+  --relevo: none;
+
+  --cor-sucesso-suave: color-mix(in srgb, var(--cor-sucesso) var(--suave), transparent);
+  --cor-alerta-suave:  color-mix(in srgb, var(--cor-alerta) var(--suave), transparent);
+  --cor-erro-suave:    color-mix(in srgb, var(--cor-erro) var(--suave), transparent);
+  --cor-info-suave:    color-mix(in srgb, var(--cor-info) var(--suave), transparent);
+  --cor-ambar-suave:   color-mix(in srgb, var(--cor-ambar) 18%, transparent);
+  --cor-violeta-suave: color-mix(in srgb, var(--cor-violeta) var(--suave), transparent);
+}
+@media not print {
+  :root[data-tema='app-escuro'] {
+    --esquema: dark;
+    --cor-fundo: #0b0b0a;        --cor-fundo-2: #0f0f0e;       --cor-superficie: #171716;
+    --cor-hover: #1c1c1b;        --cor-trilho: #2a2a28;
+    --cor-texto: #f4f5ef;        --cor-texto-2: #b3b7aa;       --cor-texto-3: #8f9386;
+    --cor-titulo-destaque: #c7cbb8;
+    --cor-borda: #2a2a28;        --cor-borda-campo: #7e8176;
+    --cor-selecao: #1e3a2e;      --cor-selecao-texto: #f4f5ef;
+    --cor-cta: #c7cbb8;          --cor-cta-hover: #f4f5ef;     --cor-cta-texto: #0b0b0a;
+    --cor-foco: #c7cbb8;
+    --cor-sucesso: #6fbf8e;      --cor-alerta: #e8935a;        --cor-erro: #f08a9a;       --cor-info: #7fb2d9;
+    --cor-ambar: #e4b65c;        --cor-ambar-texto: #e4b65c;   --cor-violeta: #b9a3e3;
+    --cor-serie-1: #3d9b6d;      --cor-serie-2: #5a8fd6;       --cor-serie-3: #7e8176;
+    --cor-area-trabalho: #8ab4e8; --cor-area-estudos: #b9a3e3; --cor-area-treinos: #f0a46b;
+    --cor-area-compras: #6fc7c2;  --cor-area-financas: #a9cf72;
+    --suave: 14%;
+    /* Profundidade: gradiente de cima para baixo, filete de luz no topo e sombra curta. */
+    --sombra-card: inset 0 1px 0 rgb(244 245 239 / 0.06), 0 14px 28px -18px rgb(11 11 10 / 0.9);
+    --relevo: linear-gradient(to bottom, var(--cor-hover), var(--cor-superficie));
+  }
+}
+@media print {
+  @page { margin: 12mm; }
+  @page deitada { size: A4 landscape; margin: 12mm; }
+  .folha-deitada { page: deitada; }
+
+  :root { --text-kpi: 15px; --cor-fundo: #ffffff; }
+  body { font-size: 10pt; }
+  /* Sem isto o navegador tira os fundos: somem a legenda e as barras. */
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* Tabela larga no papel não rola: aperta as células para caber inteira. */
+  main th, main td { position: static !important; padding: 5px 6px !important; font-size: 8pt; }
+  main th { font-size: 6.5pt !important; letter-spacing: 0 !important; white-space: normal !important; }
+  main tr { break-inside: avoid; }
 }

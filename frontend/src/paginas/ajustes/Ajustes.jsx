@@ -11,6 +11,7 @@ import { AbaSeguranca } from './AbaSeguranca.jsx';
 import { AbaFinancas } from './AbaFinancas.jsx';
 import { AbaIa } from './AbaIa.jsx';
 import { AbaMenu } from './AbaMenu.jsx';
+import { AbaEmpresa } from './AbaEmpresa.jsx';
 import { AbaTreinos } from './AbaTreinos.jsx';
 import { AbaEstudos } from './AbaEstudos.jsx';
 
@@ -29,6 +30,7 @@ const ABAS = [
   { id: 'menu', rotulo: 'Menu' },
   { id: 'seguranca', rotulo: 'Segurança' },
   { id: 'financas', rotulo: 'Finanças' },
+  { id: 'empresa', rotulo: 'Empresa', so: 'empresa' },
   { id: 'treinos', rotulo: 'Treinos', area: 'treinos' },
   { id: 'estudos', rotulo: 'Estudos', area: 'estudos' },
   { id: 'ia', rotulo: 'IA' },
@@ -41,9 +43,9 @@ export function Ajustes() {
   const estado = useEstado();
   const rota = useRota();
   const pedida = ANTIGAS[rota.split('/')[1]] ?? rota.split('/')[1];
-  const aba = ABAS.some(a => a.id === pedida) ? pedida : 'conta';
+  const aba = ABAS.some(a => a.id === pedida && (!a.so || a.so === estado.contexto)) ? pedida : 'conta';
   const ocultas = areasOcultas(estado);
-  const abas = ABAS.filter(a => !a.area || areaVisivel(a.area, ocultas) || a.id === aba);
+  const abas = ABAS.filter(a => (!a.so || a.so === estado.contexto)).filter(a => !a.area || areaVisivel(a.area, ocultas) || a.id === aba);
 
   // GET /api/v1/conta: perfil e situação da IA (usados por Conta e Chave da IA).
   const [conta, setConta] = useState(null);
@@ -62,6 +64,7 @@ export function Ajustes() {
   else if (estado.demo) painel = <AvisoDemo />;
   else if (aba === 'seguranca') painel = <AbaSeguranca />;
   else if (aba === 'menu') painel = <AbaMenu />;
+  else if (aba === 'empresa') painel = <AbaEmpresa />;
   else if (aba === 'treinos') painel = <AbaTreinos />;
   else if (aba === 'estudos') painel = <AbaEstudos />;
   else if (erroCarga) painel = <p className={classeErro} role="alert">{erroCarga}</p>;

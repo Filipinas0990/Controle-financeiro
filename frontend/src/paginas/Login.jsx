@@ -12,22 +12,22 @@ import { EmblemaKelmor, NOME_APP } from '../componentes/Logo.jsx';
  *  pessoal ou de empresa e já abre no espaço certo.
  * ------------------------------------------------------------------ */
 
-const OURO = 'bg-[#d9a441] text-[#1b1406] not-disabled:hover:bg-[#e4b354]';
-const ROTULO = 'font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#8ea2c8]';
+const OURO = 'bg-[#d9a441] text-[#1b1406] not-disabled:hover:bg-[#e4b65c]';
+const ROTULO = 'font-mono text-[11px] font-medium uppercase tracking-[0.22em] text-[#b3b7aa]';
 const CAMPO = cx(
-  'h-12 w-full rounded-lg border border-white/12 bg-white/[0.03] px-3.5 text-[15px] text-[#eef2fa] placeholder:text-white/25',
+  'h-12 w-full rounded-lg border border-white/12 bg-white/[0.03] px-3.5 text-[15px] text-[#f4f5ef] placeholder:text-white/25',
   'outline-none transition-colors duration-150 focus:border-[#d9a441]/70 focus:bg-white/[0.05] focus:ring-3 focus:ring-[#d9a441]/15',
-  'autofill:shadow-[inset_0_0_0_1000px_#13223f] autofill:[-webkit-text-fill-color:#eef2fa]',
+  'autofill:shadow-[inset_0_0_0_1000px_#1e3a2e] autofill:[-webkit-text-fill-color:#f4f5ef]',
 );
 
-// Azul-marinho da Kelmor, com o azul do logo brilhando no alto e um toque dourado embaixo.
+// Verde floresta, com o musgo brilhando no alto e um toque dourado embaixo.
 const FUNDO_ESQUERDA = cx(
-  'bg-[#0a1528]',
-  'bg-[radial-gradient(ellipse_at_10%_0%,rgb(0_71_186/0.55),transparent_55%),radial-gradient(ellipse_at_100%_100%,rgb(217_164_65/0.10),transparent_50%)]',
+  'bg-[#0f1f17]',
+  'bg-[radial-gradient(ellipse_at_10%_0%,rgb(62_90_63/0.55),transparent_55%),radial-gradient(ellipse_at_100%_100%,rgb(217_164_65/0.10),transparent_50%)]',
 );
 
 const EXEMPLO = [
-  { cor: 'bg-[#7aa2f7]', texto: 'Conta de luz vence', valor: 'amanhã', forte: true },
+  { cor: 'bg-[#7fb2d9]', texto: 'Conta de luz vence', valor: 'amanhã', forte: true },
   { cor: 'bg-[#f0965a]', texto: 'Mercado do mês', valor: 'R$ 612' },
   { cor: 'bg-[#b48ef0]', texto: 'Reserva de emergência', valor: '62%' },
   { cor: 'bg-[#8fd07a]', texto: 'Sobra do orçamento', valor: 'R$ 840' },
@@ -39,10 +39,10 @@ export function Login() {
   useEffect(() => { document.title = NOME_APP; }, []);
 
   return (
-    <div className="grid min-h-dvh grid-cols-1 bg-[#081124] text-[#eef2fa] [color-scheme:dark] lg:grid-cols-2">
+    <div className="grid min-h-dvh grid-cols-1 bg-[#0b0b0a] text-[#f4f5ef] [color-scheme:dark] lg:grid-cols-2">
       <Apresentacao />
 
-      <section className="flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_100%_0%,rgb(0_71_186/0.16),transparent_55%)] px-6 py-10 sm:px-10 lg:border-l lg:border-white/8">
+      <section className="flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_100%_0%,rgb(62_90_63/0.16),transparent_55%)] px-6 py-10 sm:px-10 lg:border-l lg:border-white/8">
         <div className="flex w-full max-w-[400px] flex-col">
           <Marca className="mb-10 lg:hidden" />
 
@@ -52,7 +52,7 @@ export function Login() {
                 key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
                 className={cx(
                   'h-11 rounded-lg border text-[14px] font-medium cursor-pointer transition-colors duration-150',
-                  aba === id ? 'border-white/20 bg-[#13223f] text-[#eef2fa]' : 'border-transparent text-white/65 hover:text-white',
+                  aba === id ? 'border-white/20 bg-[#1e3a2e] text-[#f4f5ef]' : 'border-transparent text-white/65 hover:text-white',
                 )}
               >
                 {rotulo}
@@ -71,7 +71,7 @@ function Marca({ className = '', azul = false }) {
   return (
     <div className={cx('flex items-center gap-3', className)}>
       <EmblemaKelmor className={cx('size-7 rounded-full', azul && 'ring-2 ring-white/15')} />
-      <span className="font-titulo text-[21px] leading-none text-[#eef2fa]">{NOME_APP}</span>
+      <span className="font-titulo text-[21px] leading-none text-[#f4f5ef]">{NOME_APP}</span>
       <span className={cx(ROTULO, 'ml-1 text-[10px] tracking-[0.18em] max-sm:hidden')}>Pessoal e empresa</span>
     </div>
   );
@@ -86,22 +86,22 @@ function Apresentacao() {
 
         <div className="mt-[clamp(40px,7vh,64px)] animate-surgir">
           <p className={ROTULO}>Seu dinheiro, em ordem</p>
-          <h1 className="mt-5 font-titulo text-[clamp(40px,3.4vw,50px)] font-normal leading-[1.05] tracking-[-0.02em] text-[#eef2fa]">
+          <h1 className="mt-5 font-titulo text-[clamp(40px,3.4vw,50px)] font-normal leading-[1.05] tracking-[-0.02em] text-[#f4f5ef]">
             Seu dinheiro, em perspectiva.
           </h1>
-          <p className="mt-6 text-[18px] leading-[1.6] text-[#b4c0d6]">
+          <p className="mt-6 text-[18px] leading-[1.6] text-[#c7cbb8]">
             Entradas, saídas, contas a vencer, metas e relatórios no mesmo painel. Lance por foto, PDF ou mensagem e confira antes de gravar.
           </p>
 
           <p className={cx(ROTULO, 'mt-11')}>Exemplo</p>
-          <div className="mt-4 rounded-xl border border-white/12 bg-[#0d1b33]/70 px-4.5 pt-4 pb-2 shadow-[0_20px_50px_rgb(0_0_0/0.25)] backdrop-blur-[2px]">
+          <div className="mt-4 rounded-xl border border-white/12 bg-[#171716]/70 px-4.5 pt-4 pb-2 shadow-[0_20px_50px_rgb(0_0_0/0.25)] backdrop-blur-[2px]">
             <p className={cx(ROTULO, 'text-[10px] tracking-[0.2em]')}>Hoje · próximos passos</p>
             <ul className="mt-3">
               {EXEMPLO.map(item => (
                 <li key={item.texto} className="flex items-center gap-3 border-t border-white/8 py-2.75 first:border-t-0">
                   <span className={cx('size-2 shrink-0 rounded-full', item.cor)} aria-hidden="true" />
-                  <span className={cx('min-w-0 flex-1 truncate text-[13.5px] text-[#e6ecf7]', item.forte && 'font-semibold')}>{item.texto}</span>
-                  <span className="font-mono text-[11px] text-[#9fb0d0]">{item.valor}</span>
+                  <span className={cx('min-w-0 flex-1 truncate text-[13.5px] text-[#f4f5ef]', item.forte && 'font-semibold')}>{item.texto}</span>
+                  <span className="font-mono text-[11px] text-[#b3b7aa]">{item.valor}</span>
                 </li>
               ))}
             </ul>
@@ -120,12 +120,12 @@ function CurvaDeFundo() {
     <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full" viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="login-area" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3b82f6" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#3b82f6" stopOpacity="0" />
+          <stop offset="0" stopColor="#6fbf8e" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#6fbf8e" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d="M0 330 C 90 320, 140 290, 220 296 S 360 250, 430 236 S 560 170, 640 150 S 740 92, 800 70 L 800 400 L 0 400 Z" fill="url(#login-area)" />
-      <path d="M0 330 C 90 320, 140 290, 220 296 S 360 250, 430 236 S 560 170, 640 150 S 740 92, 800 70" fill="none" stroke="#7aa2f7" strokeOpacity="0.35" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <path d="M0 330 C 90 320, 140 290, 220 296 S 360 250, 430 236 S 560 170, 640 150 S 740 92, 800 70" fill="none" stroke="#7fb2d9" strokeOpacity="0.35" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       <path d="M0 396 C 160 392, 260 386, 360 380 S 540 352, 620 336 S 740 300, 800 282" fill="none" stroke="#d9a441" strokeOpacity="0.28" strokeWidth="1.25" strokeDasharray="4 6" vectorEffect="non-scaling-stroke" />
     </svg>
   );
@@ -151,7 +151,7 @@ function Entrar() {
   return (
     <form className="flex flex-col" noValidate onSubmit={enviar}>
       <h2 className="font-titulo text-[30px] font-normal leading-tight tracking-[-0.015em]">Bem-vindo de volta.</h2>
-      <p className="mt-1.5 text-[15px] text-[#b4c0d6]">Use o e-mail da sua conta.</p>
+      <p className="mt-1.5 text-[15px] text-[#c7cbb8]">Use o e-mail da sua conta.</p>
 
       <label className="mt-8 flex flex-col gap-2.5">
         <span className={ROTULO}>E-mail</span>
@@ -183,7 +183,7 @@ function Entrar() {
         Esqueci minha senha
       </button>
       {esqueci && (
-        <p className="mt-2 text-[14px] leading-relaxed text-[#b4c0d6]">
+        <p className="mt-2 text-[14px] leading-relaxed text-[#c7cbb8]">
           A senha é trocada pelo desenvolvedor. Fale com o Filipe Oliveira para receber uma nova; depois, você pode mudar em Ajustes.
         </p>
       )}
@@ -195,9 +195,9 @@ function CriarConta({ aoEntrar }) {
   return (
     <div className="flex flex-col">
       <h2 className="font-titulo text-[30px] font-normal leading-tight tracking-[-0.015em]">Quer uma conta?</h2>
-      <p className="mt-1.5 text-[15px] text-[#b4c0d6]">As contas são criadas pelo desenvolvedor.</p>
+      <p className="mt-1.5 text-[15px] text-[#c7cbb8]">As contas são criadas pelo desenvolvedor.</p>
 
-      <div className="mt-8 rounded-xl border border-[#d9a441]/25 bg-[#d9a441]/[0.06] px-5 py-4.5 text-[15px] leading-relaxed text-[#e6ecf7]">
+      <div className="mt-8 rounded-xl border border-[#d9a441]/25 bg-[#d9a441]/[0.06] px-5 py-4.5 text-[15px] leading-relaxed text-[#f4f5ef]">
         Entre em contato com o desenvolvedor, <b className="font-semibold">Filipe Oliveira</b>, para criar a sua conta. Ela pode ser
         pessoal ou de empresa.
       </div>

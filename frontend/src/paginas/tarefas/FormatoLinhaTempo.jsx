@@ -136,7 +136,7 @@ export function FormatoLinhaTempo({ tarefas, exib }) {
     const [x, y] = datasArrastadas(t);
     const fechada = estaFechada(t.estado);
     const projeto = t.projeto_id ? acharProjeto(t.projeto_id) : null;
-    const cor = fechada ? '#94a3b8' : projeto?.cor ?? '#0047ba';
+    const cor = fechada ? '#94a3b8' : projeto?.cor ?? 'var(--color-marca-600)';
     return (
       <div key={t.id} className="flex border-b border-borda/70 last:border-b-0" style={{ height: altura }}>
         <button
@@ -157,7 +157,7 @@ export function FormatoLinhaTempo({ tarefas, exib }) {
           {comBarra && (
             <div
               className={cx(
-                'group absolute top-1/2 flex -translate-y-1/2 touch-none items-center rounded-md text-[11px] font-semibold text-white shadow-[0_1px_3px_rgb(13_30_61/0.2)] select-none',
+                'group absolute top-1/2 flex -translate-y-1/2 touch-none items-center rounded-md text-[11px] font-semibold text-white shadow-[0_1px_3px_rgb(0_0_0/0.2)] select-none',
                 arrasto?.id === t.id ? 'cursor-grabbing ring-2 ring-marca-600/30' : 'cursor-grab',
               )}
               style={{ left: xDe(x) + 2, width: Math.max(dia - 4, (diasEntre(x, y) + 1) * dia - 4), height: altura - 14, background: cor }}

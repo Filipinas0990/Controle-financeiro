@@ -15,7 +15,7 @@ import {
  *    GET    /abatimentos?transacao_id=a,b     abatimentos dos lançamentos
  * ------------------------------------------------------------------ */
 
-const COLUNAS = ['mes_id', 'descricao', 'observacao', 'valor', 'valor_restante', 'tipo', 'categoria', 'data', 'status'];
+const COLUNAS = ['mes_id', 'descricao', 'observacao', 'valor', 'valor_restante', 'tipo', 'categoria', 'data', 'status', 'loja_id'];
 
 const CAMPOS = {
   mes_id:         UUID,
@@ -27,6 +27,7 @@ const CAMPOS = {
   categoria:      TEXTO_OPCIONAL(40),
   data:           { type: 'string', format: 'date' },
   status:         { type: 'string', enum: ['pago', 'pendente'] },
+  loja_id:        { anyOf: [UUID, { type: 'null' }] },   // contas de empresa; null = da empresa toda
 };
 
 const NOVA = {
@@ -35,6 +36,14 @@ const NOVA = {
   additionalProperties: false,
   properties: CAMPOS,
 };
+
+/** O total do dia vindo das vendas é recalculado pela API: mudar aqui seria desfeito na próxima venda. */
+async function recusarSeForDasVendas(app, id, userId) {
+  const { rows: [t] } = await app.pool.query('select origem from transacoes where id = $1 and user_id = $2', [id, userId]);
+  if (t?.origem === 'vendas') {
+    throw erroHttp(409, 'Este lançamento é o total do dia da página Vendas. Mude ou apague as vendas por lá.', 'lancamento_das_vendas');
+  }
+}
 
 export async function rotasTransacoes(app) {
   app.addHook('onRequest', app.autenticar);
@@ -60,6 +69,7 @@ export async function rotasTransacoes(app) {
       body: { type: 'object', minProperties: 1, additionalProperties: false, properties: CAMPOS },
     },
   }, async request => {
+    await recusarSeForDasVendas(app, request.params.id, request.user.sub);
     const { texto, valores } = montarUpdate('transacoes', COLUNAS, request.body, { id: request.params.id, userId: request.user.sub });
     const { rows: [transacao] } = await app.pool.query(texto, valores);
     if (!transacao) throw erroHttp(404, 'Lançamento não encontrado.', 'transacao_inexistente');
@@ -67,6 +77,7 @@ export async function rotasTransacoes(app) {
   });
 
   app.delete('/transacoes/:id', { schema: { params: PARAM_ID } }, async (request, reply) => {
+    await recusarSeForDasVendas(app, request.params.id, request.user.sub);
     const { rowCount } = await app.pool.query(
       'delete from transacoes where id = $1 and user_id = $2', [request.params.id, request.user.sub]);
     if (!rowCount) throw erroHttp(404, 'Lançamento não encontrado.', 'transacao_inexistente');
@@ -90,6 +101,7 @@ export async function rotasTransacoes(app) {
     const { id } = request.params;
     const userId = request.user.sub;
     const { valor, descricao = null } = request.body;
+    await recusarSeForDasVendas(app, id, userId);
 
     const resultado = await emTransacao(app.pool, async cliente => {
       const { rows: [transacao] } = await cliente.query(

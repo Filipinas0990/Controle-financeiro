@@ -5,6 +5,9 @@ import { toast } from '../../lib/toasts.js';
 import { traduzirErro } from '../../lib/erros.js';
 import { btn, erro as classeErro } from '../../estilos/classes.js';
 import { EscolhaDeAreas } from '../../componentes/EscolhaDeAreas.jsx';
+import { TEMAS, mudarTema, temaAtual } from '../../lib/tema.js';
+import { useLoja } from '../../hooks/useLoja.js';
+import { Alternador, OpcaoAlternador } from '../../componentes/Alternador.jsx';
 import { Bloco } from './pecas.jsx';
 
 /* Aba Menu: quais áreas aparecem no menu lateral desta conta. */
@@ -15,6 +18,7 @@ export function AbaMenu() {
   const estado = useEstado();
   const salvas = areasOcultas(estado);
   const [ocultas, setOcultas] = useState(salvas);
+  const tema = useLoja(temaAtual);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
   const mudou = !mesmaLista(ocultas, salvas);
@@ -32,7 +36,14 @@ export function AbaMenu() {
     }
   }
 
-  return (
+  return <>
+    <Bloco titulo="Aparência" descricao="Vale para este aparelho.">
+      <Alternador aria-label="Tema">
+        {Object.entries(TEMAS).map(([id, rotulo]) => (
+          <OpcaoAlternador key={id} icone={id === 'app-claro' ? 'sol' : 'lua'} rotulo={rotulo} name="tema" checked={tema === id} onChange={() => mudarTema(id)} />
+        ))}
+      </Alternador>
+    </Bloco>
     <Bloco titulo="Áreas do menu"
            descricao="Ligue só o que você usa. Visão geral e Ajustes ficam sempre. Desligar tira do menu, mas não apaga nada: dá para ligar de volta quando quiser.">
       <EscolhaDeAreas ocultas={ocultas} aoMudar={setOcultas} />
@@ -43,5 +54,5 @@ export function AbaMenu() {
         <button type="button" className={btn('primario')} onClick={salvar} disabled={!mudou || salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
       </div>
     </Bloco>
-  );
+  </>;
 }

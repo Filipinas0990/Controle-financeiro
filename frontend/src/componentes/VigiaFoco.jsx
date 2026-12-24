@@ -68,7 +68,7 @@ export function VigiaFoco() {
     <a href="#/estudos/foco"
        className={cx(
          'fixed right-4 bottom-20 z-60 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold no-underline shadow-alta lg:bottom-5 print:hidden',
-         f.fase === 'foco' ? 'border-marca-600/30 bg-marca-700 text-white' : 'border-verde-600/30 bg-verde-100 text-verde-700',
+         f.fase === 'foco' ? 'border-marca-600/30 bg-marca-700 text-sobre-marca' : 'border-verde-600/30 bg-verde-100 text-verde-700',
        )}
        aria-label="Abrir o timer de foco">
       <Icone nome="cronometro" className="size-4" />

@@ -115,7 +115,7 @@ export function CaixaEnvio({
           />
           <button
             type="submit" disabled={!podeEnviar} aria-label="Enviar" title="Enviar"
-            className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-marca-600 text-white cursor-pointer transition-colors duration-150 hover:bg-marca-700 disabled:cursor-default disabled:bg-borda-forte"
+            className="grid size-9.5 shrink-0 place-items-center rounded-xl bg-marca-600 text-sobre-marca cursor-pointer transition-colors duration-150 hover:bg-marca-800 disabled:cursor-default disabled:bg-borda-forte"
           >
             <Icone nome={ocupado ? 'relogio' : 'enviar'} className={cx('size-5 stroke-[2.2]', ocupado && 'animate-pulsar')} />
           </button>

@@ -55,7 +55,7 @@ function prepararCompromisso(c) {
 }
 
 export async function carregarDados() {
-  const [meses, transacoes, limites, compromissos, categorias, tarefas, metas] = await Promise.all([
+  const [meses, transacoes, limites, compromissos, categorias, tarefas, metas, empresa] = await Promise.all([
     backend().listarTudo('meses'),
     backend().listarTudo('transacoes'),
     backend().listarTudo('limites'),
@@ -67,7 +67,9 @@ export async function carregarDados() {
       .catch((erro) => { console.error('Falha ao carregar as tarefas:', erro); return null; }),
     estado.demo ? null : carregarMetas()
       .catch((erro) => { console.error('Falha ao carregar as metas:', erro); return null; }),
+    estado.contexto === 'empresa' ? backend().empresa() : null,
   ]);
+  if (empresa) estado.empresa = empresa;
   estado.categorias = categorias;
   if (tarefas) aplicarTarefas(tarefas);
   if (metas) aplicarMetas(metas);
@@ -77,6 +79,7 @@ export async function carregarDados() {
   estado.limites    = limites.map(prepararLimite);
   estado.compromissos = compromissos.map(prepararCompromisso);
   estado.carregado  = true;
+  estado.cargas    += 1;
 }
 
 export async function recarregar() {

@@ -114,7 +114,7 @@ export function ModalFicha({ id, ficha = null, modelo = null }) {
           {[1, 2, 3, 4, 5, 6, 7].map(d => (
             <button key={d} type="button" aria-pressed={dias.includes(d)} onClick={() => alternarDia(d)}
                     className={cx('h-9 min-w-12 cursor-pointer rounded-lg border px-2 text-sm font-semibold transition-colors duration-150',
-                      dias.includes(d) ? 'border-marca-600 bg-marca-600 text-white' : 'border-borda text-texto-2 hover:border-marca-600/50')}>
+                      dias.includes(d) ? 'border-marca-600 bg-marca-600 text-sobre-marca' : 'border-borda text-texto-2 hover:border-marca-600/50')}>
               {NOMES_DIAS[d]}
             </button>
           ))}

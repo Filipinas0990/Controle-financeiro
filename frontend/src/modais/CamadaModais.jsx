@@ -40,6 +40,9 @@ import { ModalBaralho } from './ModalBaralho.jsx';
 import { ModalCartao } from './ModalCartao.jsx';
 import { ModalImportarCartoes } from './ModalImportarCartoes.jsx';
 import { ModalMetasEstudo } from './ModalMetasEstudo.jsx';
+import { ModalBusca } from './ModalBusca.jsx';
+import { ModalFormulario } from './ModalFormulario.jsx';
+import { ModalToken } from './ModalToken.jsx';
 import { ModalAreas } from './ModalAreas.jsx';
 
 /* ------------------------------------------------------------------ *
@@ -95,6 +98,9 @@ const TIPOS = {
   'importar-cartoes':   ModalImportarCartoes,
   'metas-estudo':       ModalMetasEstudo,
   areas:                ModalAreas,
+  busca:                ModalBusca,
+  formulario:           ModalFormulario,
+  'token-pdv':          ModalToken,
 };
 
 export function CamadaModais() {

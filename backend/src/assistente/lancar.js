@@ -1,7 +1,8 @@
 import { emTransacao } from '../banco.js';
 import { erroHttp } from '../util.js';
 import { hojeNoBrasil } from '../ia.js';
-import { nomeContainer, chaveDoNome, chaveDoIso } from '../compartilhado/meses.js';
+import { chaveDoIso } from '../compartilhado/meses.js';
+import { garantirMeses } from '../meses-conta.js';
 import { SAIDA } from './nucleo.js';
 import { gravarAcoes } from './acoes.js';
 import { ehAcao } from '../compartilhado/acoes.js';
@@ -76,21 +77,7 @@ async function gravarLancamentos(cliente, userId, marcados, origem) {
   const { rows: [usuario] } = await cliente.query('select tipo from usuarios where id = $1', [userId]);
   const contexto = usuario?.tipo === 'empresa' ? 'empresa' : 'pessoal';
 
-  // Meses da conta por chave (o primeiro, se a versão antiga deixou nomes repetidos).
-  const { rows: meses } = await cliente.query(
-    'select id, nome from meses where user_id = $1 and contexto = $2 order by criado_em', [userId, contexto]);
-  const porChave = new Map();
-  for (const m of meses) {
-    const chave = chaveDoNome(m.nome);
-    if (chave != null && !porChave.has(chave)) porChave.set(chave, m.id);
-  }
-  for (const chave of new Set(marcados.map(i => chaveDoIso(i.data)))) {
-    if (porChave.has(chave)) continue;
-    const { rows: [novo] } = await cliente.query(
-      'insert into meses (user_id, nome, contexto) values ($1, $2, $3) returning id',
-      [userId, nomeContainer(chave), contexto]);
-    porChave.set(chave, novo.id);
-  }
+  const porChave = await garantirMeses(cliente, userId, contexto, marcados.map(i => chaveDoIso(i.data)));
 
   const hoje = hojeNoBrasil();
   const valores = [];

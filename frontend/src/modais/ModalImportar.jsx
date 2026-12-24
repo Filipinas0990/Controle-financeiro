@@ -11,6 +11,7 @@ import { toast } from '../lib/toasts.js';
 import { btn, campo, campoInput, campoRotulo, cx, erro as classeErro, linkSeta } from '../estilos/classes.js';
 import { Icone } from '../componentes/Icone.jsx';
 import { ItemLancamento } from '../componentes/ItemLancamento.jsx';
+import { SeletorLoja } from '../componentes/SeletorLoja.jsx';
 import { AvisoChaveIa } from '../componentes/AvisoChaveIa.jsx';
 import { Modal, modalInfo } from './Modal.jsx';
 
@@ -37,6 +38,7 @@ export function ModalImportar({ id }) {
   const [leitura, setLeitura]     = useState(null);          // { origem, aviso, custoUsd }
   const [arrastando, setArrastando] = useState(false);
   const [salvando, setSalvando]   = useState(false);
+  const [lojaId, setLojaId]       = useState('');
   const entrada = useRef(null);
 
   async function ler(lista, senhaPdf) {
@@ -93,7 +95,7 @@ export function ModalImportar({ id }) {
     setErro('');
     setSalvando(true);
     try {
-      const { total, meses } = await db.importarTransacoes(marcados);
+      const { total, meses } = await db.importarTransacoes(marcados, { lojaId: lojaId || null });
       await recarregar();
       fecharModal(id);
       toast(meses > 1 ? `${plural(total, 'lançamento importado', 'lançamentos importados')} em ${meses} meses.`
@@ -154,6 +156,12 @@ export function ModalImportar({ id }) {
           <p className="text-xs text-texto-2">
             {duplicados === 1 ? '1 lançamento parece' : `${duplicados} lançamentos parecem`} já estar no app (mesmo dia, valor e tipo) e {duplicados === 1 ? 'ficou desmarcado' : 'ficaram desmarcados'}.
           </p>
+        )}
+        {contexto === 'empresa' && estado.empresa.lojas.length > 0 && (
+          <label className={campo}>
+            <span className={campoRotulo}>Loja deste extrato</span>
+            <SeletorLoja tamanho="campo" valor={lojaId} aoMudar={setLojaId} vazio="Todas (despesas divididas entre as lojas)" />
+          </label>
         )}
         <div className="flex items-center justify-between gap-3 border-b border-borda pb-2">
           <button type="button" className={linkSeta} onClick={() => setItens(lista => lista.map(i => ({ ...i, marcado: !todosMarcados })))}>

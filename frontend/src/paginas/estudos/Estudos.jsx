@@ -67,7 +67,7 @@ export function Estudos() {
   else conteudo = <Resumo />;
 
   return <>
-    <CabecalhoPagina eyebrow="Estudos" titulo="Cabeça em ordem." acao={false}
+    <CabecalhoPagina eyebrow="Estudos" titulo="Cabeça em ordem."
                      sub="Foco com hora para acabar, cartões que voltam na hora certa e o tempo de cada matéria." />
     <Abas base="estudos" abas={ABAS} ativa={aba} rotulo="Estudos" />
     <div className="flex flex-col gap-4">{conteudo}</div>

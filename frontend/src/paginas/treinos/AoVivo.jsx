@@ -126,7 +126,7 @@ export function AoVivo() {
 
 function Descanso({ restante, total }) {
   return (
-    <div className="sticky top-2 z-10 flex items-center gap-3 rounded-2xl bg-marca-800 px-4 py-3 text-white shadow-card">
+    <div className="sticky top-2 z-10 flex items-center gap-3 rounded-2xl bg-painel px-4 py-3 text-white shadow-card">
       <Icone nome="cronometro" className="size-5 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-xs text-white/75">Descanso</p>
@@ -250,7 +250,7 @@ function LinhaSerie({ chave, indice, numero, serie, colunas, podeTirar }) {
       ))}
       <button type="button" onClick={() => marcarSerie(chave, indice)} aria-pressed={serie.feita} aria-label={`Série ${indice + 1} feita`}
               className={cx('grid size-10 cursor-pointer place-items-center rounded-lg border transition-colors duration-150 [&_svg]:size-5',
-                serie.feita ? 'border-verde-600 bg-verde-600 text-white' : 'border-borda-forte text-texto-3 hover:border-verde-600 hover:text-verde-700')}>
+                serie.feita ? 'border-verde-600 bg-verde-600 text-superficie' : 'border-borda-forte text-texto-3 hover:border-verde-600 hover:text-verde-700')}>
         <Icone nome="check" />
       </button>
       {podeTirar

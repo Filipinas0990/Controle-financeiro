@@ -17,7 +17,7 @@ import { estado } from '../lib/estado.js';
  *  Janelas de Tarefas: lista, projeto, iniciativa e "salvar visão".
  * ------------------------------------------------------------------ */
 
-const CORES = ['#0047ba', '#0ea5e9', '#0f9d74', '#7a5ce6', '#e0609a', '#ec7a3c', '#e0a100', '#9f1239', '#64748b'];
+const CORES = ['#0047ba', '#0ea5e9', 'var(--color-verde-600)', '#7a5ce6', '#e0609a', '#ec7a3c', '#e0a100', '#9f1239', 'var(--color-texto-3)'];
 
 function EscolhaCor({ valor, aoMudar }) {
   return (

@@ -50,7 +50,7 @@ export function Dica({ dica }) {
   return (
     <div
       ref={ref}
-      className="pointer-events-none absolute z-20 flex min-w-42.5 flex-col gap-1.25 rounded-lg bg-texto px-3 py-2.5 text-xs text-white shadow-dica [&_strong]:text-xs"
+      className="pointer-events-none absolute z-20 flex min-w-42.5 flex-col gap-1.25 rounded-lg border border-white/10 bg-dica px-3 py-2.5 text-xs text-white shadow-dica [&_strong]:text-xs"
     >
       {atual.conteudo}
     </div>

@@ -106,7 +106,7 @@ function Calendario() {
       <div className="flex rounded-lg bg-superficie-2 p-0.5" role="group" aria-label="Ver por">
         {[['mes', 'Mês'], ['semana', 'Semana']].map(([m, t]) => (
           <button key={m} type="button" aria-pressed={modo === m} onClick={() => setModo(m)}
-                  className={cx('cursor-pointer rounded-md px-3 py-1.5 text-sm font-semibold', modo === m ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(13_30_61/0.1)]' : 'text-texto-2')}>{t}</button>
+                  className={cx('cursor-pointer rounded-md px-3 py-1.5 text-sm font-semibold', modo === m ? 'bg-superficie text-texto shadow-[0_1px_3px_rgb(0_0_0/0.1)]' : 'text-texto-2')}>{t}</button>
         ))}
       </div>
       <div className="flex items-center gap-1">
@@ -136,7 +136,7 @@ function Calendario() {
                 <button type="button" onClick={() => abrirModal('planejar-treino', { data: iso })} aria-label={`Planejar para ${dataLonga(iso)}`}
                         className="absolute inset-0 cursor-pointer rounded-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-marca-600" />
                 <span className={cx('relative w-fit rounded-md px-1 font-mono text-xs tabular-nums pointer-events-none',
-                  iso === hoje ? 'bg-marca-600 font-bold text-white' : fora ? 'text-texto-3' : 'text-texto-2')}>{iso.slice(8)}</span>
+                  iso === hoje ? 'bg-marca-600 font-bold text-sobre-marca' : fora ? 'text-texto-3' : 'text-texto-2')}>{iso.slice(8)}</span>
                 {itens.map(item => <ChipDoDia key={item.chave} item={item} aoArrastar={setArrastando} />)}
                 <Icone nome="mais" className="pointer-events-none absolute top-1.5 right-1.5 size-3.5 text-texto-3 opacity-0 transition-opacity group-hover:opacity-100" />
               </div>

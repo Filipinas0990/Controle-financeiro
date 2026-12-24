@@ -10,6 +10,12 @@ import { chaveDe, chaveHoje } from './datas.js';
  *  hook useEstado() e são redesenhados (useSyncExternalStore do React).
  * ------------------------------------------------------------------ */
 
+/** Conta sem nada cadastrado (e conta pessoal). As mesmas escolhas padrão da API. */
+export const empresaVazia = () => ({
+  perfil: { ramo: null, regime: null, sobre: null, rateio: 'faturamento', vendas_no_caixa: true },
+  lojas: [], equipe: [], integracoes: [],
+});
+
 export const estado = {
   tela:          'inicial',     // 'inicial' (verificando a sessão) | 'login' | 'app'
   usuario:       null,          // { id, email, nome, tipo: 'pessoal' | 'empresa' }
@@ -37,6 +43,8 @@ export const estado = {
   revisoesMetas: [],
   prefsMetas:    null,
   metasCarregadas: false,
+  empresa:       empresaVazia(),   // perfil, lojas, equipe e integrações de PDV (lib/empresa.js)
+  cargas:        0,             // sobe a cada carga: as buscas por página se refazem (useConsulta)
   carregado:     false,
   offline:       typeof navigator !== 'undefined' ? !navigator.onLine : false,
   erro:          null,          // falha na última carga (mostra a tela de erro)
@@ -74,6 +82,7 @@ export function limparEstado() {
   estado.prefsMetas = null;
   estado.metasCarregadas = false;
   estado.categoriaRitmo = '';
+  estado.empresa = empresaVazia();
   estado.carregado  = false;
   estado.erro       = null;
   estado.mesSel     = chaveHoje();

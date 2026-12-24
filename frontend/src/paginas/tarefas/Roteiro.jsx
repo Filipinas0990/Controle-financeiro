@@ -162,7 +162,7 @@ export function Roteiro() {
           )}
           {marcosDe(p.id).filter(m => m.data).map(m => (
             <span key={m.id} className="absolute top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2" style={{ left: xDe(m.data) + dia / 2 }} title={`${m.nome} · ${fmtData(m.data)}`}>
-              <span className="block size-3 rotate-45 rounded-[2px] border-2 border-superficie shadow-[0_0_0_1px_rgb(13_30_61/0.15)]" style={{ background: p.cor }} />
+              <span className="block size-3 rotate-45 rounded-[2px] border-2 border-superficie shadow-[0_0_0_1px_rgb(0_0_0/0.15)]" style={{ background: p.cor }} />
             </span>
           ))}
         </div>

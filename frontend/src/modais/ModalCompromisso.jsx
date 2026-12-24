@@ -33,13 +33,13 @@ const ROTULO = 'text-lg font-medium text-texto';
 const pilula = ativo => cx(
   'h-10 rounded-full border px-5 text-md cursor-pointer transition-colors duration-150',
   ativo
-    ? 'border-marca-600/45 bg-[#dce8fc] font-semibold text-marca-900'
+    ? 'border-marca-600/45 bg-marca-100 font-semibold text-marca-900'
     : 'border-borda-forte bg-superficie font-medium text-texto hover:bg-superficie-2',
 );
 
 const atalho = ativo => cx(
   'h-7.5 rounded-full px-3 text-xs cursor-pointer transition-colors duration-150',
-  ativo ? 'bg-[#dce8fc] font-bold text-marca-900' : 'bg-superficie-2 font-medium text-texto-2 hover:bg-borda/70 hover:text-texto',
+  ativo ? 'bg-marca-100 font-bold text-marca-900' : 'bg-superficie-2 font-medium text-texto-2 hover:bg-borda/70 hover:text-texto',
 );
 
 /** Dia de hoje no mês aberto (ou o último dia, se o mês for mais curto). */
@@ -162,12 +162,12 @@ export function ModalCompromisso({ id, c = null, data: dataInicial, ocorrencia }
             aria-pressed={feito}
             className={cx(
               'flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm font-semibold cursor-pointer transition-colors',
-              feito ? 'border-marca-600/40 bg-[#dce8fc] text-marca-900' : 'border-borda bg-superficie-2 text-texto-2 hover:text-texto',
+              feito ? 'border-marca-600/40 bg-marca-100 text-marca-900' : 'border-borda bg-superficie-2 text-texto-2 hover:text-texto',
             )}
           >
             <span className={cx(
               'grid size-5.5 shrink-0 place-items-center rounded-full border',
-              feito ? 'border-marca-600 bg-marca-600 text-white' : 'border-borda-forte bg-white',
+              feito ? 'border-marca-600 bg-marca-600 text-sobre-marca' : 'border-borda-forte bg-superficie',
             )}>
               {feito && <Icone nome="check" className="size-3.5 stroke-[2.6]" />}
             </span>

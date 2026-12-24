@@ -142,7 +142,7 @@ export function LinhaTarefa({ t, compacta, focada, selecionada, mostrarCaixa, ao
       )}
     >
       <label className={cx('grid size-6 shrink-0 cursor-pointer place-items-center', !mostrarCaixa && !selecionada && 'sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100')}>
-        <input type="checkbox" className="size-3.75 cursor-pointer accent-[#0047ba]" checked={selecionada} onChange={() => aoSelecionar(t.id)} aria-label={`Selecionar ${codigo(t)}`} />
+        <input type="checkbox" className="size-3.75 cursor-pointer accent-marca-600" checked={selecionada} onChange={() => aoSelecionar(t.id)} aria-label={`Selecionar ${codigo(t)}`} />
       </label>
       {arrastavel && <Icone nome="arrastar" className="-mx-1 size-3.5 shrink-0 cursor-grab text-texto-3 opacity-0 max-sm:hidden group-hover:opacity-100" />}
 

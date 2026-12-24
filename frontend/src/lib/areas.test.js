@@ -1,17 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ITENS_MENU, AREAS, areasOcultas, areaVisivel, itensVisiveis, precisaEscolherAreas } from './areas.js';
+import { ITENS_MENU, AREAS, areasOcultas, areaDisponivel, areaVisivel, itensVisiveis, precisaEscolherAreas } from './areas.js';
 
 /* Áreas do menu. Rode com: node --test "src/lib/*.test.js" */
 
 const conta = areas_ocultas => ({ demo: false, usuario: { id: 'u', areas_ocultas } });
 
 test('áreas: o menu tira só as desligadas; Visão geral fica sempre', () => {
-  const ids = itensVisiveis(['treinos', 'projecoes']).map(i => i.id);
+  const ids = itensVisiveis(['treinos', 'projecoes'], 'empresa').map(i => i.id);
   assert.ok(!ids.includes('treinos') && !ids.includes('projecoes'));
   assert.equal(ids[0], 'visao-geral');
   assert.equal(ids.length, ITENS_MENU.length - 2);
   assert.equal(areaVisivel('visao-geral', Object.keys(AREAS)), true);
+});
+
+test('áreas: os módulos da empresa só aparecem na conta de empresa', () => {
+  const daEmpresa = ['lojas', 'dre', 'caixa', 'vendas', 'clientes', 'equipe'];
+  const ids = contexto => itensVisiveis([], contexto).map(i => i.id);
+  assert.deepEqual(ids('empresa').filter(id => daEmpresa.includes(id)), daEmpresa);
+  assert.equal(ids('pessoal').some(id => daEmpresa.includes(id)), false);
+  assert.equal(areaDisponivel('dre', 'pessoal'), false);
+  assert.equal(areaDisponivel('treinos', 'pessoal'), true);
 });
 
 test('áreas: todo item desligável do menu existe na lista da API (e vice-versa)', () => {

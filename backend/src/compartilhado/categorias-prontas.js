@@ -6,10 +6,10 @@
  *  visíveis da conta. Só dados aqui, sem dependências.
  *
  *  A ordem das cores é fixa e validada para daltonismo (pares vizinhos
- *  distinguíveis). A cor acompanha a categoria, nunca a posição no ranking.
+ *  distinguíveis, no tema claro e no escuro). A cor acompanha a categoria, nunca a posição no ranking.
  * ------------------------------------------------------------------ */
 
-export const P = ['#0047ba', '#ec7a3c', '#38bdf8', '#e0a100', '#7a5ce6', '#9f1239', '#a8561c', '#e0609a'];
+export const P = ['#3f7fe0', '#d9692b', '#0e9fae', '#c4415f', '#b08400', '#d4508f', '#8a6ee8', '#3d9b6d'];
 export const COR_NEUTRA     = '#a3abb8';
 
 /* Ícone de cada categoria pelo id (desenhos em src/componentes/icones.js). */

@@ -99,7 +99,7 @@ export function ModalPrograma({ id }) {
     <Modal id={id} titulo="Novo programa" subtitulo={`Passo ${passo + 1} de 3 · ${PASSOS[passo]}`} tamanho="larga" rodape={rodape}>
       <ol className="flex gap-1.5" aria-label="Passos">
         {PASSOS.map((t, i) => (
-          <li key={t} className={cx('flex-1 rounded-full px-3 py-1 text-center text-2xs font-bold', i === passo ? 'bg-marca-600 text-white' : i < passo ? 'bg-marca-100 text-marca-700' : 'bg-superficie-2 text-texto-3')}>
+          <li key={t} className={cx('flex-1 rounded-full px-3 py-1 text-center text-2xs font-bold', i === passo ? 'bg-marca-600 text-sobre-marca' : i < passo ? 'bg-marca-100 text-marca-700' : 'bg-superficie-2 text-texto-3')}>
             {i + 1} {t}
           </li>
         ))}
@@ -125,7 +125,7 @@ export function ModalPrograma({ id }) {
             {[1, 2, 3, 4, 5, 6, 7].map(d => (
               <button key={d} type="button" aria-pressed={dias.includes(d)} onClick={() => setDias(ds => (ds.includes(d) ? ds.filter(x => x !== d) : [...ds, d].sort()))}
                       className={cx('h-10 min-w-12 cursor-pointer rounded-lg border px-2 text-sm font-semibold transition-colors duration-150',
-                        dias.includes(d) ? 'border-marca-600 bg-marca-600 text-white' : 'border-borda text-texto-2 hover:border-marca-600/50')}>
+                        dias.includes(d) ? 'border-marca-600 bg-marca-600 text-sobre-marca' : 'border-borda text-texto-2 hover:border-marca-600/50')}>
                 {NOMES_DIAS[d]}
               </button>
             ))}
